@@ -1839,12 +1839,12 @@
       [0, .13, .06, .05, .2], [0, .87, .1, .055, .26]]);   // ferne Wolken; die letzten zwei stehen im Schlussbild am Himmel
     S1.build(); world.appendChild(S1.el);
     R = rng(AK.seed + 4);
-    skyClouds([[.98, .72, .2, .14, .6], [.88, .25, .7, .16, .7], [.78, .8, .4, .17, .85], [.68, .3, .55, .19, .95]]);   // mittlere Wolken
+    skyClouds([[.98, .72, .2, .14, .6], [.88, .25, .7, .16, .7], [.78, .8, .4, .17, .85]]);   // mittlere Wolken (die vierte hinter der Baobab-Krone ist seit 29.11. weg)
     SB.build(); world.appendChild(SB.el);
     S2.build(); world.appendChild(S2.el);
     SF.build(); world.appendChild(SF.el);
     R = rng(AK.seed + 5);
-    skyClouds([[.95, .1, .85, .22, 1.3], [.86, .88, .55, .28, 1.7], [.77, .3, .45, .26, 1.4], [.68, .8, .5, .24, 1.25]]);   // nahe Wolken rauschen vorbei
+    skyClouds([[.95, .1, .85, .22, 1.3], [.86, .88, .55, .28, 1.7], [.77, .3, .45, .26, 1.4]]);   // nahe Wolken rauschen vorbei (die vierte hinter dem Baobab ist seit 29.11. weg, Hugo 00:51)
 
     // Glanz der Sonne über dem See (liegt vor den vorderen Ebenen, bleibt aber bei der Sonne)
     var gc = document.createElement('canvas'), gx, gg, gsx = W * SUN[0], gsy = H * SUN[1];
