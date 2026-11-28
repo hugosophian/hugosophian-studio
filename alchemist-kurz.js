@@ -114,7 +114,8 @@
 
   // ---------- CSS ----------
   var css = [
-    'html.ak-page, html.ak-page body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #f3f1f9; }',
+    /* Grund schwarz (Hugo 29.11.2026, 00:06): Safari zeigt ihn hinter Adressleiste und unterer Leiste. Das Bild selbst deckt den Bildschirm. */
+    'html.ak-page, html.ak-page body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; }',
     '[data-ak] { position: relative; width: 100%; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate; -webkit-tap-highlight-color: transparent; background: #15123f; touch-action: none; }',
     '[data-ak].ak-drag { cursor: grabbing; -webkit-user-select: none; user-select: none; }',
     '[data-ak] .ak-inner { position: relative; z-index: 6; height: 100vh; height: 100svh; box-sizing: border-box; }',
