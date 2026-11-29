@@ -1836,8 +1836,8 @@
     SA.build(); world.appendChild(SA.el); SN.build(); world.appendChild(SN.el); SH.build(); world.appendChild(SH.el);
     R = rng(AK.seed + 3);
     // weniger Wolken
-    skyClouds([[1, .2, .3, .07, .25], [.93, .84, .5, .09, .3], [.84, .5, .2, .08, .36], [.74, .16, .6, .1, .42],
-      [0, .13, .06, .05, .2], [0, .87, .1, .055, .26]]);   // ferne Wolken; die letzten zwei stehen im Schlussbild am Himmel
+    skyClouds([[1, .2, .3, .07, .25], [.93, .84, .5, .09, .3], [.84, .5, .2, .08, .36], [.74, .16, .6, .1, .42, 1],
+      [0, .13, .06, .05, .2, 1], [0, .87, .1, .055, .26]]);   // ferne Wolken; die letzte steht im Schlussbild am Himmel (die zwei hinter der Baobab-Krone seit 29.11., 01:10 unsichtbar)
     S1.build(); world.appendChild(S1.el);
     R = rng(AK.seed + 4);
     skyClouds([[.98, .72, .2, .14, .6], [.88, .25, .7, .16, .7], [.78, .8, .4, .17, .85], [.68, .3, .55, .19, .95, 1]]);   // mittlere Wolken (die vierte hinter der Baobab-Krone ist seit 29.11. unsichtbar)
