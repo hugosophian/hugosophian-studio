@@ -48,7 +48,7 @@
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
     raysUp: 0,            // gemalte Strahlen auch über Urwald und Wolken (30.11., 13:52–14:06 an; Hugo: wieder nur unten)
-    capFade: 1,           // Text im Kasten: 1 = einfach weich einblenden (seit 30.11., 15:16), 0 = bunte Schreib-Animation
+    capFade: 0,           // Text im Kasten: 0 = bunte Schreib-Animation (Hugo 15:27: «die Animation doch lassen»), 1 = einfach weich einblenden
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
