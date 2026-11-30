@@ -45,7 +45,7 @@
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     gl: !/[?&]ak-gl=0/.test(location.search),         // Computer: die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw). Prüfhilfe: ?ak-gl=0 schaltet es aus
-    glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 1.5,   // Schärfe dieser Fläche in Bildpunkten je Punkt (die vorderen Ebenen sind am Computer mit 1.5 gemalt). Prüfhilfe: ?ak-glq=2
+    glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 2,     // Schärfe dieser Fläche in Bildpunkten je Punkt, höchstens so viele wie der Bildschirm hat (2 = wie bisher). Prüfhilfe: ?ak-glq=1.5
     rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
@@ -2750,7 +2750,11 @@
   // Darum setzt die Seite am Computer das Bild selbst zusammen, auf einer einzigen Fläche (WebGL):
   //   · leere Kacheln einer Leinwand werden gar nicht gemalt
   //   · ganz deckende Kacheln zuerst, von vorn nach hinten; was dahinter liegt, verwirft die Grafikkarte, bevor sie mischt
-  //   · die Fläche hat 1.5 Bildpunkte je Punkt (so scharf sind die vorderen Ebenen gemalt); reicht das nicht, sinkt sie auf 1.25 und 1
+  //   · die Fläche ist so scharf wie der Bildschirm (Retina: 2 Bildpunkte je Punkt, wie bisher); bleibt das Bild auf einem schwächeren Gerät
+  //     trotzdem zu langsam, sinkt die Schärfe in Schritten von 0.25 bis auf 1
+  // Ergebnis auf demselben MacBook (30.11., 20:45): Flug und Ruhe mit 60 Bildern pro Sekunde in voller Schärfe (3 von 777 Bildern verspätet),
+  // Rad drehen 0 von 210, kein Schmuck fällt mehr weg (Stufe 0). Das Skript braucht dafür rund 5 ms je Bild. Preis: Der Aufbau beim Laden
+  // dauert 0.1–0.3 s länger (Bilder auf die Grafikkarte laden), noch hinter dem perlweissen Vorhang.
   // Der Aufbau der Szene bleibt, wie er ist (dieselben Elemente, dieselben Bewegungen und CSS-Animationen, dieselben Stufen): Er wird nur
   // unsichtbar geschaltet (opacity 0, der Browser setzt ihn dann nicht mehr zusammen), und glDraw liest im Takt von jedem Element Lage,
   // Deckkraft und Sichtbarkeit ab (2 ms) und malt es an derselben Stelle. Handy, «weniger Bewegung» und Geräte ohne WebGL: alles wie bisher.
