@@ -72,7 +72,10 @@
       R.classList.add('hp-crt-on');
       var wash = crtFx.children[0], streak = crtFx.children[1], line = crtFx.children[2], dotEl = crtFx.children[3];
       var IN = 'cubic-bezier(.55,0,.9,.4)', IN4 = 'cubic-bezier(.75,0,.95,.35)', o = { fill: 'both' };
-      b.style.setProperty('transform-origin', '50% ' + (window.scrollY + window.innerHeight / 2) + 'px', 'important');
+      // Mitte des sichtbaren Ausschnitts, gemessen am body selbst (Hugo 30.11., 14:42): Ist das Menü offen, hält die Site die lange Seite fest
+      // (scrollY ist dann 0, der body ist verschoben). Mit scrollY lag die Mitte weit oberhalb, die Seite rutschte beim Zusammenklappen weg.
+      var bt = b.getBoundingClientRect().top;
+      b.style.setProperty('transform-origin', '50% ' + (window.innerHeight / 2 - bt) + 'px', 'important');
       // 1) Bild klappt senkrecht zusammen und wird heller
       // Hugo 25.11. (06:44): am Ende blendet die Seite ganz aus. Vorher blieb die zusammengeklappte Seite als dünne Linie stehen,
       // weil visibility: hidden am body die Bilder mit visibility: visible (.hp-slide.is-vis) nicht versteckt; opacity schon.
