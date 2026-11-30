@@ -48,6 +48,7 @@
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
     raysUp: 0,            // gemalte Strahlen auch über Urwald und Wolken (30.11., 13:52–14:06 an; Hugo: wieder nur unten)
+    capFade: 1,           // Text im Kasten: 1 = einfach weich einblenden (seit 30.11., 15:16), 0 = bunte Schreib-Animation
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
@@ -214,6 +215,7 @@
        Zeichenfläche gemalt (ak-cap-cv, siehe «Beschreibung im Kasten»). */
     '[data-ak-caption] { position: relative; transition: background-color 1.4s cubic-bezier(.37,0,.63,1); }',
     '[data-ak-caption] .ak-cap-in { display: block; width: 100%; }',
+    '[data-ak-caption] .ak-cap-txt { display: block; width: 100%; opacity: 1; transition: opacity .45s cubic-bezier(.37,0,.63,1); }',
     '[data-ak-caption] .ak-cap-l { display: block; visibility: hidden; }',
     '[data-ak-caption] .ak-w { white-space: nowrap; }',
     '.ak-cap-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }',
@@ -2269,7 +2271,21 @@
     X.globalAlpha = 1;
     if (t >= A.dur) { capA = null; T.B.c.width = T.S.c.width = 0; T.B = T.S = null; capDraw(now); }   // fertig: Hilfsbilder freigeben, Ruhebild malen
   }
+  // Einfache Fassung (Hugo 30.11., 15:16: «die ganze Text-Animation mit dem Bunten weg, es soll immer gleich zum nächsten drehen, sobald
+  // das Rad gedreht wird, einfach smooth einblenden – das, was am wenigsten Leistung kostet»): normaler Text im Kasten, kein Malen.
+  // Er wechselt mit der Zeile in der Mitte und blendet weich ein. Die Zeichenflächen-Fassung bleibt im Code (AK.capFade = 0).
+  var capTx = null;
+  function capFade(n, anim) {
+    if (!capTx) { cap.textContent = ''; capTx = document.createElement('div'); capTx.className = 'ak-cap-txt'; cap.appendChild(capTx); }
+    var price = items[n].querySelector('.ak-item-price'), info = items[n].querySelector('.ak-item-info'), pt = price ? price.textContent.trim() : '', it = info ? info.textContent.trim() : '';
+    capTx.textContent = '';
+    if (pt) { var ps = document.createElement('span'); ps.className = 'ak-cap-price'; ps.textContent = pt; capTx.appendChild(ps); }
+    capTx.appendChild(document.createTextNode(it));
+    capShown = n;
+    if (anim && !reduce) { capTx.style.transition = 'none'; capTx.style.opacity = '0'; void capTx.offsetWidth; capTx.style.transition = ''; capTx.style.opacity = '1'; }
+  }
   function showCap(n, anim) {
+    if (AK.capFade) { capFade(n, anim); return; }
     if (!capIn) {   // für Vorlese-Programme steht der ganze Text unsichtbar daneben
       capIn = document.createElement('div'); capIn.className = 'ak-cap-in'; capSr = document.createElement('span'); capSr.className = 'ak-sr';
       cap.textContent = ''; cap.appendChild(capSr); cap.appendChild(capIn);
@@ -2292,7 +2308,7 @@
     capM = { t: capA.t0, d: dur / CAPSP, n: 0, slow: 0 }; pw.t = Math.max(pw.t, capA.t0 + dur / CAPSP + 100);   // der Wächter der Szene wertet diese Zeit nicht; das Umschreiben prüft sich selbst (capWatch)
   }
   function capRedraw() {   // neue Grösse: Text neu ausmessen und ruhig hinmalen
-    if (!capIn || capShown < 0) return;
+    if (AK.capFade || !capIn || capShown < 0) return;
     capA = null;
     capFree(capT); capT = null; capW = 0; capCanvas(); capT = capBuild(capShown); capDraw(0);
   }
@@ -2338,6 +2354,11 @@
     var st = wheel.scrollTop, dt = now - capSN, mv = st !== capST, n;
     capVel = dt > 0 && dt < 100 ? capVel * .5 + Math.abs(st - capST) / dt * .5 : 0; capST = st; capSN = now;   // Tempo des Rads in px je ms, geglättet
     if (cur !== capCN) { capCN = cur; capCT = now; }
+    if (AK.capFade) {   // einfache Fassung: sofort mit der Zeile in der Mitte; nach einem Tipp gleich das Ziel (nicht jede Zeile unterwegs)
+      if (capGo >= 0) { if (mv) capGoT = now; if (now - capGoT < 250) { if (capGo !== capShown) showCap(capGo, true); return; } capGo = -1; }
+      if (cur !== capShown) showCap(cur, true);
+      return;
+    }
     if (holding) { capGo = -1; return; }
     if (capGo >= 0) {   // 1. Ziel bekannt
       if (mv) capGoT = now;
