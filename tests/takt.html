@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Takt-Probe</title>
+<!-- Takt-Probe (30.11.2026): leere Seite ohne Website-Skripte. Streifen laufen gleichmässig, die Anzeige zeigt die Abstände der Bilder
+     und nach jedem Aufsetzen des Fingers die Abstände der nächsten 6 Bilder. Vergleich zur kurzen Alchemisten-Seite mit ?ak-ms=1:
+     Zeigt auch diese leere Seite nach dem Aufsetzen einen Abstand um 25–30 ms, liegt es am Browser oder am Gerät, nicht an der Seite.
+     Aufruf: https://rawcdn.githack.com/hugosophian/hugosophian-studio/<Commit>/tests/takt.html -->
+<style>
+html,body{margin:0;height:100%;background:#15123f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#b{position:fixed;left:0;top:-120px;width:100%;height:300%;background:repeating-linear-gradient(#2a2670 0 60px,#5aac44 60px 120px);will-change:transform}
+pre{position:fixed;left:6px;top:6px;margin:0;padding:4px 6px;font:11px/1.3 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.78);border-radius:6px;white-space:pre;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<div id="b"></div>
+<pre id="h">Takt-Probe (leere Seite): ein paar Mal mit dem Finger wischen</pre>
+<script>
+(function () {
+  var b = document.getElementById('b'), h = document.getElementById('h'), last = 0, y = 0, n = 0, dt = 0, dm = 0, late = 0, head = '', tl = [];
+  function show() { h.textContent = 'Takt-Probe (leere Seite)\n' + head + tl.slice(-8).map(function (q) { return '\nab +' + q.lag + ' | ' + q.d.join(' '); }).join(''); }
+  addEventListener('pointerdown', function (e) { tl.push({ lag: Math.round(performance.now() - e.timeStamp), d: [] }); }, true);
+  function f(t) {
+    requestAnimationFrame(f);
+    var raw = last ? t - last : 16.7; last = t;
+    y = (y + raw * .12) % 120; b.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
+    n++; dt += raw; if (raw > dm) dm = raw; if (raw > 20) late++;
+    var q = tl[tl.length - 1]; if (q && q.d.length < 6) { q.d.push(Math.round(raw)); if (q.d.length === 6) show(); }
+    if (n >= 30) { head = 'bild ' + (dt / n).toFixed(1) + '/' + dm.toFixed(0) + ' >20: ' + late + ' von 30'; n = dt = dm = late = 0; show(); }
+  }
+  requestAnimationFrame(f);
+})();
+</script>
+</body>
+</html>
