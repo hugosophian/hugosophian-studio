@@ -11,6 +11,7 @@ Gemessen wird die Lage der vordersten Ebene Bild für Bild.
   3. Auflegen allein bewegt das Bild nicht (kein Sprung zum Finger)
   4. Tilt: seitliches Wandern des Fingers neigt das Bild mit (mindestens 2 px), ohne Sprung im Tempo, und es kehrt nach dem Loslassen zurück
   5. Beim Schieben mit dem Finger wechselt keine Klasse am Wurzel-Element (sonst rechnet der Browser den Stil aller Elemente neu)
+  6. Berührung ohne Umweg: zwei Randstreifen (nur sie dürfen eine Berührung ablehnen), auf der Szene ist nichts auswählbar
 Braucht: pip install playwright · Chrome unter /usr/bin/google-chrome (oder Umgebungsvariable CHROME) · Internet (Staging-Seite)
 """
 import asyncio, os, sys
@@ -45,6 +46,7 @@ async def main():
         await pg.goto('https://hugo-portfolio-daa8a9.webflow.io/alchemist-kurz'); await pg.wait_for_timeout(8000)
         await pg.evaluate("()=>{const real=performance.now.bind(performance);window.__VT=real()+300;const q=window.__q=[];window.requestAnimationFrame=f=>{q.push(f);return q.length};performance.now=()=>window.__VT}")
         await pg.wait_for_timeout(250)
+        E = await pg.evaluate("[document.querySelectorAll('[data-ak] > .ak-edge').length, getComputedStyle(document.querySelector('[data-ak]')).userSelect]")
         R = await pg.evaluate(RUN); await b.close()
     Y, X, t0, t1 = R['Y'], R['X'], R['t0'], R['t1']
     v = [Y[i] - Y[i - 1] for i in range(1, t0)]; a = [v[i] - v[i - 1] for i in range(1, len(v))]; j = [a[i] - a[i - 1] for i in range(1, len(a))]
@@ -55,6 +57,7 @@ async def main():
     tilt = max(abs(X[i] - X[t0]) for i in range(t1, min(len(X), t1 + 40))); vx = [X[i] - X[i - 1] for i in range(t0, len(X))]; jx = max(abs(vx[i] - vx[i - 1]) for i in range(1, len(vx))); back = abs(X[-1] - X[t0])
     check('Tilt: Bild neigt sich mit dem Finger, weich, und kehrt zurück', tilt >= 2 and jx <= .3 and back <= 1.5, 'Neigung %.1f px, grösster Sprung im Tempo %.2f, Rest nach 1.5 s %.1f px' % (tilt, jx, back))
     check('kein Klassenwechsel am Wurzel-Element beim Schieben', R['cls'] == 0, '%d Bilder mit anderer Klasse' % R['cls'])
+    check('Berührung ohne Umweg: Randstreifen da, nichts auswählbar', E == [2, 'none'], str(E))
     check('keine JavaScript-Fehler', not errs, '; '.join(errs)[:160])
     print('\n%s' % ('alle Prüfungen bestanden' if not bad else '%d Prüfungen fehlgeschlagen' % len(bad))); sys.exit(1 if bad else 0)
 asyncio.run(main())

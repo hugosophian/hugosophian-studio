@@ -46,6 +46,7 @@
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     gl: !/[?&]ak-gl=0/.test(location.search),         // die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw), seit 30.11., 21:51 auch am Handy (Hugo nach dem Vergleich auf dem iPhone: «smoother, wir wechseln jetzt darauf»). Prüfhilfe: ?ak-gl=0 schaltet es aus
     fx: /[?&]ak-fx=1/.test(location.search),           // Glühwürmchen und Glitzer in der Lichtung: aus (Hugo 30.11., 21:28: nur die Streifen im Flug). Mit ?ak-fx=1 zum Anschauen
+    ts: !/[?&]ak-t=0/.test(location.search),           // Handy, Versuch (30.11., 22:35): die Berührung kommt ohne Umweg an (siehe «kein Zurück durch Wischen»). Prüfhilfe: ?ak-t=0 schaltet es aus, zum Vergleichen
     glKeep: /[?&]ak-glkeep=1/.test(location.search),   // Prüfhilfe: die Leinwände nach dem Laden behalten (sonst gibt glBuild ihren Speicher frei), zum Vergleichen beider Aufbauten
     glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 2,     // Schärfe dieser Fläche in Bildpunkten je Punkt, höchstens so viele wie der Bildschirm hat (2 = wie bisher). Prüfhilfe: ?ak-glq=1.5
     rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
@@ -128,6 +129,8 @@
     'html.ak-page, html.ak-page body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; }',
     '[data-ak] { position: relative; width: 100%; height: 100vh; height: 100lvh; overflow: hidden; isolation: isolate; -webkit-tap-highlight-color: transparent; background: #15123f; touch-action: none; }',
     '[data-ak].ak-drag { cursor: grabbing; -webkit-user-select: none; user-select: none; }',
+    '[data-ak].ak-ts { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }',
+    '.ak-edge { position: absolute; top: 0; bottom: 0; width: 28px; z-index: 40; touch-action: none; }',
     '[data-ak] .ak-inner { position: relative; z-index: 6; height: 100vh; height: 100svh; box-sizing: border-box; }',
     'html:not(.ak-on) [data-ak] .ak-inner { pointer-events: none; }',   /* während des Flugs kann man nichts versehentlich antippen */
     '.ak-world { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }',
@@ -2421,7 +2424,12 @@
   // Kamera von Hand: ausserhalb des Rads lässt sich die Szene gemütlich wieder nach oben bis in den Himmel schieben.
   // Das Rad scrollt weiter die Services, mit Parallax dort, wo die Kamera gerade steht.
   // Seitlich verschieben lässt sich die Szene nicht mehr (ganz weg, wie am Anfang): seitlich gibt es nur den leichten Parallax von Maus und Finger (oben).
-  function inWheel(e) { return e.target && e.target.closest && e.target.closest('[data-ak-wheel]'); }
+  function inWheel(e) {
+    var t = e.target; if (!t || !t.closest) return false;
+    if (t.closest('[data-ak-wheel]')) return true;
+    if (t.className === 'ak-edge') { var r = wheel.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom; }   // Randstreifen (siehe unten) vor dem Rad: zählt wie das Rad
+    return false;
+  }
   root.addEventListener('pointerdown', function (e) {
     dn = [e.clientX, e.clientY, e.timeStamp];
     if (e.pointerType !== 'mouse' && AK.pointer) { tb = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: ptr.x, ty: ptr.y }; ptr.tx = ptr.x; ptr.ty = ptr.y; }   // Finger: von hier aus zählt seine Bewegung (siehe aim)
@@ -2466,9 +2474,24 @@
   // Handy: kein «Zurück» durch Wischen vom Bildschirmrand.
   // 1. Eine Berührung, die am Rand beginnt, bekommt der Browser nicht für seine Wischgeste.
   // 2. Rutscht die Geste trotzdem durch, bleibt die Seite stehen. Der Zurück-Knopf des Browsers geht weiter wie gewohnt.
+  //
+  // Hugo 30.11., 22:25 (iPhone, drei Aufnahmen): Nach allen Korrekturen fehlt noch genau EIN Bild, jedes Mal wenn der Finger aufsetzt (7 von 7).
+  // In der Seite läuft dort nichts Teures mehr. Was bleibt: Der Empfänger unten durfte die Berührung ablehnen (passive: false), und er lag auf der
+  // ganzen Seite. Dann muss Safari bei JEDER Berührung auf die Antwort der Seite warten, bevor es weitermacht. Versuch (AK.ts): Nur noch zwei
+  // schmale Streifen am linken und rechten Rand dürfen ablehnen – dort, wo das Zurück-Wischen beginnt. Überall sonst kommt die Berührung ohne
+  // Umweg an. Dazu ist auf der Szene am Handy nichts mehr auswählbar und es gibt kein Menü bei langem Druck (ak-ts): Safari muss beim
+  // Aufsetzen nicht mehr nachfragen, ob dort Text liegt. Ob das eine Bild damit kommt, zeigt nur das iPhone; ?ak-t=0 ist der Vergleich.
   var edgeT = -1e9, guard = 0;
   if (touch) {
-    root.addEventListener('touchstart', function (e) {
+    if (AK.ts) {
+      root.classList.add('ak-ts');
+      [0, 1].forEach(function (r) {
+        var s = document.createElement('div'); s.className = 'ak-edge'; s.style[r ? 'right' : 'left'] = '0'; s.setAttribute('aria-hidden', 'true');
+        s.addEventListener('touchstart', function (e) { edgeT = performance.now(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+        root.appendChild(s);
+      });
+      root.addEventListener('touchstart', function () { if (!guard) { guard = 1; try { history.pushState({ ak: 1 }, ''); } catch (er) {} } }, { passive: true });
+    } else root.addEventListener('touchstart', function (e) {
       var q = e.touches && e.touches[0]; if (!q) return;
       if (!guard) { guard = 1; try { history.pushState({ ak: 1 }, ''); } catch (er) {} }
       if (q.clientX < 28 || q.clientX > window.innerWidth - 28) {
