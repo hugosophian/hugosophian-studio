@@ -43,8 +43,8 @@
     swingOut: 3.2,        // Landung: grösser = bremst früher und weicher
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
-    god: .95,             // Licht durch die Lücken des Urwalds: Stärke (seit 30.11.; 0 = aus, dann wieder die gemalten Strahlen)
-    godFree: .65,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
+    god: .85,             // Licht durch die Lücken des Urwalds: Stärke (seit 30.11.; 0 = aus, dann wieder die gemalten Strahlen)
+    godFree: .55,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     drift: 1,             // ruhige Eigenbewegung der Kamera (0 = aus)
     pointer: 1,           // Maus / Finger bewegt die Ebenen (0 = aus)
@@ -2445,10 +2445,10 @@
     var D = Math.ceil(Math.hypot(G.w, G.h) * .55 / 2), rc = document.createElement('canvas'), rx, P = rng(AK.seed * 977 + 5), an = 0, k;
     rc.width = rc.height = D; rx = rc.getContext('2d'); rx.translate(D / 2, D / 2);
     rx.fillStyle = 'rgba(0,0,0,' + AK.godBase + ')'; rx.fillRect(-D, -D, D * 2, D * 2);
-    for (k = 0; k < 26; k++) {
-      var wd = (.015 + P() * .06) * Math.PI, al = .3 + P() * .7;
+    for (k = 0; k < 40; k++) {
+      var wd = (.012 + P() * .035) * Math.PI, al = .5 + P() * .5;
       rx.fillStyle = 'rgba(0,0,0,' + al.toFixed(3) + ')'; rx.beginPath(); rx.moveTo(0, 0); rx.arc(0, 0, D, an, an + wd); rx.closePath(); rx.fill();
-      an += wd + (.02 + P() * .08) * Math.PI;
+      an += wd + (.035 + P() * .07) * Math.PI;
       if (an > Math.PI * 2) break;
     }
     G.rc = rc; G.D = D;
@@ -2467,8 +2467,8 @@
     // 1. freies Licht: warmer Schein um die Sonne, atmet ganz leicht
     var br = .88 + .12 * Math.sin(now * .00042) * Math.sin(now * .00017 + 1);
     a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h);
-    var g = a.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * .95);
-    g.addColorStop(0, 'rgba(255,236,180,' + br + ')'); g.addColorStop(.22, 'rgba(255,226,160,' + (.55 * br).toFixed(3) + ')'); g.addColorStop(.6, 'rgba(255,214,150,' + (.16 * br).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,0)');
+    var g = a.createRadialGradient(px, py, 0, px, py, Math.hypot(w, h) * .75);
+    g.addColorStop(0, 'rgba(255,236,180,' + br + ')'); g.addColorStop(.3, 'rgba(255,228,165,' + (.78 * br).toFixed(3) + ')'); g.addColorStop(.75, 'rgba(255,218,155,' + (.45 * br).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,' + (.25 * br).toFixed(3) + ')');   // reicht bis in die Ecken (Hugo 13:42: «überall Licht»)
     a.fillStyle = g; a.fillRect(0, 0, w, h);
     // Strahlenkranz: nur dort bleibt das Licht stark
     a.globalCompositeOperation = 'destination-in';
