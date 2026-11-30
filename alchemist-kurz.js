@@ -48,6 +48,10 @@
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
     raysUp: 0,            // gemalte Strahlen auch über Urwald und Wolken (30.11., 13:52–14:06 an; Hugo: wieder nur unten)
+    glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
+    glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
+    glassMin: .5,         // Deckkraft des Glases vor hellem Grund
+    glassMax: .85,        // Deckkraft des Glases vor dunklem Grund
     drift: 1,             // ruhige Eigenbewegung der Kamera (0 = aus)
     pointer: 1,           // Maus / Finger bewegt die Ebenen (0 = aus)
     scrollPan: 1,         // Scrollen im Rad schiebt den Wald (0 = aus)
@@ -204,11 +208,11 @@
        nächsten (drawWheel). Sie sieht aus wie der Menü-Knopf der Site (Klasse GREY): Glas (seit 30.11., 11:32 heller und weisser als beim Menü-Knopf: rgba(214,214,220,.6), gleich wie der Kasten ak-caption), innen weisser Rand mit weichem Schein,
        aussen schwarze Linie. Die Farben kommen aus denselben Webflow-Variablen. So ist sie über Wiese und Urwald gleich gut lesbar. */
     '.ak-band { position: absolute; z-index: 0; left: 50%; pointer-events: none; transform: translateX(-50%); box-sizing: border-box; border: 1px solid var(--farbe--weiss, #fff); border-radius: 999px;',
-    '  background: rgba(214,214,220,.6); outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
+    '  background: rgba(214,214,220,.6); transition: background-color .8s ease; outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
     /* Beschreibung: Der Kasten (Aussehen in der Webflow-Klasse ak-caption) bleibt stehen, und der Text steht fest an der oberen Kante.
        Der Text liegt unsichtbar im Layout (ak-cap-l: so bestimmt der Browser Umbruch und Platz jedes Buchstabens) und wird auf eine eigene
        Zeichenfläche gemalt (ak-cap-cv, siehe «Beschreibung im Kasten»). */
-    '[data-ak-caption] { position: relative; }',
+    '[data-ak-caption] { position: relative; transition: background-color .8s ease; }',
     '[data-ak-caption] .ak-cap-in { display: block; width: 100%; }',
     '[data-ak-caption] .ak-cap-l { display: block; visibility: hidden; }',
     '[data-ak-caption] .ak-w { white-space: nowrap; }',
@@ -1856,7 +1860,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null;
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null; LUM.prep = null;
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -2351,6 +2355,10 @@
         }
       }
     }
+    // Computer (Maus, Trackpad): Hugo 30.11., 14:50 (Video am MacBook): Das Trackpad läuft lange langsam nach, das Warten auf den
+    // völligen Stillstand liess den Kasten hinterherhinken, teils mit dem Text eines anderen Service. Hier gilt einfach: Steht eine
+    // Zeile 180 ms lang in der Mitte, schreibt der Kasten ihren Text. Rauscht das Rad schnell durch, wartet er, bis es langsamer wird.
+    if (!touch) { if (cur !== capShown && now - capCT >= 180) showCap(cur, true); return; }
     // 3. Sicherheitsnetz. Hat die Schätzung schon gewechselt, zählt hier erst der wirkliche Stillstand – sonst spränge der Text zurück, solange das Rad noch nah an der alten Zeile anfährt.
     if (cur === capShown || now - capCT < 90 || capVel * 1000 > rowH * (capPr < 0 ? 1.2 : .15) || Math.abs(st - cur * rowH) > rowH * .3) return;
     if (capPr >= 0) { capMiss++; capPr = -1; }   // die Schätzung lag daneben
@@ -2441,6 +2449,64 @@
     return u < s ? .5 * Math.pow(u / s, a) : 1 - .5 * Math.pow((1 - u) / (1 - s), b);
   }
   function initWind() { var P = rng(AK.seed * 17); wind = []; for (var i = 0; i < 30; i++) wind.push([P() * W, P() * (H + 400), .9 + P() * 1.4, .25 + P() * .5]); }
+
+  // ---------- Glas passt sich dem Hintergrund an ----------
+  // Hugo 30.11., 14:51: Bubble und Kasten bleiben milchig weiss, aber je dunkler das Bild dahinter, desto weisser und dichter das Glas
+  // (die schwarze Schrift bleibt lesbar); vor hellem Grund wird es durchsichtiger. Alle ~0.3 s wird das Bild hinter beiden grob
+  // nachgemalt (verkleinerte Kopien der Ebenen) und seine Helligkeit gemessen. Das Glas gleitet weich zum neuen Wert.
+  var LUM = { t: 0, prep: null, c: null, x: null };
+  function lumPrep() {
+    var K = .125, P = { st: [], sp: [], fl: [], K: K };
+    strips.forEach(function (L) {
+      var parts = [];
+      [].forEach.call(L.el.children, function (el) {
+        var x = el.offsetLeft, y = el.offsetTop, cw = el.offsetWidth, ch = el.offsetHeight;
+        if (!cw || !ch) return;
+        if (el.tagName === 'CANVAS') parts.push([small(el, cw, ch, K), x, y, cw, ch]);
+        else if (el.style.background) parts.push([el.style.background, x, y, cw, ch]);
+      });
+      P.st.push([L, parts]);
+    });
+    sprites.forEach(function (S) { P.sp.push([S, small(S.el, S.w, S.h, K)]); });
+    fliers.forEach(function (F) { if (F.el.parentNode) P.fl.push([F, small(F.el, F.w, F.h, K)]); });
+    LUM.prep = P; LUM.c = document.createElement('canvas'); LUM.x = LUM.c.getContext('2d', { willReadFrequently: true });
+  }
+  function lumOf(r, wr) {   // mittlere Helligkeit (0 dunkel bis 1 hell) des Bildes im Rechteck r (Bildschirm), wr = Lage der Szene
+    var P = LUM.prep, K = P.K, w = Math.max(2, Math.round(r.width * K)), h = Math.max(2, Math.round(r.height * K)), c = LUM.c, x = LUM.x, i, j;
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#f3f1f9'; x.fillRect(0, 0, w, h);
+    var ox = (wr.left - r.left) * K, oy = (wr.top - r.top) * K;
+    for (i = 0; i < P.st.length; i++) {
+      var L = P.st[i][0], Q = P.st[i][1], z = L._z || 1, lx = ox + (L._x || 0) * K, ly = oy + (L._y || 0) * K, zk = z * K;
+      for (j = 0; j < Q.length; j++) {
+        var q = Q[j], qx = lx + q[1] * zk, qy = ly + q[2] * zk, qw = q[3] * zk, qh = q[4] * zk;
+        if (qx > w || qy > h || qx + qw < 0 || qy + qh < 0) continue;
+        if (typeof q[0] === 'string') { x.fillStyle = q[0]; x.fillRect(qx, qy, qw, qh); } else x.drawImage(q[0], qx, qy, qw, qh);
+      }
+    }
+    for (i = 0; i < P.fl.length; i++) { var F = P.fl[i][0]; if (F.on && F._x != null) x.drawImage(P.fl[i][1], ox + F._x * K, oy + F._y * K, F.w * K, F.h * K); }
+    for (i = 0; i < P.sp.length; i++) {
+      var S = P.sp[i][0]; if (S._x == null) continue;
+      x.save(); x.translate(ox + (S._x + S.w * S.ax) * K, oy + (S._y + S.h * S.ay) * K); x.rotate((S._r || 0) * Math.PI / 180);
+      x.drawImage(P.sp[i][1], -S.w * S.ax * K, -S.h * S.ay * K, S.w * K, S.h * K); x.restore();
+    }
+    var d; try { d = x.getImageData(0, 0, w, h).data; } catch (e) { return -1; }
+    var sum = 0, n = d.length / 4;
+    for (i = 0; i < d.length; i += 4) sum += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2];
+    return sum / n / 255;
+  }
+  function glassFor(L) {   // Helligkeit dahinter → Glas: dunkel = weisser und dichter, hell = durchsichtiger
+    var k = clamp((AK.glassRef - L) / .55, 0, 1), c = Math.round(206 + k * 34), a = (AK.glassMin + k * (AK.glassMax - AK.glassMin)).toFixed(3);
+    return 'rgba(' + c + ',' + c + ',' + Math.min(255, c + 6) + ',' + a + ')';
+  }
+  function lumTick(now) {
+    if (!AK.glassAdapt || !band || !shown) return;
+    if (now - LUM.t < 300) return; LUM.t = now;
+    if (!LUM.prep) lumPrep();
+    var wr = world.getBoundingClientRect(), br = band.getBoundingClientRect(), l1 = lumOf(br, wr), g;
+    if (l1 >= 0) { g = glassFor(l1); if (g !== band._g) { band._g = g; band.style.background = g; } }
+    if (cap) { var l2 = lumOf(cap.getBoundingClientRect(), wr); if (l2 >= 0) { g = glassFor(l2); if (g !== cap._g) { cap._g = g; cap.style.backgroundColor = g; } } }
+  }
 
   // ---------- Licht durch die Lücken ----------
   // Wie Sonnenstrahlen im Dunst: Ein kleines Bild (ein Viertel der Bildschirmpunkte) zeigt, wo das Licht der Sonne frei ist (warmer Schein um die
@@ -2612,6 +2678,7 @@
       if (glit !== GOD.lit) { GOD.lit = glit; world.classList.toggle('ak-god-lit', glit); }
       godTick(now, glit, W * SUN[0] + sdx, H * SUN[1] + sdy);
     }
+    lumTick(now);
     if (dapple) dapple.style.transform = 'translate3d(0,' + cam.toFixed(1) + 'px,0)';
     if (lit && flare) {
       var fx0 = W * SUN[0] + sdx, fy0 = H * SUN[1] + sdy, fcx = W * .28 - dx * 1.2, fcy = H * .88 - dy * 1.2;
@@ -2621,9 +2688,12 @@
       }
     }
     if (lit && sheen) sheen.style.transform = 'translate3d(' + (Math.sin(t * .00007) * W * .12 + dx * 2).toFixed(1) + 'px,' + (pan * -H * .1 + dy).toFixed(1) + 'px,0)';
-    if (sunRC && !reduce && !fl) {   // Sonne: Strahlen gebogen, schwenken ruhig hin und her (eine Runde in 11 s), das Feld darum macht mit. Im Flug ruht alles
+    // Sonne: Strahlen gebogen, schwenken ruhig hin und her (eine Runde in 11 s), das Feld darum macht mit. Seit 30.11., 14:52 (Hugo: «die Sonne
+    // auch von Anfang an animieren») schon im Flug, sobald sie im Bild ist; vorher ruhte sie im Flug. Ausserhalb des Bildes ruht sie weiter.
+    var sunY = H * SUN[1] + sdy, sunIn = sunY > -H * .35 && sunY < H * 1.35;
+    if (sunRC && !reduce && (!fl || sunIn)) {
       sunRC.ph += dt;
-      var sp = sunRC.ph * .00057, se = Math.min(1, sunRC.ph / 2600); se = se * se * (3 - 2 * se);   // setzt nach der Landung weich ein
+      var sp = sunRC.ph * .00057, se = Math.min(1, sunRC.ph / 2600); se = se * se * (3 - 2 * se);   // setzt weich ein, sobald sie ins Bild kommt
       if (lv < 2 && fN & 1) for (i = 0; i < 3; i++) sunRC.f[i].style.transform = 'rotate(' + ([4.5, 4, 3.5][i] * se * Math.sin(sp - [.9, 1.5, 2.1][i])).toFixed(3) + 'deg)';   // jeder Ring etwas später: die Bewegung läuft nach aussen
       if (lv < 3 && sunRC.n++ % 3 === 0) {   // die Strahlen werden neu gemalt, jedes dritte Bild genügt
         sunRC.x.clearRect(0, 0, sunRC.hw * 2, sunRC.hw * 2);
