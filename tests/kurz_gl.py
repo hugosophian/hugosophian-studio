@@ -8,7 +8,7 @@ Geprüft wird mit der Staging-Seite und der Datei alchemist-kurz.js aus diesem O
   2. Jede Fläche liegt dort, wo der Browser das Element hinlegt (Vergleich mit getBoundingClientRect, Grenze 0.35 px) – in Ruhe und im Flug
   3. Der Speicher der Leinwände ist nach dem Laden frei (die Bilder liegen auf der Grafikkarte)
   4. Grafikfläche geht verloren (wie in Safari nach langer Pause): Szene wird neu gemalt, wieder genau eine Fläche, keine Fehler
-  5. ?ak-gl=0 und Handy: keine Grafikfläche, normaler Aufbau sichtbar · Handy mit ?ak-gl=1 (Versuch): Grafikfläche da
+  5. ?ak-gl=0 (Computer und Handy): keine Grafikfläche, normaler Aufbau sichtbar · Handy ohne Schalter: Grafikfläche da (Standard seit 30.11.2026)
 Braucht: pip install playwright · Chrome unter /usr/bin/google-chrome (oder Umgebungsvariable CHROME) · Internet (Staging-Seite)
 """
 import asyncio, os, sys
@@ -56,10 +56,10 @@ async def main():
         await pg.goto(URL + '?ak-gl=0'); await pg.wait_for_timeout(5000); st = await pg.evaluate(STATE)
         check('?ak-gl=0: normaler Aufbau', st[0] == '1' and st[1] == 0 and not errs, str(st) + ' ' + '; '.join(errs)[:120]); await b.close()
         b, pg, errs = await page(p, {'viewport': {'width': 390, 'height': 780}, 'device_scale_factor': 3, 'is_mobile': True, 'has_touch': True})
-        await pg.goto(URL); await pg.wait_for_timeout(5000); st = await pg.evaluate(STATE)
-        check('Handy: normaler Aufbau, keine Fehler', st[0] == '1' and st[1] == 0 and st[3] > 5 and not errs, str(st) + ' ' + '; '.join(errs)[:120]); await b.close()
+        await pg.goto(URL + '?ak-gl=0'); await pg.wait_for_timeout(5000); st = await pg.evaluate(STATE)
+        check('Handy mit ?ak-gl=0: normaler Aufbau, keine Fehler', st[0] == '1' and st[1] == 0 and st[3] > 5 and not errs, str(st) + ' ' + '; '.join(errs)[:120]); await b.close()
         b, pg, errs = await page(p, {'viewport': {'width': 390, 'height': 780}, 'device_scale_factor': 3, 'is_mobile': True, 'has_touch': True})
-        await pg.goto(URL + '?ak-gl=1'); await pg.wait_for_timeout(6000); st = await pg.evaluate(STATE)
-        check('Handy mit ?ak-gl=1: Grafikfläche da, Speicher frei, keine Fehler', st[0] == '0' and st[1] == 1 and 390 <= st[2] <= 780 and st[3] < 4 and not errs, str(st) + ' ' + '; '.join(errs)[:120]); await b.close()
+        await pg.goto(URL); await pg.wait_for_timeout(6000); st = await pg.evaluate(STATE)
+        check('Handy: Grafikfläche da, Speicher frei, keine Fehler', st[0] == '0' and st[1] == 1 and 390 <= st[2] <= 780 and st[3] < 4 and not errs, str(st) + ' ' + '; '.join(errs)[:120]); await b.close()
     print('\n%s' % ('alle Prüfungen bestanden' if not bad else '%d Prüfungen fehlgeschlagen' % len(bad))); sys.exit(1 if bad else 0)
 asyncio.run(main())

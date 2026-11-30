@@ -44,9 +44,8 @@
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
-    gl: !/[?&]ak-gl=0/.test(location.search),         // Computer: die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw). Prüfhilfe: ?ak-gl=0 schaltet es aus
+    gl: !/[?&]ak-gl=0/.test(location.search),         // die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw), seit 30.11., 21:51 auch am Handy (Hugo nach dem Vergleich auf dem iPhone: «smoother, wir wechseln jetzt darauf»). Prüfhilfe: ?ak-gl=0 schaltet es aus
     fx: /[?&]ak-fx=1/.test(location.search),           // Glühwürmchen und Glitzer in der Lichtung: aus (Hugo 30.11., 21:28: nur die Streifen im Flug). Mit ?ak-fx=1 zum Anschauen
-    glTouch: /[?&]ak-gl=1/.test(location.search),      // Versuch (Hugo 30.11., 20:00: «auch so smooth auf Handy?»): mit ?ak-gl=1 läuft die Grafikfläche auch am Handy. Ohne den Schalter bleibt das Handy, wie es ist
     glKeep: /[?&]ak-glkeep=1/.test(location.search),   // Prüfhilfe: die Leinwände nach dem Laden behalten (sonst gibt glBuild ihren Speicher frei), zum Vergleichen beider Aufbauten
     glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 2,     // Schärfe dieser Fläche in Bildpunkten je Punkt, höchstens so viele wie der Bildschirm hat (2 = wie bisher). Prüfhilfe: ?ak-glq=1.5
     rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
@@ -2399,11 +2398,15 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0, sx: 0, sy: 0 }, flk = 0, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, flk = 0, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
-  function aim(e) { if (AK.pointer) { ptr.tx = (e.clientX / W - .5) * 2; ptr.ty = (e.clientY / H - .5) * 2; } }
+  // Hugo 30.11., 21:51 (iPhone, mit Aufnahme): «Ich setze den Finger an und das Panning springt zum Finger, sobald ich loslasse, geht es zum
+  // Default zurück» – genau das tat dieser Parallax am Handy (das Ziel sprang beim Auflegen zum Finger und beim Loslassen in die Mitte), und
+  // beim Wischen in Folge las es sich als Stottern. Darum folgt das Bild jetzt nur noch der Maus. Am Handy bewegen es das Schieben von Hand,
+  // das Rad und die ruhige Eigenbewegung.
+  function aim(e) { if (AK.pointer && e.pointerType === 'mouse') { ptr.tx = (e.clientX / W - .5) * 2; ptr.ty = (e.clientY / H - .5) * 2; } }
   function rest(e) { if (e.pointerType !== 'mouse') ptr.tx = ptr.ty = 0; }
   root.addEventListener('pointermove', aim, { passive: true });
   root.addEventListener('pointerleave', function () { ptr.tx = ptr.ty = 0; });
@@ -2415,7 +2418,6 @@
   function inWheel(e) { return e.target && e.target.closest && e.target.closest('[data-ak-wheel]'); }
   root.addEventListener('pointerdown', function (e) {
     dn = [e.clientX, e.clientY, e.timeStamp];
-    if (e.pointerType !== 'mouse') aim(e);   // Finger: schon beim Auflegen, nicht erst beim Bewegen
     if (fl) { fl.rate = 9; return; }   // Antippen während des Flugs: schnell zu Ende fliegen
     if (!AK.freePan || !shown || reOn || e.button > 0 || inWheel(e)) return;
     flk = 0; drag = { id: e.pointerId, y: e.clientY, cy: tgY, on: 0, py: e.clientY, pt: e.timeStamp, vy: 0 };
@@ -2425,8 +2427,12 @@
     var my = e.clientY - drag.y, d = Math.max(1, e.timeStamp - drag.pt);
     if (!drag.on) {
       if (Math.abs(my) < 8) return;
-      drag.on = 1; root.classList.add('ak-drag');
-      try { window.getSelection().removeAllRanges(); } catch (er) {}
+      drag.on = 1;
+      // Nur mit der Maus: Die Klasse ak-drag setzt cursor und user-select am Wurzel-Element. Beide vererben sich, der Browser rechnet darum
+      // den Stil ALLER rund 220 Elemente neu – beim Start des Schiebens und noch einmal beim Loslassen. In Hugos iPhone-Aufnahme (30.11., 21:49)
+      // fehlen genau an diesen zwei Stellen jedes Zugs zwei Bilder (23 Aussetzer in 10.8 s, paarweise 0.1 s auseinander). Mit dem Finger braucht
+      // es weder Zeiger noch Auswahl-Sperre (touch-action: none), also kein Klassenwechsel.
+      if (e.pointerType === 'mouse') { root.classList.add('ak-drag'); try { window.getSelection().removeAllRanges(); } catch (er) {} }
     }
     drag.vy = drag.vy * .6 + (e.clientY - drag.py) / d * .4; drag.py = e.clientY; drag.pt = e.timeStamp;
     tgY = clamp(drag.cy + my * 1.4, 0, camT);   // das Bild folgt dem Finger, dezent: nach unten ziehen = zurück nach oben
@@ -2437,7 +2443,7 @@
       // Mit dem Finger (Hugo 30.11., 21:28): Der Schwung kam bisher im Augenblick des Loslassens dazu – das Bild wurde auf einen Schlag
       // schneller (nachgerechnet: von 9 auf 14 px je Bild). Jetzt kommt derselbe Weg weich über rund 0.3 s dazu (flk, im Takt): kein Sprung im Tempo.
       if (e.type === 'pointerup' && e.timeStamp - drag.pt < 90) { if (e.pointerType === 'mouse') tgY = clamp(tgY + drag.vy * 380, 0, camT); else flk = drag.vy * 380; }
-      dragged = 1; setTimeout(function () { dragged = 0; }, 80); root.classList.remove('ak-drag');
+      dragged = 1; setTimeout(function () { dragged = 0; }, 80); if (e.pointerType === 'mouse') root.classList.remove('ak-drag');
     }
     drag = null;
   }
@@ -2585,12 +2591,7 @@
     var p = drawWheel(); settle(now); capTick(now);
     var pn = items.length > 1 ? p / (items.length - 1) - .5 : 0;
     pan += (pn - pan) * .06;
-    // Am Handy folgt das Bild dem Finger noch etwas weicher (wie am Anfang). Hugo 30.11., 21:28 (iPhone): «das Ruckeln, wenn ich beim Swipen
-    // loslasse und ansetze». Bild für Bild nachgerechnet: Beim Ansetzen sprang das Ziel zum Finger, beim Loslassen zurück in die Mitte, und das
-    // Bild fuhr jedes Mal sofort mit vollem Tempo los (bis 0.6 px je Bild aus dem Stand, beim Loslassen in die Gegenrichtung). Jetzt in zwei
-    // Stufen: es fährt aus dem Stand weich an und kehrt weich um. Weg und Dauer bleiben gleich (2 × .07 statt 1 × .035).
-    if (touch) { ptr.sx += (ptr.tx - ptr.sx) * .07; ptr.sy += (ptr.ty - ptr.sy) * .07; ptr.x += (ptr.sx - ptr.x) * .07; ptr.y += (ptr.sy - ptr.y) * .07; }
-    else { ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06; }
+    ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06;   // nur Maus (siehe aim); am Handy bleibt beides 0
     if (lv >= 3 && tFz < 0) tFz = t;
     var td = tFz < 0 ? t : tFz;   // Stufe 3: Schweben, Wolken und Bänder bleiben stehen, wo sie gerade sind (nur Finger, Maus und Rad bewegen das Bild noch)
     var dr = reduce ? 0 : AK.drift;   // der Blick schwebt leicht von selbst, genau wie am Anfang
@@ -2777,12 +2778,12 @@
   // Der Aufbau der Szene bleibt, wie er ist (dieselben Elemente, dieselben Bewegungen und CSS-Animationen, dieselben Stufen): Er wird nur
   // unsichtbar geschaltet (opacity 0, der Browser setzt ihn dann nicht mehr zusammen), und glDraw liest im Takt von jedem Element Lage,
   // Deckkraft und Sichtbarkeit ab (2 ms) und malt es an derselben Stelle. Handy, «weniger Bewegung» und Geräte ohne WebGL: alles wie bisher.
-  // Am Handy nur als Versuch mit ?ak-gl=1 (AK.glTouch), bis Hugo es auf dem eigenen iPhone verglichen hat.
+  // Am Handy seit 30.11., 21:51 ebenfalls (Hugo hat es auf dem iPhone verglichen: «smoother»). Dort ist die Fläche 2-fach, so scharf wie die Leinwände gemalt sind.
   var GL = null, glBad = 0, glLostN = 0, glRs = 0, scMP = 0, glT = 0;
   function glOff() { if (!GL) return; if (world) world.style.opacity = ''; if (GL.c.parentNode) GL.c.parentNode.removeChild(GL.c); GL = null; }
   function glSize() { var G = GL; G.c.width = Math.max(2, Math.round(G.W * G.q)); G.c.height = Math.max(2, Math.round(G.H * G.q)); }
   function glBuild() {
-    if (!AK.gl || (touch && !AK.glTouch) || reduce || glBad || !world) return;
+    if (!AK.gl || reduce || glBad || !world) return;
     var g, c, i, G = GL;
     if (!G) {
       c = document.createElement('canvas'); c.className = 'ak-gl'; c.setAttribute('aria-hidden', 'true');
