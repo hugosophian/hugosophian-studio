@@ -205,9 +205,9 @@
     '[data-ak] .ak-title { color: #2a2442; }',
     /* Gewählte Zeile: schwarze Schrift mit weissem Schein wie im Menü-Knopf (sie steht auf dem Glas der Kapsel) */
     '[data-ak] [data-ak-item] { transition: color .25s ease, text-shadow .25s ease; }',
-    /* Zähler: fester Platz rechts (2.5em der kleinen Schrift + Abstand = 1.92em der Namenschrift), links gleich viel Luft, damit jeder Name mittig bleibt */
-    '[data-ak] .ak-item-name.ak-turn { padding-left: 1.92em; }',
-    '[data-ak] .ak-num { display: inline-block; width: 2.5em; margin-left: .6em; text-align: left; font-size: .62em; letter-spacing: .06em; vertical-align: .12em; opacity: 0; transition: opacity .3s ease; }',
+    /* Zähler rechts vom Namen (Hugo 30.11., 11:10: links wieder nah an der Schrift, rechts nah an der Zahl). vertical-align .26em: Mitte der
+       Ziffern auf der Mitte der Grossbuchstaben des Namens (Oswald, Zahl 0.62 so gross) */
+    '[data-ak] .ak-num { display: inline-block; margin-left: .6em; font-size: .62em; letter-spacing: .06em; vertical-align: .26em; opacity: 0; transition: opacity .3s ease; }',
     '[data-ak] [data-ak-item].is-sel .ak-num { opacity: .55; }',
     '[data-ak] [data-ak-item].is-sel { color: var(--farbe--schwarz, #000); text-shadow: 0 0 1px #fff, 0 0 4px #fff, 0 0 1rem #fff; }',
     /* Slogan: steht nur noch im offenen Menü, oben unter dem Knopf «Ausführliche Website» (topToMenu). Auf der Seite bleibt sein Platz frei */
