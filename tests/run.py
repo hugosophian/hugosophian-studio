@@ -121,6 +121,51 @@ async def main():
         check('keine JavaScript-Fehler', not errs, '; '.join(errs)[:300])
         await b.close()
 
+        # Handy, Bewegung Bild für Bild (30.11., nachts – Hugos Aufnahmen vom iPhone): Loslassen ohne Satz, Schriftzug nie schwarz über dem Foto,
+        # Galerie wird erst in Ruhe vorgeladen. Ohne requestIdleCallback, wie auf dem iPhone.
+        b = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        ctx = await b.new_context(viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True, device_scale_factor=2)
+        pg = await ctx.new_page(); herr = []
+        pg.on('pageerror', lambda e: herr.append(str(e)))
+        await pg.add_init_script(INIT)
+        await pg.add_init_script("""try{delete window.requestIdleCallback}catch(e){};window.requestIdleCallback=undefined;window.__parse=[];
+          (function(){var P=DOMParser.prototype.parseFromString;DOMParser.prototype.parseFromString=function(){window.__parse.push(performance.now());return P.apply(this,arguments)};})();
+          window.__p=function(k,x,y,win){var el=win?window:(document.elementFromPoint(x,y)||document.body);
+            el.dispatchEvent(new PointerEvent(k,{bubbles:true,cancelable:true,composed:true,pointerId:7,pointerType:'touch',isPrimary:true,button:0,buttons:k==='pointerup'?0:1,clientX:x,clientY:y}));};
+          window.__s=function(){var r=document.querySelector('[data-hp]'),v=[].filter.call(r.querySelectorAll('.hp-slide'),function(s){return s.classList.contains('is-vis')});
+            var top=Math.min.apply(0,v.map(function(s){return s.getBoundingClientRect().top})),m=v[0].querySelector('.hp-media'),t=getComputedStyle(m).transform;
+            var br=r.querySelector('.hp-brand'),pn=r.querySelector('.hp-info-panel');
+            return [top,t&&t!=='none'?+t.split('(')[1].split(',')[0]:1,br&&br.classList.contains('hp-on-white')?1:0,br?br.getBoundingClientRect().left:0,pn?pn.getBoundingClientRect().left:999,performance.now()];};""")
+        await pg.clock.install(time=0); await pg.clock.pause_at(1000)
+        await pg.goto(url); await pg.wait_for_timeout(3000)
+        await frames(pg, 6000)
+        seq = []
+        async def fr(n):
+            for _ in range(n):
+                await pg.clock.run_for(16); seq.append(await pg.evaluate('__s()'))
+        await pg.evaluate("__p('pointerdown',200,520)"); await fr(2)
+        for i in range(1, 11):
+            await pg.evaluate("__p('pointermove',200,%d,1)" % (520 - 17 * i)); await fr(1)
+        await pg.evaluate("__p('pointerup',200,350,1)"); k0 = len(seq); await fr(110)
+        pos = [q[0] for q in seq]; vel = [pos[i] - pos[i - 1] for i in range(1, len(pos))]
+        # nur bis das obere Bild verschwindet (danach misst top das nächste Bild)
+        end = next((i for i in range(k0, len(vel)) if abs(vel[i]) > 300), len(vel))
+        acc = [abs(vel[i] - vel[i - 1]) for i in range(k0 - 1, min(end, k0 + 14))]
+        zs = [abs(seq[i][1] - seq[i - 1][1]) for i in range(k0, min(end, k0 + 14))]
+        check('Handy: Loslassen ohne Satz', bool(acc) and max(acc) <= 8 and max(zs) <= 0.012 and abs(pos[-1]) < 1,
+              'grösster Ruck %.1f px je Bild² (Grenze 8, früher 31), grösster Zoom-Schritt %.4f (Grenze 0.012, früher 0.033)' % (max(acc) if acc else -1, max(zs) if zs else -1))
+        # Textfläche auf dem zweiten Bild (Galerie-Bereich) öffnen
+        await frames(pg, 1500)
+        seq = []; t_open = (await pg.evaluate('performance.now()'))
+        await pg.evaluate("__p('pointerdown',200,380)"); await fr(2); await pg.evaluate("__p('pointerup',200,380,1)"); await fr(260)
+        isinfo = await pg.evaluate("document.querySelector('[data-hp]').classList.contains('is-info')")
+        early = [q for q in seq if q[2] and q[4] > q[3] + 0.5]
+        check('Handy: Schriftzug nie schwarz über dem Foto', isinfo and not early and seq[-1][2] == 1, 'offen %s, zu früh dunkel in %d Bildern, am Ende dunkel %s' % (isinfo, len(early), seq[-1][2] == 1))
+        ps = [x - t_open for x in (await pg.evaluate('__parse')) if x >= t_open]
+        check('Handy: Galerie wird erst in Ruhe vorgeladen', len(ps) >= 1 and min(ps) >= 1500, 'gelesen %s ms nach dem Tippen (Seite geht 1500 ms auf; früher nach rund 100 ms)' % ', '.join('%d' % x for x in ps))
+        check('Handy (Bewegung): keine JavaScript-Fehler', not herr, '; '.join(herr)[:300])
+        await b.close()
+
         # Computer (1440 × 900, Maus): Beim Wechsel der offenen Spalte darf kein Foto kurz zurücklaufen (Hugo 30.11.: «ruckelt wie zwei mal»)
         b = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         ctx = await b.new_context(viewport={'width': 1440, 'height': 900})

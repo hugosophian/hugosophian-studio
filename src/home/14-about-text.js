@@ -137,8 +137,11 @@
       infoSbW.style.transform = tOut;
       infoBg.style.transform = tOut;
       if (sun) { sun.back.style.transform = sun.glow.style.transform = infoPanel.style.transform; sun.glow.style.visibility = ip.v < 1 ? 'visible' : ''; if (ip.v < 1) sun.start(); }
-      // ohne Sonne (Mario): Schriftzug dunkel, sobald die weisse Seite ihn erreicht hat
-      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W < brand.offsetLeft + brand.offsetWidth * 0.5);
+      // ohne Sonne (Mario): Schriftzug dunkel, sobald die weisse Seite ihn GANZ zugedeckt hat.
+      // 30.11. (nachts, Hugos Aufnahmen): Umgeschaltet wurde schon in seiner Mitte. Die linke Hälfte stand dann für rund 0.15 s schwarz über dem
+      // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
+      // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
+      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brand.offsetLeft);
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }

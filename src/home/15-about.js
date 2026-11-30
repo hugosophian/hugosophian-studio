@@ -1,7 +1,8 @@
     // ---------- About wie bei Mario (Stand 21.11., wieder aktiv seit 25.11.) ----------
     function openInfoPlain() {
-      if (desk || busy() || Math.abs(C - F) > 0.02) return;
+      if (desk || busy() || Math.abs(tgt() - F) > 0.02) return;
       var s = slides[current()];
+      msMark('auf'); calm(CONFIG.infoMs + 700);   // Ruhezeit: Seite 1.5 s, dazu das Einschreiben von «Galerie öffnen»
       clearTimeout(infoT); infoFrom = null;
       if (tClone) { tClone.remove(); tClone = null; }
       if (tOrig) tOrig.style.visibility = '';
@@ -50,6 +51,7 @@
     }
     function closeInfoPlain() {
       if (!root.classList.contains('is-info')) return;
+      msMark('zu'); calm(CONFIG.infoMs + 200);
       root.classList.remove('is-info'); setDialog(info, false);
       mbPop(false);
       if (infoSlide) {
@@ -98,7 +100,7 @@
     }
     function openInfo() {
       if (!CONFIG.aboutSun) { openInfoPlain(); return; }
-      if (desk || busy() || Math.abs(C - F) > 0.02) {
+      if (desk || busy() || Math.abs(tgt() - F) > 0.02) {
         // Audit 24.11.: wurde nach dem Tippen doch gewischt, das schon begonnene Eintauchen zurücknehmen (sonst blieb das Bild vergrössert)
         if (tapDive && !root.classList.contains('is-info')) { dive(tapDive, 0, 0, false); tapDive = null; }
         return;

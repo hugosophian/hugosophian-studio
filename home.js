@@ -55,6 +55,7 @@
     //   Schnell ziehen = grosser Abstand = starkes Verziehen, langsam = wenig. Loslassen rastet auf das nächste Bild ein.
     speed:      3,      // Mario am Handy: 3 (Finger-Weg mal 3), Desktop 1.5
     ease:       0.15,   // Mario: 0.15 pro Bild (60 fps), kleiner = träger und mehr Verziehen
+    snapEase:   0.25,   // Einrasten nach dem Loslassen: das Ziel gleitet mit diesem Anteil je Bild aufs nächste Bild (1 = springt wie früher)
     zoom:       0.25,   // Mario: 0.25 (Stärke des Verziehens)
     zoomMax:    0.24,   // Begrenzung, damit beim Herauszoomen nie ein Rand sichtbar wird
     imgBase:    1.12,   // Bild im Rahmen leicht grösser, als Reserve fürs Herauszoomen (= 1 / (1 − zoomMax / 2))
@@ -369,6 +370,29 @@
     var stage = root.querySelector('.hp-stage');
     if (!stage) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // ---------- Messanzeige ?hp-ms=1 (30.11.2026): Zahlen vom echten Gerät, zum Ablesen aus einer Bildschirmaufnahme ----------
+    //   js    Rechenzeit der Seite je Bild (Mittel / grösste der letzten 30), in ms
+    //   bild  Abstand der Bilder (Mittel / grösster), dahinter wie viele der letzten 30 über 20 ms lagen
+    //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
+    //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
+    var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
+    function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
+    if (MS) (function () {
+      var el = document.createElement('pre'), lastT = 0;
+      el.style.cssText = 'position:fixed;left:4px;top:44%;z-index:99999;margin:0;padding:3px 5px;font:10px/1.3 ui-monospace,Menlo,monospace;letter-spacing:0;text-transform:none;color:#3f6;background:#000;pointer-events:none;white-space:pre';
+      document.body.appendChild(el);
+      function avg(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+      (function loop() {
+        requestAnimationFrame(function (t) {
+          if (lastT) { var d = t - lastT; MS.d.push(d); if (MS.d.length > 30) MS.d.shift(); MS.ev.forEach(function (e) { if (e.d.length < 10) e.d.push(Math.round(d)); }); }
+          lastT = t;
+          if (++MS.n % 6 === 0) el.textContent = 'js   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
+            '\nbild ' + avg(MS.d).toFixed(1) + '/' + (MS.d.length ? Math.max.apply(0, MS.d) : 0).toFixed(0) + ' >20: ' + MS.d.filter(function (x) { return x > 20; }).length + ' von ' + MS.d.length +
+            MS.ev.map(function (e) { return '\n' + (e.n + '      ').slice(0, 7) + e.d.join(' '); }).join('');
+          loop();
+        });
+      })();
+    })();
     // Hugo 25.11. (10:56): «Galerie öffnen» / «Werkstatt betreten» schreiben sich beim Erscheinen Buchstabe für Buchstabe
     // ein, wie der Hinweis im Hintergrund der Galerie (von unten aus der Unschärfe, links nach rechts, Pfeil zuletzt)
     var HP_PEARL = ['#96dcf5', '#c3b2fa', '#f8bed7', '#fae4b4', '#a5e8d7'];   // Hirsch-Perlmutt kräftig (Webflow-Sammlung «Hirsch-Perlmutt»)
@@ -398,6 +422,7 @@
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
       if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
+      msMark('schrift');
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe
@@ -1755,6 +1780,7 @@
     // ---------- Federn und Takt ----------
     function step(now) {
       raf = 0; tickNow = now;
+      var ms0 = MS ? performance.now() : 0;
       var dt = last ? Math.min(0.034, (now - last) / 1000) : 0.016;
       last = now;
       var more = false;
@@ -1774,10 +1800,15 @@
         });
         more = deskMoving;
       } else {
+        // Einrasten (30.11., nachts): das Ziel gleitet zum Bild, statt zu springen – siehe goTo
+        if (Cg !== null) {
+          C += (Cg - C) * (1 - Math.pow(1 - CONFIG.snapEase, dt * 60));
+          if (Math.abs(Cg - C) < 0.0004) { C = Cg; Cg = null; }
+        }
         // Anzeige läuft dem Ziel nach (Mario: lastY = lerp(lastY, currentY, 0.15) pro Bild)
         var a = 1 - Math.pow(1 - CONFIG.ease, dt * 60);
         F += (C - F) * a;
-        if (Math.abs(C - F) < 0.0004) { F = C; if (!down && !busy()) mbShow(); }
+        if (Cg === null && Math.abs(C - F) < 0.0004) { F = C; if (!down && !busy()) mbShow(); }
         else more = true;
         if (down && moved) more = true;
       }
@@ -1789,11 +1820,19 @@
       render(dt);
       if (more) kick(); else last = 0;
       tickNow = -1;
+      if (MS) { MS.j.push(performance.now() - ms0); if (MS.j.length > 30) MS.j.shift(); }
     }
     // Hugo 24.11.: wird die Bühne für den nächsten Takt angemeldet, reiht sich der Effekt dahinter ein – so zeichnet er
     // im selben Takt immer erst NACH dem Verschieben der Bilder (sonst beim Wischen Streifen ohne Effekt)
     function kick() { if (!raf) { raf = requestAnimationFrame(step); if (ripple && ripple.order) ripple.order(); } }
-    function goTo(t) { C = t; kick(); }
+    // Hugo 30.11. (23:06 und 23:08, Aufnahmen vom iPhone): Beim Loslassen sprang das Ziel C auf einen Schlag aufs nächste Bild. Die Anzeige läuft dem Ziel
+    // mit 15 % des Abstands je Bild nach – springt das Ziel, springt ihr Tempo (in der Aufnahme von 35 auf 59 px je Bild, in einem einzigen Bild),
+    // und der Zoom des Fotos (hängt am Abstand Ziel – Anzeige) machte im selben Bild einen Satz von gut 2 %. Jetzt gleitet das Ziel in wenigen
+    // Bildern dorthin (CONFIG.snapEase): Tempo und Zoom ändern sich stetig, das Bild sitzt nur rund 2 Bilder später. Prüfhilfe: ?hp-los=0 = wie bisher.
+    var Cg = null;   // Einrast-Ziel, solange C noch dorthin gleitet (sonst null)
+    var snapOff = /[?&]hp-los=0/.test(location.search) || reduce;
+    function tgt() { return Cg !== null ? Cg : C; }   // wohin es geht (für «steht das Bild?» und die Pfeiltasten)
+    function goTo(t) { if (snapOff) { C = t; Cg = null; } else Cg = t; kick(); }
 
     // Hugo 11:17: Übergang zur Galerie schneller – nach dem Einflug die Galerien still im Hintergrund vorladen
     // (Computer: alle drei nacheinander; Handy: die des gezeigten Bereichs), jeweils in einer ruhigen Lücke
@@ -1802,7 +1841,7 @@
       if (warmAllDone) return; warmAllDone = true;
       setTimeout(function () {
         var list = desk ? slides.map(function (s) { return s.href; }) : [slides[current()] && slides[current()].href];
-        (function next(i) { if (i >= list.length) return; idle(function () { warmGallery(list[i]); setTimeout(function () { next(i + 1); }, 900); }); })(0);
+        (function next(i) { if (i >= list.length) return; quiet(function () { warmGallery(list[i]); setTimeout(function () { next(i + 1); }, 900); }); })(0);
       }, CONFIG.warmAfter);
     }
     function endIntro() {
@@ -1989,7 +2028,8 @@
       if (CRT.paths.indexOf(to) < 0 || warmed[to]) return;
       warmed[to] = true;
       try { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); } catch (er) {}
-      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { idle(function () {   // Lesen ebenfalls in einer ruhigen Lücke
+      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { quiet(function () {   // Lesen erst in einer wirklich ruhigen Lücke (siehe quiet)
+        msMark('vorl');
         var x = new DOMParser().parseFromString(t, 'text/html');
         [].forEach.call(x.querySelectorAll('script[src*="galerie"]'), function (sc) { fetch(sc.src, { mode: 'no-cors' }).catch(function () {}); });
         // seit 25.11. (18:30) lädt die Galerie ihr Skript über einen kleinen Lader (Prüfsumme + Ersatzquelle) – Adresse daraus lesen
@@ -2034,10 +2074,20 @@
     // ---------- Desktop: Maus ----------
     var warmT = 0;
     function idle(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1200 }); else setTimeout(fn, 60); }
+    // «Ruhige Lücke» (30.11., nachts): Auf dem iPhone gibt es requestIdleCallback nicht (Safari und Chrome dort, Stand iOS 27) – idle() war dort
+    // nur «in 60 ms». Das Vorladen der Galerie (ganze Seite lesen, bis 40 Bilder anstossen) lief am Handy darum mitten im Aufgehen der
+    // Textfläche, sobald die Antwort da war. quiet() wartet wirklich: kein Takt angemeldet (Bilder, Textfläche und Spalten stehen), kein Finger
+    // auf dem Bild, und die Ruhezeit nach der letzten Aktion (calm) ist um. Die Seite selbst wird weiter sofort geholt, nur das Lesen wartet.
+    var calmAt = 0;
+    function calm(ms) { calmAt = Math.max(calmAt, performance.now() + ms); }
+    function quiet(fn) {
+      if (raf || down || performance.now() < calmAt) { setTimeout(function () { quiet(fn); }, 200); return; }
+      idle(fn);
+    }
     function setHov(i) {
       if (i === hov) return;
       dsunStop();
-      hov = i;
+      hov = i; if (i >= 0) msMark('spalte');
       // Hugo 11:08: kurzes Ruckeln beim Aufgehen am Computer – das Vorladen der Galerie (Seite holen, lesen, bis 40 Bilder)
       // lief genau während Spalte und Text aufgingen. Jetzt erst, wenn die Spalte offen ist und der Browser Luft hat.
       clearTimeout(warmT);
@@ -2271,6 +2321,7 @@
       if (desk || busy() || e.target.closest('.hp-about-btn, a, button, [role="button"]')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       down = { x: e.clientX, y: e.clientY, c0: C, id: e.pointerId, sp: e.pointerType === 'touch' ? CONFIG.speed : CONFIG.speed / 2 };
+      msMark('ab');
       moved = false;
     });
     window.addEventListener('pointermove', function (e) {
@@ -2278,22 +2329,21 @@
       var dy = e.clientY - down.y;
       if (!moved) {
         if (Math.abs(dy) < 6 && Math.abs(e.clientX - down.x) < 6) return;
-        moved = true; down.y = e.clientY; down.c0 = C; dy = 0;
+        moved = true; down.y = e.clientY; Cg = null; down.c0 = C; dy = 0;   // Finger übernimmt: ein laufendes Einrasten endet hier
         titleQuick();
-        root.classList.add('is-dragging'); activity();
+        activity();   // (die Klasse is-dragging wurde hier früher gesetzt – auf der Startseite hing nichts daran, entfernt 1.12.)
       }
       C = down.c0 - dy * down.sp / H;
       kick();
     });
     function release(e, cancel) {
       if (!down || (e && e.pointerId !== down.id)) return;
-      root.classList.remove('is-dragging');
       var wasMoved = moved;
       down = null;
-      if (wasMoved || cancel) { goTo(Math.round(C)); activity(); }   // aufs nächstgelegene Bild einrasten
+      if (wasMoved || cancel) { msMark('los'); calm(900); goTo(Math.round(C)); activity(); }   // aufs nächstgelegene Bild einrasten
       else {
         var tx = e ? e.clientX : W / 2, ty = e ? e.clientY : H / 2, tb0 = 0;
-        if (!reduce && Math.abs(C - F) <= 0.02) { if (CONFIG.aboutSun) { tapDive = slides[current()]; dive(tapDive, tx, ty, true); } if (ripple && ripple.dropTap) ripple.dropTap(); }   // Bild taucht gleich mit ein; Hugo 24.11. (16:02): kein Kreis beim Tippen
+        if (!reduce && Math.abs(tgt() - F) <= 0.02) { if (CONFIG.aboutSun) { tapDive = slides[current()]; dive(tapDive, tx, ty, true); } if (ripple && ripple.dropTap) ripple.dropTap(); }   // Bild taucht gleich mit ein; Hugo 24.11. (16:02): kein Kreis beim Tippen
         setTimeout(function () { infoFrom = { x: tx, y: ty, t: tb0 }; openInfo(); }, (reduce || !CONFIG.aboutSun) ? 0 : 200);
       }   // Hugo 23.11.: About öffnet 0.2 s später, damit die Welle zuerst sichtbar ist; die Sonne kommt von dieser Stelle
     }
@@ -2318,7 +2368,7 @@
       var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (e.deltaMode === 1) d *= 32;
       if (!d) return;
-      C += d / H;
+      Cg = null; C += d / H;
       kick(); activity();
       clearTimeout(wheelT);
       wheelT = setTimeout(function () { goTo(Math.round(C)); }, CONFIG.wheelIdle);
@@ -2335,8 +2385,8 @@
         else if (e.key === 'Enter' && hov >= 0 && document.activeElement === document.body) go(slides[hov].href);
         return;
       }
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(Math.round(C) + 1); activity(); }
-      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(Math.round(C) - 1); activity(); }
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(Math.round(tgt()) + 1); activity(); }
+      else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(Math.round(tgt()) - 1); activity(); }
       else if (e.key === 'Enter' && document.activeElement === document.body) openInfo();
     });
 
@@ -2479,8 +2529,11 @@
       infoSbW.style.transform = tOut;
       infoBg.style.transform = tOut;
       if (sun) { sun.back.style.transform = sun.glow.style.transform = infoPanel.style.transform; sun.glow.style.visibility = ip.v < 1 ? 'visible' : ''; if (ip.v < 1) sun.start(); }
-      // ohne Sonne (Mario): Schriftzug dunkel, sobald die weisse Seite ihn erreicht hat
-      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W < brand.offsetLeft + brand.offsetWidth * 0.5);
+      // ohne Sonne (Mario): Schriftzug dunkel, sobald die weisse Seite ihn GANZ zugedeckt hat.
+      // 30.11. (nachts, Hugos Aufnahmen): Umgeschaltet wurde schon in seiner Mitte. Die linke Hälfte stand dann für rund 0.15 s schwarz über dem
+      // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
+      // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
+      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brand.offsetLeft);
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }
@@ -2599,8 +2652,9 @@
     }
     // ---------- About wie bei Mario (Stand 21.11., wieder aktiv seit 25.11.) ----------
     function openInfoPlain() {
-      if (desk || busy() || Math.abs(C - F) > 0.02) return;
+      if (desk || busy() || Math.abs(tgt() - F) > 0.02) return;
       var s = slides[current()];
+      msMark('auf'); calm(CONFIG.infoMs + 700);   // Ruhezeit: Seite 1.5 s, dazu das Einschreiben von «Galerie öffnen»
       clearTimeout(infoT); infoFrom = null;
       if (tClone) { tClone.remove(); tClone = null; }
       if (tOrig) tOrig.style.visibility = '';
@@ -2649,6 +2703,7 @@
     }
     function closeInfoPlain() {
       if (!root.classList.contains('is-info')) return;
+      msMark('zu'); calm(CONFIG.infoMs + 200);
       root.classList.remove('is-info'); setDialog(info, false);
       mbPop(false);
       if (infoSlide) {
@@ -2697,7 +2752,7 @@
     }
     function openInfo() {
       if (!CONFIG.aboutSun) { openInfoPlain(); return; }
-      if (desk || busy() || Math.abs(C - F) > 0.02) {
+      if (desk || busy() || Math.abs(tgt() - F) > 0.02) {
         // Audit 24.11.: wurde nach dem Tippen doch gewischt, das schon begonnene Eintauchen zurücknehmen (sonst blieb das Bild vergrössert)
         if (tapDive && !root.classList.contains('is-info')) { dive(tapDive, 0, 0, false); tapDive = null; }
         return;
@@ -2894,7 +2949,7 @@
         b.textContent = mbClose;
         b.setAttribute('aria-label', 'Bereich schliessen');
         if (!w.classList.contains('lib-mb')) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
-        mbT = setTimeout(function () { w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
+        mbT = setTimeout(function () { msMark('knopf'); w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
       } else {
         w.classList.remove('lib-mb');
         mbT = setTimeout(function () {
@@ -2931,7 +2986,7 @@
       root.classList.toggle('is-desk', desk);
       closeInfo(); setHov(-1); dsunStop(); sunHome(); dsunWall();
       slides.forEach(function (s) { s.o = 0; s.ov = 0; });
-      F = C = Math.round(F);
+      F = C = Math.round(F); Cg = null;
       clearInline();
       slides.forEach(function (s) { if (s.title) s.title.style.fontSize = ''; });
       fitTitles(); render();

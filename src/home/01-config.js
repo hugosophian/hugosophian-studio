@@ -21,6 +21,7 @@
     //   Schnell ziehen = grosser Abstand = starkes Verziehen, langsam = wenig. Loslassen rastet auf das nächste Bild ein.
     speed:      3,      // Mario am Handy: 3 (Finger-Weg mal 3), Desktop 1.5
     ease:       0.15,   // Mario: 0.15 pro Bild (60 fps), kleiner = träger und mehr Verziehen
+    snapEase:   0.25,   // Einrasten nach dem Loslassen: das Ziel gleitet mit diesem Anteil je Bild aufs nächste Bild (1 = springt wie früher)
     zoom:       0.25,   // Mario: 0.25 (Stärke des Verziehens)
     zoomMax:    0.24,   // Begrenzung, damit beim Herauszoomen nie ein Rand sichtbar wird
     imgBase:    1.12,   // Bild im Rahmen leicht grösser, als Reserve fürs Herauszoomen (= 1 / (1 − zoomMax / 2))

@@ -1,10 +1,20 @@
     // ---------- Desktop: Maus ----------
     var warmT = 0;
     function idle(fn) { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1200 }); else setTimeout(fn, 60); }
+    // «Ruhige Lücke» (30.11., nachts): Auf dem iPhone gibt es requestIdleCallback nicht (Safari und Chrome dort, Stand iOS 27) – idle() war dort
+    // nur «in 60 ms». Das Vorladen der Galerie (ganze Seite lesen, bis 40 Bilder anstossen) lief am Handy darum mitten im Aufgehen der
+    // Textfläche, sobald die Antwort da war. quiet() wartet wirklich: kein Takt angemeldet (Bilder, Textfläche und Spalten stehen), kein Finger
+    // auf dem Bild, und die Ruhezeit nach der letzten Aktion (calm) ist um. Die Seite selbst wird weiter sofort geholt, nur das Lesen wartet.
+    var calmAt = 0;
+    function calm(ms) { calmAt = Math.max(calmAt, performance.now() + ms); }
+    function quiet(fn) {
+      if (raf || down || performance.now() < calmAt) { setTimeout(function () { quiet(fn); }, 200); return; }
+      idle(fn);
+    }
     function setHov(i) {
       if (i === hov) return;
       dsunStop();
-      hov = i;
+      hov = i; if (i >= 0) msMark('spalte');
       // Hugo 11:08: kurzes Ruckeln beim Aufgehen am Computer – das Vorladen der Galerie (Seite holen, lesen, bis 40 Bilder)
       // lief genau während Spalte und Text aufgingen. Jetzt erst, wenn die Spalte offen ist und der Browser Luft hat.
       clearTimeout(warmT);

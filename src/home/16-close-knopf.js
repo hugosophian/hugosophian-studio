@@ -45,7 +45,7 @@
         b.textContent = mbClose;
         b.setAttribute('aria-label', 'Bereich schliessen');
         if (!w.classList.contains('lib-mb')) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
-        mbT = setTimeout(function () { w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
+        mbT = setTimeout(function () { msMark('knopf'); w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
       } else {
         w.classList.remove('lib-mb');
         mbT = setTimeout(function () {

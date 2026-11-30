@@ -113,7 +113,8 @@
       if (CRT.paths.indexOf(to) < 0 || warmed[to]) return;
       warmed[to] = true;
       try { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); } catch (er) {}
-      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { idle(function () {   // Lesen ebenfalls in einer ruhigen Lücke
+      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { quiet(function () {   // Lesen erst in einer wirklich ruhigen Lücke (siehe quiet)
+        msMark('vorl');
         var x = new DOMParser().parseFromString(t, 'text/html');
         [].forEach.call(x.querySelectorAll('script[src*="galerie"]'), function (sc) { fetch(sc.src, { mode: 'no-cors' }).catch(function () {}); });
         // seit 25.11. (18:30) lädt die Galerie ihr Skript über einen kleinen Lader (Prüfsumme + Ersatzquelle) – Adresse daraus lesen

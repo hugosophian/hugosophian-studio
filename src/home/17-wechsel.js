@@ -6,7 +6,7 @@
       root.classList.toggle('is-desk', desk);
       closeInfo(); setHov(-1); dsunStop(); sunHome(); dsunWall();
       slides.forEach(function (s) { s.o = 0; s.ov = 0; });
-      F = C = Math.round(F);
+      F = C = Math.round(F); Cg = null;
       clearInline();
       slides.forEach(function (s) { if (s.title) s.title.style.fontSize = ''; });
       fitTitles(); render();

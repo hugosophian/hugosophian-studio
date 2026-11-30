@@ -5,6 +5,29 @@
     var stage = root.querySelector('.hp-stage');
     if (!stage) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // ---------- Messanzeige ?hp-ms=1 (30.11.2026): Zahlen vom echten Gerät, zum Ablesen aus einer Bildschirmaufnahme ----------
+    //   js    Rechenzeit der Seite je Bild (Mittel / grösste der letzten 30), in ms
+    //   bild  Abstand der Bilder (Mittel / grösster), dahinter wie viele der letzten 30 über 20 ms lagen
+    //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
+    //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
+    var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
+    function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
+    if (MS) (function () {
+      var el = document.createElement('pre'), lastT = 0;
+      el.style.cssText = 'position:fixed;left:4px;top:44%;z-index:99999;margin:0;padding:3px 5px;font:10px/1.3 ui-monospace,Menlo,monospace;letter-spacing:0;text-transform:none;color:#3f6;background:#000;pointer-events:none;white-space:pre';
+      document.body.appendChild(el);
+      function avg(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+      (function loop() {
+        requestAnimationFrame(function (t) {
+          if (lastT) { var d = t - lastT; MS.d.push(d); if (MS.d.length > 30) MS.d.shift(); MS.ev.forEach(function (e) { if (e.d.length < 10) e.d.push(Math.round(d)); }); }
+          lastT = t;
+          if (++MS.n % 6 === 0) el.textContent = 'js   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
+            '\nbild ' + avg(MS.d).toFixed(1) + '/' + (MS.d.length ? Math.max.apply(0, MS.d) : 0).toFixed(0) + ' >20: ' + MS.d.filter(function (x) { return x > 20; }).length + ' von ' + MS.d.length +
+            MS.ev.map(function (e) { return '\n' + (e.n + '      ').slice(0, 7) + e.d.join(' '); }).join('');
+          loop();
+        });
+      })();
+    })();
     // Hugo 25.11. (10:56): «Galerie öffnen» / «Werkstatt betreten» schreiben sich beim Erscheinen Buchstabe für Buchstabe
     // ein, wie der Hinweis im Hintergrund der Galerie (von unten aus der Unschärfe, links nach rechts, Pfeil zuletzt)
     var HP_PEARL = ['#96dcf5', '#c3b2fa', '#f8bed7', '#fae4b4', '#a5e8d7'];   // Hirsch-Perlmutt kräftig (Webflow-Sammlung «Hirsch-Perlmutt»)
@@ -34,6 +57,7 @@
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
       if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
+      msMark('schrift');
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe
