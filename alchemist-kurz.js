@@ -45,6 +45,9 @@
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     gl: !/[?&]ak-gl=0/.test(location.search),         // Computer: die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw). Prüfhilfe: ?ak-gl=0 schaltet es aus
+    fx: /[?&]ak-fx=1/.test(location.search),           // Glühwürmchen, Glitzer, Fahrtwind: fehlen seit dem 27.11. durch ein Versehen (siehe paintScene). Mit ?ak-fx=1 zum Anschauen wieder da
+    glTouch: /[?&]ak-gl=1/.test(location.search),      // Versuch (Hugo 30.11., 20:00: «auch so smooth auf Handy?»): mit ?ak-gl=1 läuft die Grafikfläche auch am Handy. Ohne den Schalter bleibt das Handy, wie es ist
+    glKeep: /[?&]ak-glkeep=1/.test(location.search),   // Prüfhilfe: die Leinwände nach dem Laden behalten (sonst gibt glBuild ihren Speicher frei), zum Vergleichen beider Aufbauten
     glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 2,     // Schärfe dieser Fläche in Bildpunkten je Punkt, höchstens so viele wie der Bildschirm hat (2 = wie bisher). Prüfhilfe: ?ak-glq=1.5
     rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
@@ -1958,7 +1961,11 @@
     var r0 = R; R = rng(AK.seed * 31); flyLeaves(); R = r0;   // immer da, mit eigenem Zufall (seit 28.11.; vorher nur im Flug)
 
     // Glühwürmchen, Glitzer, Fahrtwind
-    var fxc = canvas(W, H, 1);   // weiche Lichtpunkte: gröber genügt, und das Bild wird laufend neu gemalt fxC = fxc.c; fxX = fxc.x; fxC.className = 'ak-fx'; fxC.style.width = W + 'px'; fxC.style.height = H + 'px'; world.appendChild(fxC);
+    // Gefunden am 30.11., 20:15: Seit dem 27.11., 16:49 (Commit c9fe1da) stand der Rest dieser Zeile versehentlich hinter dem Kommentar – die
+    // Leinwand für Glühwürmchen, Glitzer und Fahrtwind wurde nie eingesetzt, sie fehlen seither auf allen Geräten. Hugo hat die Seite in den
+    // drei Tagen so abgenommen; darum bleibt es ohne, bis er entscheidet. Mit ?ak-fx=1 sind sie zum Anschauen wieder da.
+    fxC = fxX = null;
+    if (AK.fx) { var fxc = canvas(W, H, 1); fxC = fxc.c; fxX = fxc.x; fxC.className = 'ak-fx'; fxC.style.width = W + 'px'; fxC.style.height = H + 'px'; world.appendChild(fxC); }   // weiche Lichtpunkte: gröber genügt, und das Bild wird laufend neu gemalt
     // Linsen-Glanz und Perlmutt-Schimmer (erst unten in der Lichtung)
     flare = document.createElement('div'); flare.className = 'ak-flare';
     [[.22, .1, '#fae4b4', .35], [.45, .05, '#c3b2fa', .3], [.62, .16, '#96dcf5', .18], [.8, .07, '#f8bed7', .28]].forEach(function (f) {
@@ -1970,7 +1977,8 @@
     sheen = document.createElement('div'); sheen.className = 'ak-sheen'; world.appendChild(sheen);
     initParticles(); initWind();
     lumPrep();   // Abbild der Szene für das Glas (einmal, solange die Seite noch perlweiss ist)
-    glBuild();   // Computer: die Szene auf einer Grafikfläche
+    var gcs = world.querySelectorAll('canvas'), gi; scMP = 0; for (gi = 0; gi < gcs.length; gi++) scMP += gcs[gi].width * gcs[gi].height / 1e6;   // Grösse der gemalten Bilder (für die Stufen beim Start), gezählt, bevor glBuild ihren Speicher freigibt
+    gi = performance.now(); glBuild(); glT = performance.now() - gi;   // Computer: die Szene auf einer Grafikfläche (die Zeit dafür zählt nicht als Malzeit)
   }
 
   // ---------- Glühwürmchen und Glitzer ----------
@@ -2735,6 +2743,7 @@
   // Grösse: nur bei neuer Breite neu malen (Safari-Leisten ändern nur die Höhe); dann ohne Flug
   var lastW = 0, rsT = 0;
   window.addEventListener('resize', function () {
+    glRs = 1;   // die Grafikfläche übernimmt die neue Grösse sofort (glDraw), auch wenn sich nur die Höhe ändert und nicht neu gemalt wird
     clearTimeout(rsT);
     rsT = setTimeout(function () {
       W = root.clientWidth; measureWheel(); capRedraw();
@@ -2758,11 +2767,12 @@
   // Der Aufbau der Szene bleibt, wie er ist (dieselben Elemente, dieselben Bewegungen und CSS-Animationen, dieselben Stufen): Er wird nur
   // unsichtbar geschaltet (opacity 0, der Browser setzt ihn dann nicht mehr zusammen), und glDraw liest im Takt von jedem Element Lage,
   // Deckkraft und Sichtbarkeit ab (2 ms) und malt es an derselben Stelle. Handy, «weniger Bewegung» und Geräte ohne WebGL: alles wie bisher.
-  var GL = null, glBad = 0;
+  // Am Handy nur als Versuch mit ?ak-gl=1 (AK.glTouch), bis Hugo es auf dem eigenen iPhone verglichen hat.
+  var GL = null, glBad = 0, glLostN = 0, glRs = 0, scMP = 0, glT = 0;
   function glOff() { if (!GL) return; if (world) world.style.opacity = ''; if (GL.c.parentNode) GL.c.parentNode.removeChild(GL.c); GL = null; }
   function glSize() { var G = GL; G.c.width = Math.max(2, Math.round(G.W * G.q)); G.c.height = Math.max(2, Math.round(G.H * G.q)); }
   function glBuild() {
-    if (!AK.gl || touch || reduce || glBad || !world) return;
+    if (!AK.gl || (touch && !AK.glTouch) || reduce || glBad || !world) return;
     var g, c, i, G = GL;
     if (!G) {
       c = document.createElement('canvas'); c.className = 'ak-gl'; c.setAttribute('aria-hidden', 'true');
@@ -2776,7 +2786,13 @@
       if (!g.getProgramParameter(pr, g.LINK_STATUS)) { glBad = 1; return; }
       g.useProgram(pr); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       G = GL = { c: c, g: g, um: g.getUniformLocation(pr, 'm'), us: g.getUniformLocation(pr, 's'), uz: g.getUniformLocation(pr, 'z'), ua: g.getUniformLocation(pr, 'a'), buf: g.createBuffer(), q: Math.min(DPR, AK.glQ), L: [], N: [], fn: 0, sl: 0, bad: 0, mt: new Float32Array(9) };
-      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); glBad = 1; glOff(); });   // Grafikfläche verloren: zurück zum normalen Aufbau (der steht unverändert darunter)
+      // Grafikfläche verloren (Safari nimmt sie weg, wenn die Seite länger im Hintergrund war oder der Speicher knapp wird): Die Szene wird neu
+      // gemalt, wie nach einer Grössenänderung – mit neuer Grafikfläche, beim dritten Mal im normalen Aufbau
+      c.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault(); if (!GL || GL.c !== c) return;
+        glOff(); if (++glLostN > 2) glBad = 1;
+        setTimeout(function () { fl = null; paintScene(false); litOn = null; reveal(); measureWheel(); }, 0);
+      });
     }
     g = G.g;
     for (i = 0; i < G.L.length; i++) g.deleteTexture(G.L[i].tex);
@@ -2833,6 +2849,9 @@
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, l.src);
+      // Das Bild liegt jetzt auf der Grafikkarte: der Speicher der Leinwand wird frei (sonst läge jedes Bild doppelt, am Computer rund 195 MB;
+      // am iPhone lädt Safari eine Seite mit zu viel Speicher neu). Lage und Grösse des Elements bleiben. Leinwände, die laufend neu gemalt werden, bleiben.
+      if (l.st && !AK.glKeep) l.src.width = l.src.height = 0;
     }
     g.bindBuffer(g.ARRAY_BUFFER, G.buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array(V), g.STATIC_DRAW);
     g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
@@ -2873,10 +2892,13 @@
     return c;
   }
   function glDraw(raw, now) {
-    var G = GL, g = G.g, N = G.N, L = G.L, i, n, p, cs, t, v, pm, m, l, a, b, c, d, e, f, W2 = 2 / G.W, H2 = 2 / G.H, mt = G.mt, nL = L.length + 1;
+    var G = GL, g = G.g, N = G.N, L = G.L, i, n, p, cs, t, v, pm, m, l, a, b, c, d, e, f, W2, H2, mt = G.mt, nL = L.length + 1;
+    if (glRs) { glRs = 0; a = world.clientWidth; b = world.clientHeight; if (a > 0 && b > 0 && (a !== G.W || b !== G.H)) { G.W = a; G.H = b; glSize(); } }
+    W2 = 2 / G.W; H2 = 2 / G.H;
     // Schärfe: bleibt das Bild trotz allem zu langsam (zwei Sekunden in Folge mehr als 3 von 10 Bildern verspätet), eine Stufe gröber – nie zurück
     if (now < pw.t || raw > 250) G.fn = G.sl = 0;
-    else { G.fn++; if (raw > 21) G.sl++; if (G.fn >= 60) { if (G.sl > 18) { if (++G.bad >= 2 && G.q > 1) { G.q = Math.max(1, G.q - .25); glSize(); G.bad = 0; } } else G.bad = 0; G.fn = G.sl = 0; } }
+    // (am Handy wie beim Wächter: hat das Gerät nie 60 Bilder gezeigt – Stromsparmodus: 30 –, zählt erst, was schlechter als 30 ist)
+    else { G.fn++; if (raw > (pw.fast || !touch ? 21 : 36)) G.sl++; if (G.fn >= 60) { if (G.sl > 18) { if (++G.bad >= 2 && G.q > 1) { G.q = Math.max(1, G.q - .25); glSize(); G.bad = 0; } } else G.bad = 0; G.fn = G.sl = 0; } }
     // Lage, Deckkraft und Sichtbarkeit jedes Elements so, wie der Browser sie gerade rechnet (CSS-Animationen und Übergänge inbegriffen)
     for (i = 0; i < N.length; i++) {
       n = N[i]; p = n.p; cs = n.cs;
@@ -2931,8 +2953,7 @@
     if (head) head.addEventListener('click', function (e) { if (Math.abs(e.clientX - dn[0]) < 10 && Math.abs(e.clientY - dn[1]) < 10 && e.timeStamp - dn[2] < 450) replay(); });   // nur ein kurzer Tipp an Ort und Stelle: kein Wischen über den Titel, kein aufgelegter Finger (der schiebt das Bild)
     setupWheel(); drawWheel();            // zuerst das Rad: das Bild richtet sich nach dem Platz des Textes
     paintScene(fly); lastW = W;           // teuer: einmal beim Laden, solange die Seite noch perlweiss ist
-    var pms = performance.now() - t0, mp = 0, cs = world.querySelectorAll('canvas'), ci;
-    for (ci = 0; ci < cs.length; ci++) mp += cs[ci].width * cs[ci].height / 1e6;
+    var pms = performance.now() - t0 - glT, mp = scMP;
     if (TIER === 2) setLevel(2);
     else if (pms / mp > 55) setLevel(2);   // braucht das Gerät fürs Malen sehr lange, beginnt es gleich ohne den teuren Schmuck (Richtwert: 4–7 ms je Megapixel auf schnellen Geräten)
     else if (pms / mp > 28) setLevel(1);
