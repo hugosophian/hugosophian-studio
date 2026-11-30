@@ -208,11 +208,11 @@
        nächsten (drawWheel). Sie sieht aus wie der Menü-Knopf der Site (Klasse GREY): Glas (seit 30.11., 11:32 heller und weisser als beim Menü-Knopf: rgba(214,214,220,.6), gleich wie der Kasten ak-caption), innen weisser Rand mit weichem Schein,
        aussen schwarze Linie. Die Farben kommen aus denselben Webflow-Variablen. So ist sie über Wiese und Urwald gleich gut lesbar. */
     '.ak-band { position: absolute; z-index: 0; left: 50%; pointer-events: none; transform: translateX(-50%); box-sizing: border-box; border: 1px solid var(--farbe--weiss, #fff); border-radius: 999px;',
-    '  background: rgba(214,214,220,.6); transition: background-color .8s ease; outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
+    '  background: rgba(214,214,220,.6); transition: background-color 1.4s cubic-bezier(.37,0,.63,1); outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
     /* Beschreibung: Der Kasten (Aussehen in der Webflow-Klasse ak-caption) bleibt stehen, und der Text steht fest an der oberen Kante.
        Der Text liegt unsichtbar im Layout (ak-cap-l: so bestimmt der Browser Umbruch und Platz jedes Buchstabens) und wird auf eine eigene
        Zeichenfläche gemalt (ak-cap-cv, siehe «Beschreibung im Kasten»). */
-    '[data-ak-caption] { position: relative; transition: background-color .8s ease; }',
+    '[data-ak-caption] { position: relative; transition: background-color 1.4s cubic-bezier(.37,0,.63,1); }',
     '[data-ak-caption] .ak-cap-in { display: block; width: 100%; }',
     '[data-ak-caption] .ak-cap-l { display: block; visibility: hidden; }',
     '[data-ak-caption] .ak-w { white-space: nowrap; }',
@@ -1860,7 +1860,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null; LUM.prep = null;
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null; LUM.prep = null; LUM.v = null; LUM.g = '';
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -2454,7 +2454,7 @@
   // Hugo 30.11., 14:51: Bubble und Kasten bleiben milchig weiss, aber je dunkler das Bild dahinter, desto weisser und dichter das Glas
   // (die schwarze Schrift bleibt lesbar); vor hellem Grund wird es durchsichtiger. Alle ~0.3 s wird das Bild hinter beiden grob
   // nachgemalt (verkleinerte Kopien der Ebenen) und seine Helligkeit gemessen. Das Glas gleitet weich zum neuen Wert.
-  var LUM = { t: 0, prep: null, c: null, x: null };
+  var LUM = { t: 0, prep: null, c: null, x: null, v: null, g: '' };
   function lumPrep() {
     var K = .125, P = { st: [], sp: [], fl: [], K: K };
     strips.forEach(function (L) {
@@ -2503,9 +2503,14 @@
     if (!AK.glassAdapt || !band || !shown) return;
     if (now - LUM.t < 300) return; LUM.t = now;
     if (!LUM.prep) lumPrep();
-    var wr = world.getBoundingClientRect(), br = band.getBoundingClientRect(), l1 = lumOf(br, wr), g;
-    if (l1 >= 0) { g = glassFor(l1); if (g !== band._g) { band._g = g; band.style.background = g; } }
-    if (cap) { var l2 = lumOf(cap.getBoundingClientRect(), wr); if (l2 >= 0) { g = glassFor(l2); if (g !== cap._g) { cap._g = g; cap.style.backgroundColor = g; } } }
+    // Hugo 30.11., 14:58: beide Gläser immer gemeinsam, gleich stark – es zählt die dunklere der beiden Stellen, so ist beides sicher lesbar.
+    // Der Wert gleitet langsam nach (kein Springen), die Farbe selbst wechselt zusätzlich weich über die CSS-Überblendung.
+    var wr = world.getBoundingClientRect(), l1 = lumOf(band.getBoundingClientRect(), wr), l2 = cap ? lumOf(cap.getBoundingClientRect(), wr) : l1;
+    if (l1 < 0 && l2 < 0) return;
+    var l = Math.min(l1 < 0 ? 1 : l1, l2 < 0 ? 1 : l2);
+    LUM.v = LUM.v == null ? l : LUM.v + (l - LUM.v) * .45;
+    var g = glassFor(Math.round(LUM.v * 50) / 50);   // in kleinen Stufen: nur schreiben, wenn sich wirklich etwas ändert
+    if (g !== LUM.g) { LUM.g = g; band.style.background = g; if (cap) cap.style.backgroundColor = g; }
   }
 
   // ---------- Licht durch die Lücken ----------
