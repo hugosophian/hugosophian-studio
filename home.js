@@ -114,6 +114,7 @@
     waveBoostDesk: 0.2, // Computer: so viel stärker als die bisherige Grenze (0.2 = +20 % Stärke)
     waveFlares: 0,      // Solar Flares auf der Fingerwelle (0 = keine)
     waveDprDesk: 1.5,   // Computer: Auflösung der Welle höchstens so viele Gerätepixel je CSS-Pixel (Hugo 30.11.: Ruckeln am MacBook)
+    wavePxDesk: 850000, // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.81-fach); gemessen am MacBook M1, 30.11.
     ldRim:      0.58,   // Hugo 18:06: minimal sichtbarer (vorher 0.5)
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)
@@ -1228,9 +1229,10 @@
       // Computer, seit 30.11. (16:50): eigener Schlüssel (hp-q2-…). Die alte Anpassung hatte Hugos MacBook auf die gröbste Stufe (0.6) gestellt,
       // obwohl nicht die Welle ruckelte, sondern das Layout (siehe sizeDirty) – der alte gespeicherte Wert gilt darum nicht mehr.
       var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = (desk ? 'hp-q2-d' : 'hp-q-m') + dprMax;
-      var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0, qN = 0, qSlow = 0, qGood = 0;
-      try { var qS = parseFloat(localStorage.getItem(qKey)); if (qS >= 0.6 && qS <= dprMax) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
-      function qSave() { try { localStorage.setItem(qKey, String(dprCap)); } catch (er) {} }
+      var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0, qN = 0, qSlow = 0, qBad = 0, deskCap = 9;
+      // gespeicherte Stufe: am Computer gilt sie drei Tage (danach wieder vom Budget aus – falls das Gerät nur einmal ausgelastet war)
+      try { var qR = String(localStorage.getItem(qKey) || '').split('|'), qS = parseFloat(qR[0]); if (qS >= 0.5 && qS <= dprMax && (!desk || Date.now() - (+qR[1] || 0) < 2592e5)) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
+      function qSave() { try { localStorage.setItem(qKey, desk ? dprCap.toFixed(2) + '|' + Date.now() : String(dprCap)); } catch (er) {} }
       // Prüfhilfe: ?hp-q=1.5 in der Adresse stellt die Auflösung der Welle fest ein (keine Anpassung) – zum Messen auf einem Gerät
       var qFix = 0; try { var qM = /[?&]hp-q=([\d.]+)/.exec(location.search); if (qM) qFix = Math.max(0.3, Math.min(3, parseFloat(qM[1]) || 0)); } catch (er) {}
       function add(x, y) {
@@ -1293,17 +1295,15 @@
           slowEma = slowEma * 0.85 + (now - lastT) * 0.15;
           if (qFix) { /* fest eingestellt (Prüfhilfe) */ }
           else if (desk) {
-            // Computer (30.11., 16:50): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer
-            // Spalte) drückte ihn sofort über die Schwelle, und die Welle wurde bei jedem Laden innert einer Sekunde grob. Jetzt wird über
-            // 90 Bilder gezählt: Sind mehr als ein Viertel davon zu spät (über 21 ms), ist wirklich die Grafik zu langsam → eine Stufe gröber.
-            // Feiner wird es erst nach 8 flüssigen Abschnitten in Folge und nie mitten in einer Bewegung der Spalten.
+            // Computer (30.11., 17:10): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer
+            // Spalte) drückte ihn sofort über die Schwelle. Jetzt wird über 90 Bilder gezählt: Sind in zwei Abschnitten hintereinander mehr als
+            // ein Viertel der Bilder zu spät (über 21 ms), ist wirklich die Grafik zu langsam → eine Stufe gröber. Feiner wird es im Betrieb
+            // nicht mehr (das Hochtasten liess es immer wieder kurz ruckeln); der Startwert kommt aus dem Pixel-Budget (wavePxDesk).
             qN++; if (now - lastT > 21) qSlow++;
             if (qN >= 90) {
-              if (qSlow > 22 && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); dprDown = now; qGood = 0; qSave(); }
-              else if (qSlow <= 3) qGood++; else qGood = 0;
+              if (qSlow > 22) { if (++qBad >= 2 && dprCap > 0.5) { dprCap = Math.max(0.5, Math.min(dprCap, deskCap) - 0.15); qBad = 0; qSave(); } } else qBad = 0;
               qN = qSlow = 0;
             }
-            if (qGood >= 8 && dprCap < dprMax && !deskMoving && now - dprDown > 20000 && (dprCap + 0.5 < dprBad || now - dprDown > 120000)) { dprCap = Math.min(dprMax, dprCap + 0.5); qGood = 0; if (dprCap >= dprBad) dprBad = 99; qSave(); }
           }
           else if (slowEma > 21 && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); slowEma = 16; dprDown = now; goodN = 0; qSave(); }
           else if (slowEma < 17.5 && dprCap < dprMax) {
@@ -1312,7 +1312,11 @@
           } else goodN = 0;
         }
         lastT = now;
-        var dpr = qFix || Math.min(dprMax, dprCap, desk ? CONFIG.waveDprDesk : 9), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
+        // Computer: Pixel-Budget statt fester Schärfe. Gemessen auf Hugos MacBook (M1, Fenster 1440 × 900): bis rund 0.85 Mio. Pixel läuft die
+        // Welle mit 60 Bildern pro Sekunde, bei 1.3 Mio. fallen Bilder aus, bei 2.9 Mio. (1.5-fach) ruckelt es deutlich. Die Welle ist weich,
+        // man sieht den Unterschied nicht – das Ruckeln schon.
+        if (desk) deskCap = Math.max(0.5, Math.min(CONFIG.waveDprDesk, Math.sqrt(CONFIG.wavePxDesk / (w * h))));
+        var dpr = qFix || Math.min(dprMax, dprCap, deskCap), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
         if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; c.viewport(0, 0, pw, ph); }
         var ord = waves.filter(function (q) { return !(q.sp2 < 0); }).concat(waves.filter(function (q) { return q.sp2 < 0; }));
         for (var k = 0; k < NW; k++) {
