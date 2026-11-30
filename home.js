@@ -1684,12 +1684,19 @@
     // Hugo 25.11. (19:28): Computer – das Foto wird von Hand wie «cover» in die Bildbreite (mw) gelegt, ragt aber rechts unter die
     // (beim Auf- und Zugehen durchsichtige) Textspalte weiter, statt dort abgeschnitten zu sein. So gibt es während der Bewegung weder
     // weisse noch graue Streifen zwischen den Bildern; ist die Spalte ganz offen, sieht alles genau aus wie vorher
-    function deskImg(s, mw, w) {
+    function deskImg(s, mw, w, iw) {
       var im = s.img; if (!im) return;
       var nw = im.naturalWidth, nh = im.naturalHeight; if (!nw || !nh) return;
       if (!s.objP) { var op = (getComputedStyle(im).objectPosition || '50% 50%').split(' '); s.objP = [/%$/.test(op[0]) ? parseFloat(op[0]) / 100 : 0.5, /%$/.test(op[1] || op[0]) ? parseFloat(op[1] || op[0]) / 100 : 0.5]; }
       var bh = s.bh || (s.bh = s.el.offsetHeight || H), k = Math.max(mw / nw, bh / nh), dw = nw * k, dh = nh * k;   // Höhe nur einmal je Fenstergrösse messen (siehe sizeDirty)
-      var ox = (mw - dw) * s.objP[0], oy = (bh - dh) * s.objP[1], st = im.style;
+      // Hugo 30.11. (17:36 «ruckelt wie zwei mal, wenn es aufgeht», 18:37 «von rechts nach links nicht», 19:07 «beim Zusammenklappen, egal ob
+      // Welle»): Das Foto wurde nach der Breite mw ausgerichtet. mw wächst beim Aufgehen aber nicht gleichmässig – solange die Textspalte
+      // durchsichtig ist, zählt sie dazu, wird sie weiss, fällt sie weg: mw geht vor, kurz zurück und wieder vor. Das Foto machte das mit
+      // (Bild für Bild nachgerechnet: +16 px pro Bild nach rechts, dann 10 px zurück, dann wieder vor). Sichtbar war es dort, wo die Spalte
+      // links feststeht: beim Aufgehen von rechts nach links und beim Zugehen von links nach rechts. Jetzt richtet sich das Foto nach der
+      // Bildbreite iw (ohne Textspalte), die gleichmässig wächst. Die Grösse bleibt wie bisher, das Foto deckt weiter die ganze Breite mw.
+      var ox = ((iw == null ? mw : iw) - dw) * s.objP[0], oy = (bh - dh) * s.objP[1], st = im.style;
+      ox = Math.min(0, Math.max(mw - dw, ox));
       // Hugo 30.11., 15:15 (Video am MacBook): Ruckeln beim Wechsel mit der Maus. Das Foto wird nur noch verschoben (transform), nicht mehr
       // per left/top neu gesetzt, und seine Grösse nur geschrieben, wenn sie sich wirklich ändert – so malt der Browser es nicht jedes Bild neu.
       if (!s.imgHand) { st.position = 'absolute'; st.maxWidth = 'none'; st.objectFit = 'fill'; st.left = '0px'; st.top = '0px'; st.willChange = 'transform'; s.media.style.overflow = 'visible'; s.el.style.background = 'var(--hp-side-bg, #fff)'; s.imgHand = true; s.imgWH = ''; }   // wo das Foto nicht hinreicht: weiss wie die Spalte (nie grau oder schwarz)
@@ -1726,7 +1733,7 @@
         st.left = x.toFixed(2) + 'px'; st.width = w.toFixed(2) + 'px'; st.top = ''; st.height = '';
         s.g = [+x.toFixed(2), +w.toFixed(2), +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
         st.transform = 'none'; st.zIndex = ''; st.clipPath = '';
-        if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w); }
+        if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w, iw); }
         if (s.title && maxTw > 0) {
           // Hugo 30.11., 15:15: Schrift nicht mehr bei jedem Bild neu setzen (das liess den Wechsel ruckeln). Der Titel hat die Grösse der offenen
           // Spalte und wird nur skaliert, verankert unten links – so steht er genau da, wo er mit der passenden Schriftgrösse stünde.

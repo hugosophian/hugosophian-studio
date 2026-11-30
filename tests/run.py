@@ -10,7 +10,8 @@ Was geprüft wird (Handy 390 × 780, doppelte Auflösung, fester Zufall, virtuel
   3. Wischen: kein neuer Textur-Upload pro Bild (Bildtexturen)
   4. Tippen öffnet About, Schliessen: weisse Seite springt nicht zurück (kein Blitz)
   5. Bildvergleich mit Gitterbild (Andocken, Welle): Falten, Linien, Doppelkanten fallen als Abweichung auf
-  6. Bildtakt mit 4-fach gebremster CPU (Hinweis, kein Abbruch)
+  6. Computer (1440 × 900, Maus): beim Wechsel der offenen Spalte läuft kein Foto kurz zurück, das Foto deckt seine Fläche
+  7. Bildtakt mit 4-fach gebremster CPU (Hinweis, kein Abbruch)
 Braucht: pip install playwright pillow numpy  ·  Chrome unter /usr/bin/google-chrome (oder Umgebungsvariable CHROME)
 """
 import asyncio, functools, http.server, math, os, socketserver, sys, threading
@@ -118,6 +119,37 @@ async def main():
             if seen >= 380 and x < 380: jumped = True
         check('Schliessen ohne Blitz', not jumped and seen >= 380, 'weisse Seite zuletzt bei %d px' % x)
         check('keine JavaScript-Fehler', not errs, '; '.join(errs)[:300])
+        await b.close()
+
+        # Computer (1440 × 900, Maus): Beim Wechsel der offenen Spalte darf kein Foto kurz zurücklaufen (Hugo 30.11.: «ruckelt wie zwei mal»)
+        b = await p.chromium.launch(executable_path=CHROME, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        ctx = await b.new_context(viewport={'width': 1440, 'height': 900})
+        pg = await ctx.new_page(); derr = []
+        pg.on('pageerror', lambda e: derr.append(str(e)))
+        await pg.add_init_script(INIT)
+        await pg.clock.install(time=0); await pg.clock.pause_at(1000)
+        await pg.goto(url + '?hp-welle=0&hp-schrift=0'); await pg.wait_for_timeout(3000)
+        await frames(pg, 6000)
+        GEO = """[].map.call(document.querySelectorAll('.hp-slide'),function(s){var e=s.getBoundingClientRect(),i=s.querySelector('img').getBoundingClientRect(),m=s.querySelector('img').parentNode.getBoundingClientRect();return [e.left,e.width,i.left,i.right,m.left,m.right]})"""
+        async def hover(i):
+            g = await pg.evaluate(GEO); x = g[i][0] + g[i][1] * .5
+            await pg.mouse.move(x - 6, 440); await pg.mouse.move(x, 450, steps=2)
+        n = len(await pg.evaluate(GEO)); back = 0.0; gap = 0.0; moved = 0.0
+        if n >= 2:
+            await hover(0); await frames(pg, 2400)
+            for a_, b_ in [(0, 1), (1, 0), (n - 1, 0), (0, n - 1)]:
+                await hover(a_); await frames(pg, 2400); await hover(b_)
+                prev = await pg.evaluate(GEO); pos = [0.0] * n; neg = [0.0] * n
+                for _ in range(70):
+                    await pg.clock.run_for(16); g = await pg.evaluate(GEO)
+                    for i in range(n):
+                        d = g[i][2] - prev[i][2]
+                        if d > .25: pos[i] += d
+                        if d < -.25: neg[i] -= d
+                        gap = max(gap, g[i][2] - g[i][4], g[i][5] - g[i][3])
+                    prev = g
+                back = max(back, max(min(pos[i], neg[i]) for i in range(n))); moved = max(moved, max(max(pos[i], neg[i]) for i in range(n)))
+        check('Computer: Foto läuft beim Wechsel nicht zurück', n >= 2 and moved > 20 and back <= 1.0 and gap <= .6 and not derr, 'Spalten %d, Rücklauf %.1f px, Lücke am Fotorand %.2f px %s' % (n, back, gap, '; '.join(derr)[:200]))
         await b.close()
 
         # Bildtakt mit gebremster CPU (echte Zeit, nur Hinweis)
