@@ -2598,8 +2598,28 @@
     if (g !== LUM.g) { LUM.g = g; band.style.background = g; if (cap) cap.style.backgroundColor = g; }
   }
 
+  // Prüfhilfe ?ak-ms=1 (30.11., 22:45): Messanzeige oben im Bild, damit eine Bildschirmaufnahme vom iPhone zeigt, was dort wirklich passiert
+  // (messen lässt sich auf dem Handy sonst nichts). Zeile 1: Zeit des Skripts je Bild (Mittel/grösste der letzten 30 Bilder), davon Ablesen der
+  // Elemente und Malen auf die Grafikfläche; Abstand der Bilder (Mittel/grösster), wie viele über 20 ms, Malaufrufe, Schärfe. Darunter die letzten
+  // Berührungen: wie spät das Aufsetzen bei der Seite ankam, dann die Abstände der nächsten 6 Bilder und die Skriptzeit dieser Bilder.
+  var MS = /[?&]ak-ms=1/.test(location.search) ? { n: 0, js: 0, jm: 0, st: 0, gl: 0, dt: 0, dm: 0, late: 0, dc: 0, tl: [], head: '' } : null;
+  function msShow() {
+    if (!MS.el) { MS.el = document.createElement('pre'); MS.el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:2147483000;margin:0;padding:4px 6px;font:11px/1.3 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.78);pointer-events:none;white-space:pre;border-radius:6px;text-transform:none;letter-spacing:0'; document.body.appendChild(MS.el); }
+    MS.el.textContent = MS.head + MS.tl.slice(-6).map(function (q) { return '\nab +' + q.lag + ' | ' + q.d.join(' ') + ' | js ' + q.j.join(' '); }).join('');
+  }
+  function msTick(raw, js) {
+    var M = MS, q = M.tl[M.tl.length - 1];
+    M.n++; M.js += js; if (js > M.jm) M.jm = js; M.dt += raw; if (raw > M.dm) M.dm = raw; if (raw > 20) M.late++;
+    if (q && q.d.length < 6) { q.d.push(Math.round(raw)); q.j.push(Math.round(js)); if (q.d.length === 6) msShow(); }
+    if (M.n >= 30) {
+      M.head = 'js ' + (M.js / M.n).toFixed(1) + '/' + M.jm.toFixed(0) + ' les ' + (M.st / M.n).toFixed(1) + ' mal ' + (M.gl / M.n).toFixed(1) + ' rufe ' + Math.round(M.dc / M.n) + ' q' + (GL ? GL.q : 0) + '\nbild ' + (M.dt / M.n).toFixed(1) + '/' + M.dm.toFixed(0) + ' >20: ' + M.late + ' von 30';
+      M.n = M.js = M.jm = M.st = M.gl = M.dt = M.dm = M.late = M.dc = 0; msShow();
+    }
+  }
+  if (MS) window.addEventListener('pointerdown', function (e) { MS.tl.push({ lag: Math.round(performance.now() - e.timeStamp), d: [], j: [] }); }, true);
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    var m0 = MS ? performance.now() : 0;
     var t = now - tBoot, raw = now - lastT, dt = Math.min(64, raw), vel = 0, i; lastT = now; fN++;
     watch(raw, now);
     lumTick(now);   // misst als Erstes im Takt, bevor irgendetwas verschoben wird: so muss der Browser dafür nichts neu rechnen (Lage der Ebenen: vom letzten Bild)
@@ -2696,6 +2716,7 @@
     }
     drawFx(now, vel);
     if (GL) glDraw(raw, now);
+    if (MS) msTick(raw, performance.now() - m0);
   }
 
   function drawFx(now, vel) {
@@ -2949,6 +2970,7 @@
     if (glRs) { glRs = 0; a = world.clientWidth; b = world.clientHeight; if (a > 0 && b > 0 && (a !== G.W || b !== G.H)) { G.W = a; G.H = b; glSize(); } }
     W2 = 2 / G.W; H2 = 2 / G.H;
     // Schärfe: bleibt das Bild trotz allem zu langsam (zwei Sekunden in Folge mehr als 3 von 10 Bildern verspätet), eine Stufe gröber – nie zurück
+    var m1 = MS ? performance.now() : 0, m2;
     if (now < pw.t || raw > 250) G.fn = G.sl = 0;
     // (am Handy wie beim Wächter: hat das Gerät nie 60 Bilder gezeigt – Stromsparmodus: 30 –, zählt erst, was schlechter als 30 ist)
     else { G.fn++; if (raw > (pw.fast || !touch ? 21 : 36)) G.sl++; if (G.fn >= 60) { if (G.sl > 18) { if (++G.bad >= 2 && G.q > 1) { G.q = Math.max(1, G.q - .25); glSize(); G.bad = 0; } } else G.bad = 0; G.fn = G.sl = 0; } }
@@ -2979,8 +3001,9 @@
       l.on = 1;
       if (l.dyn && l.src._gd) { l.src._gd = 0; g.bindTexture(g.TEXTURE_2D, l.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, l.src); }
     }
+    if (MS) { m2 = performance.now(); MS.st += m2 - m1; }
     function put(l, v0, vc, al) {
-      var n = l.n, m = n.m;
+      var n = l.n, m = n.m; if (MS) MS.dc++;
       mt[0] = m[0] * W2; mt[1] = -m[1] * H2; mt[2] = 0; mt[3] = m[2] * W2; mt[4] = -m[3] * H2; mt[5] = 0; mt[6] = m[4] * W2 - 1; mt[7] = 1 - m[5] * H2; mt[8] = 1;
       g.uniformMatrix3fv(G.um, false, mt); g.uniform2f(G.us, n.w, n.h); g.uniform1f(G.uz, 1 - 2 * (l.i + 1) / nL); g.uniform1f(G.ua, al);
       g.bindTexture(g.TEXTURE_2D, l.tex); g.drawArrays(g.TRIANGLES, v0, vc);
@@ -2990,6 +3013,7 @@
     for (i = L.length - 1; i >= 0; i--) { l = L[i]; l.i = i; if (l.on && l.oc && l.n.a > .999) put(l, l.o0, l.oc, 1); }   // Deckendes zuerst, von vorn nach hinten
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);
     for (i = 0; i < L.length; i++) { l = L[i]; if (!l.on) continue; a = l.n.a; if (l.oc && a <= .999) put(l, l.o0, l.oc, a); if (l.mc) put(l, l.m0, l.mc, a); }   // dann der Rest, von hinten nach vorn
+    if (MS) MS.gl += performance.now() - m2;
   }
 
   // ---------- Start ----------
