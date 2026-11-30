@@ -186,10 +186,10 @@
     '[data-ak-item] .ak-turn { will-change: transform, opacity; backface-visibility: hidden; }',
     '[data-ak-item] .ak-item-price, [data-ak-item] .ak-item-info { display: none !important; }',
     /* Die gewählte Zeile steht in einer Kapsel, so breit wie der Text. Beim Scrollen wächst und schrumpft sie von einer Textlänge zur
-       nächsten (drawWheel). Sie sieht aus wie der Menü-Knopf der Site (Klasse GREY): Glas-Grau, innen weisser Rand mit weichem Schein,
+       nächsten (drawWheel). Sie sieht aus wie der Menü-Knopf der Site (Klasse GREY): Glas (seit 30.11., 11:32 heller und weisser als beim Menü-Knopf: rgba(214,214,220,.6), gleich wie der Kasten ak-caption), innen weisser Rand mit weichem Schein,
        aussen schwarze Linie. Die Farben kommen aus denselben Webflow-Variablen. So ist sie über Wiese und Urwald gleich gut lesbar. */
     '.ak-band { position: absolute; z-index: 0; left: 50%; pointer-events: none; transform: translateX(-50%); box-sizing: border-box; border: 1px solid var(--farbe--weiss, #fff); border-radius: 999px;',
-    '  background: var(--farbe--glas, rgba(168,168,168,.5)); outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
+    '  background: rgba(214,214,220,.6); outline: 1px solid var(--farbe--schwarz, #000); outline-offset: 0; box-shadow: inset 0 0 5px 0 #fff; }',
     /* Beschreibung: Der Kasten (Aussehen in der Webflow-Klasse ak-caption) bleibt stehen, und der Text steht fest an der oberen Kante.
        Der Text liegt unsichtbar im Layout (ak-cap-l: so bestimmt der Browser Umbruch und Platz jedes Buchstabens) und wird auf eine eigene
        Zeichenfläche gemalt (ak-cap-cv, siehe «Beschreibung im Kasten»). */
