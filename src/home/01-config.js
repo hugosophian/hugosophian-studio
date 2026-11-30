@@ -83,7 +83,12 @@
     waveBoostDesk: 0.2, // Computer: so viel stärker als die bisherige Grenze (0.2 = +20 % Stärke)
     waveFlares: 0,      // Solar Flares auf der Fingerwelle (0 = keine)
     waveDprDesk: 1.5,   // Computer: Auflösung der Welle höchstens so viele Gerätepixel je CSS-Pixel (Hugo 30.11.: Ruckeln am MacBook)
-    wavePxDesk: 850000, // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.81-fach); gemessen am MacBook M1, 30.11.
+    // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.56-fach, 800 × 500). Gemessen am MacBook M1, 30.11.:
+    // Die Rechenzeit wächst mit jeder Welle, die noch läuft (jeder Spaltenwechsel mit der Maus löst eine aus, sie lebt 6.5 s). Bei 850 000
+    // Pixeln: 1–2 Wellen 17 ms pro Bild, 3 Wellen 22, 4 Wellen 25, 5 Wellen 28 (35 Bilder pro Sekunde – das Ruckeln beim Wechseln zwischen
+    // den Spalten, Hugo 17:55). Bei 390 000 Pixeln bleiben es mit 5 Wellen 16.7 ms. Die Leinwand ist nur dort deckend, wo die Welle das Bild
+    // verändert, daneben sieht man das scharfe Foto: die gröbere Rechnung fällt nicht auf.
+    wavePxDesk: 400000,
     ldRim:      0.58,   // Hugo 18:06: minimal sichtbarer (vorher 0.5)
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)

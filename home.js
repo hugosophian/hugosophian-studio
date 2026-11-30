@@ -117,7 +117,12 @@
     waveBoostDesk: 0.2, // Computer: so viel stärker als die bisherige Grenze (0.2 = +20 % Stärke)
     waveFlares: 0,      // Solar Flares auf der Fingerwelle (0 = keine)
     waveDprDesk: 1.5,   // Computer: Auflösung der Welle höchstens so viele Gerätepixel je CSS-Pixel (Hugo 30.11.: Ruckeln am MacBook)
-    wavePxDesk: 850000, // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.81-fach); gemessen am MacBook M1, 30.11.
+    // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.56-fach, 800 × 500). Gemessen am MacBook M1, 30.11.:
+    // Die Rechenzeit wächst mit jeder Welle, die noch läuft (jeder Spaltenwechsel mit der Maus löst eine aus, sie lebt 6.5 s). Bei 850 000
+    // Pixeln: 1–2 Wellen 17 ms pro Bild, 3 Wellen 22, 4 Wellen 25, 5 Wellen 28 (35 Bilder pro Sekunde – das Ruckeln beim Wechseln zwischen
+    // den Spalten, Hugo 17:55). Bei 390 000 Pixeln bleiben es mit 5 Wellen 16.7 ms. Die Leinwand ist nur dort deckend, wo die Welle das Bild
+    // verändert, daneben sieht man das scharfe Foto: die gröbere Rechnung fällt nicht auf.
+    wavePxDesk: 400000,
     ldRim:      0.58,   // Hugo 18:06: minimal sichtbarer (vorher 0.5)
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)
@@ -1234,7 +1239,7 @@
       var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = (desk ? 'hp-q2-d' : 'hp-q-m') + dprMax;
       var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0, qN = 0, qSlow = 0, qBad = 0, deskCap = 9;
       // gespeicherte Stufe: am Computer gilt sie drei Tage (danach wieder vom Budget aus – falls das Gerät nur einmal ausgelastet war)
-      try { var qR = String(localStorage.getItem(qKey) || '').split('|'), qS = parseFloat(qR[0]); if (qS >= 0.5 && qS <= dprMax && (!desk || Date.now() - (+qR[1] || 0) < 2592e5)) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
+      try { var qR = String(localStorage.getItem(qKey) || '').split('|'), qS = parseFloat(qR[0]); if (qS >= 0.4 && qS <= dprMax && (!desk || Date.now() - (+qR[1] || 0) < 2592e5)) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
       function qSave() { try { localStorage.setItem(qKey, desk ? dprCap.toFixed(2) + '|' + Date.now() : String(dprCap)); } catch (er) {} }
       // Prüfhilfe: ?hp-q=1.5 in der Adresse stellt die Auflösung der Welle fest ein (keine Anpassung) – zum Messen auf einem Gerät
       var qFix = 0; try { var qM = /[?&]hp-q=([\d.]+)/.exec(location.search); if (qM) qFix = Math.max(0.3, Math.min(3, parseFloat(qM[1]) || 0)); } catch (er) {}
@@ -1298,13 +1303,13 @@
           slowEma = slowEma * 0.85 + (now - lastT) * 0.15;
           if (qFix) { /* fest eingestellt (Prüfhilfe) */ }
           else if (desk) {
-            // Computer (30.11., 17:10): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer
-            // Spalte) drückte ihn sofort über die Schwelle. Jetzt wird über 90 Bilder gezählt: Sind in zwei Abschnitten hintereinander mehr als
-            // ein Viertel der Bilder zu spät (über 21 ms), ist wirklich die Grafik zu langsam → eine Stufe gröber. Feiner wird es im Betrieb
-            // nicht mehr (das Hochtasten liess es immer wieder kurz ruckeln); der Startwert kommt aus dem Pixel-Budget (wavePxDesk).
+            // Computer (30.11.): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer Spalte)
+            // drückte ihn sofort über die Schwelle. Jetzt wird über 60 Bilder gezählt: Sind mehr als 30 % davon zu spät (über 21 ms), ist die
+            // Grafik zu langsam → eine Stufe gröber (bis 0.4-fach). Feiner wird es im Betrieb nicht mehr (das Hochtasten liess es immer wieder
+            // kurz ruckeln); der Startwert kommt aus dem Pixel-Budget (wavePxDesk), die erreichte Stufe gilt drei Tage.
             qN++; if (now - lastT > 21) qSlow++;
-            if (qN >= 90) {
-              if (qSlow > 22) { if (++qBad >= 2 && dprCap > 0.5) { dprCap = Math.max(0.5, Math.min(dprCap, deskCap) - 0.15); qBad = 0; qSave(); } } else qBad = 0;
+            if (qN >= 60) {   // 18:45: ein Abschnitt genügt (60 Bilder, davon über 30 % zu spät) – das Ruckeln kommt in kurzen Schüben, wenn mehrere Wellen laufen
+              if (qSlow > 18 && dprCap > 0.4) { dprCap = Math.max(0.4, Math.min(dprCap, deskCap) - 0.1); qSave(); }
               qN = qSlow = 0;
             }
           }
@@ -1318,7 +1323,7 @@
         // Computer: Pixel-Budget statt fester Schärfe. Gemessen auf Hugos MacBook (M1, Fenster 1440 × 900): bis rund 0.85 Mio. Pixel läuft die
         // Welle mit 60 Bildern pro Sekunde, bei 1.3 Mio. fallen Bilder aus, bei 2.9 Mio. (1.5-fach) ruckelt es deutlich. Die Welle ist weich,
         // man sieht den Unterschied nicht – das Ruckeln schon.
-        if (desk) deskCap = Math.max(0.5, Math.min(CONFIG.waveDprDesk, Math.sqrt(CONFIG.wavePxDesk / (w * h))));
+        if (desk) deskCap = Math.max(0.4, Math.min(CONFIG.waveDprDesk, Math.sqrt(CONFIG.wavePxDesk / (w * h))));
         var dpr = qFix || Math.min(dprMax, dprCap, deskCap), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
         if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; c.viewport(0, 0, pw, ph); }
         var ord = waves.filter(function (q) { return !(q.sp2 < 0); }).concat(waves.filter(function (q) { return q.sp2 < 0; }));
