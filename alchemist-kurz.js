@@ -1845,7 +1845,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; LUM.prep = null; LUM.v = null; LUM.g = '';
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; LUM.map = null; LUM.v = null; LUM.g = '';
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -1964,6 +1964,7 @@
     world.appendChild(flare);
     sheen = document.createElement('div'); sheen.className = 'ak-sheen'; world.appendChild(sheen);
     initParticles(); initWind();
+    lumPrep();   // Abbild der Szene für das Glas (einmal, solange die Seite noch perlweiss ist)
   }
 
   // ---------- Glühwürmchen und Glitzer ----------
@@ -2406,48 +2407,72 @@
 
   // ---------- Glas passt sich dem Hintergrund an ----------
   // Hugo 30.11., 14:51: Bubble und Kasten bleiben milchig weiss, aber je dunkler das Bild dahinter, desto weisser und dichter das Glas
-  // (die schwarze Schrift bleibt lesbar); vor hellem Grund wird es durchsichtiger. Alle ~0.3 s wird das Bild hinter beiden grob
-  // nachgemalt (verkleinerte Kopien der Ebenen) und seine Helligkeit gemessen. Das Glas gleitet weich zum neuen Wert.
-  var LUM = { t: 0, prep: null, c: null, x: null, v: null, g: '' };
+  // (die schwarze Schrift bleibt lesbar); vor hellem Grund wird es durchsichtiger. Das Glas gleitet weich zum neuen Wert.
+  // Wie gemessen wird (seit 30.11., 16:40): Nach dem Malen der Szene wird EINMAL von jeder Ebene ein winziges Abbild (1/16) in ein
+  // gemeinsames Bild gelegt und dieses einmal ausgelesen (lumPrep). Danach rechnet lumAt nur noch mit diesen Zahlen: Für ein paar Punkte
+  // hinter Bubble und Kasten wird von vorn nach hinten nachgeschaut, welche Ebene dort liegt. Kein Auslesen von der Grafikkarte mehr im
+  // laufenden Betrieb – das hatte am Computer alle 0.3 s für 50 bis 90 ms alles angehalten (gemessen auf Hugos MacBook: «das Rad laggt»).
+  var LUM = { t: 0, map: null, v: null, g: '' };
   function lumPrep() {
-    var K = .125, P = { st: [], sp: [], fl: [], K: K };
-    strips.forEach(function (L) {
-      var parts = [];
-      [].forEach.call(L.el.children, function (el) {
-        var x = el.offsetLeft, y = el.offsetTop, cw = el.offsetWidth, ch = el.offsetHeight;
-        if (!cw || !ch) return;
-        if (el.tagName === 'CANVAS') parts.push([small(el, cw, ch, K), x, y, cw, ch]);
-        else if (el.style.background) parts.push([el.style.background, x, y, cw, ch]);
+    LUM.map = null;
+    if (!AK.glassAdapt || !world) return;
+    try {
+      var K = 1 / 16, items = [], x = 0, y = 0, rowH = 0, AW = 1024, list = [];
+      var put = function (el, cw, ch) {   // Platz im gemeinsamen Bild (Zeile für Zeile)
+        var mw = Math.max(1, Math.round(cw * K)), mh = Math.max(1, Math.round(ch * K));
+        if (x + mw > AW) { x = 0; y += rowH + 1; rowH = 0; }
+        var it = { el: el, ax: x, ay: y, mw: mw, mh: mh }; x += mw + 1; if (mh > rowH) rowH = mh; items.push(it); return it;
+      };
+      // Reihenfolge wie im Dokument: was später kommt, liegt weiter vorn
+      [].forEach.call(world.children, function (el) {
+        var k, o = null;
+        for (k = 0; k < strips.length; k++) if (strips[k].el === el) {
+          var parts = [];
+          [].forEach.call(el.children, function (c) {
+            var cw = c.offsetWidth, ch = c.offsetHeight; if (!cw || !ch) return;
+            if (c.tagName === 'CANVAS') { if (!/ak-sunwave|ak-fly|ak-flap/.test(c.className)) parts.push({ x: c.offsetLeft, y: c.offsetTop, w: cw, h: ch, m: put(c, cw, ch) }); }
+            else if (c.style.background) { var m = c.style.background.match(/\d+(\.\d+)?/g), hx = c.style.background.match(/#([0-9a-f]{6})/i); parts.push({ x: c.offsetLeft, y: c.offsetTop, w: cw, h: ch, rgb: hx ? [parseInt(hx[1].slice(0, 2), 16), parseInt(hx[1].slice(2, 4), 16), parseInt(hx[1].slice(4, 6), 16)] : m && m.length > 2 ? [+m[0], +m[1], +m[2]] : [200, 200, 200] }); }
+          });
+          o = { L: strips[k], parts: parts };
+        }
+        if (!o) for (k = 0; k < fliers.length; k++) if (fliers[k].el === el) o = { F: fliers[k], m: put(el, fliers[k].w, fliers[k].h) };
+        if (!o) for (k = 0; k < sprites.length; k++) if (sprites[k].el === el) o = { S: sprites[k], m: put(el, sprites[k].w, sprites[k].h) };
+        if (o) list.push(o);
       });
-      P.st.push([L, parts]);
-    });
-    sprites.forEach(function (S) { P.sp.push([S, small(S.el, S.w, S.h, K)]); });
-    fliers.forEach(function (F) { if (F.el.parentNode) P.fl.push([F, small(F.el, F.w, F.h, K)]); });
-    LUM.prep = P; LUM.c = document.createElement('canvas'); LUM.x = LUM.c.getContext('2d', { willReadFrequently: true });
+      var c = document.createElement('canvas'); c.width = AW; c.height = Math.max(1, y + rowH + 1);
+      var g = c.getContext('2d');
+      items.forEach(function (it) { g.drawImage(it.el, it.ax, it.ay, it.mw, it.mh); it.el = null; });
+      var d = g.getImageData(0, 0, c.width, c.height).data;   // das einzige Auslesen
+      c.width = c.height = 0;
+      LUM.map = { d: d, w: AW, list: list.reverse() };   // vorn zuerst
+    } catch (e) { LUM.map = null; }
   }
-  function lumOf(r, wr) {   // mittlere Helligkeit (0 dunkel bis 1 hell) des Bildes im Rechteck r (Bildschirm), wr = Lage der Szene
-    var P = LUM.prep, K = P.K, w = Math.max(2, Math.round(r.width * K)), h = Math.max(2, Math.round(r.height * K)), c = LUM.c, x = LUM.x, i, j;
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#f3f1f9'; x.fillRect(0, 0, w, h);
-    var ox = (wr.left - r.left) * K, oy = (wr.top - r.top) * K;
-    for (i = 0; i < P.st.length; i++) {
-      var L = P.st[i][0], Q = P.st[i][1], z = L._z || 1, lx = ox + (L._x || 0) * K, ly = oy + (L._y || 0) * K, zk = z * K;
-      for (j = 0; j < Q.length; j++) {
-        var q = Q[j], qx = lx + q[1] * zk, qy = ly + q[2] * zk, qw = q[3] * zk, qh = q[4] * zk;
-        if (qx > w || qy > h || qx + qw < 0 || qy + qh < 0) continue;
-        if (typeof q[0] === 'string') { x.fillStyle = q[0]; x.fillRect(qx, qy, qw, qh); } else x.drawImage(q[0], qx, qy, qw, qh);
+  function lumAt(X, Y) {   // Helligkeit (0 bis 1) der Szene am Punkt X, Y (Koordinaten der Szene): von vorn nach hinten, bis es deckt
+    var M = LUM.map, d = M.d, AW = M.w, cr = 0, cg = 0, cb = 0, a = 0, i, j, o, m, u, v, px, py, k, al;
+    for (i = 0; i < M.list.length && a < .97; i++) {
+      o = M.list[i];
+      if (o.L) {
+        var z = o.L._z || 1; px = (X - (o.L._x || 0)) / z; py = (Y - (o.L._y || 0)) / z;
+        for (j = o.parts.length - 1; j >= 0 && a < .97; j--) {
+          m = o.parts[j]; u = px - m.x; v = py - m.y; if (u < 0 || v < 0 || u >= m.w || v >= m.h) continue;
+          if (m.rgb) { al = 1 - a; cr += m.rgb[0] * al; cg += m.rgb[1] * al; cb += m.rgb[2] * al; a = 1; continue; }
+          k = ((m.m.ay + Math.min(m.m.mh - 1, (v / m.h * m.m.mh) | 0)) * AW + m.m.ax + Math.min(m.m.mw - 1, (u / m.w * m.m.mw) | 0)) * 4;
+          al = d[k + 3] / 255 * (1 - a); if (al <= 0) continue; cr += d[k] * al; cg += d[k + 1] * al; cb += d[k + 2] * al; a += al;
+        }
+      } else {
+        var q = o.F || o.S; if (q._x == null || (o.F && !q.on)) continue;
+        u = X - q._x; v = Y - q._y; if (u < 0 || v < 0 || u >= q.w || v >= q.h) continue;
+        m = o.m; k = ((m.ay + Math.min(m.mh - 1, (v / q.h * m.mh) | 0)) * AW + m.ax + Math.min(m.mw - 1, (u / q.w * m.mw) | 0)) * 4;
+        al = d[k + 3] / 255 * (1 - a); if (al <= 0) continue; cr += d[k] * al; cg += d[k + 1] * al; cb += d[k + 2] * al; a += al;
       }
     }
-    for (i = 0; i < P.fl.length; i++) { var F = P.fl[i][0]; if (F.on && F._x != null) x.drawImage(P.fl[i][1], ox + F._x * K, oy + F._y * K, F.w * K, F.h * K); }
-    for (i = 0; i < P.sp.length; i++) {
-      var S = P.sp[i][0]; if (S._x == null) continue;
-      x.save(); x.translate(ox + (S._x + S.w * S.ax) * K, oy + (S._y + S.h * S.ay) * K); x.rotate((S._r || 0) * Math.PI / 180);
-      x.drawImage(P.sp[i][1], -S.w * S.ax * K, -S.h * S.ay * K, S.w * K, S.h * K); x.restore();
-    }
-    var d; try { d = x.getImageData(0, 0, w, h).data; } catch (e) { return -1; }
-    var sum = 0, n = d.length / 4;
-    for (i = 0; i < d.length; i += 4) sum += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2];
-    return sum / n / 255;
+    al = 1 - a; cr += 243 * al; cg += 241 * al; cb += 249 * al;   // dahinter: Perlweiss der Seite
+    return (.2126 * cr + .7152 * cg + .0722 * cb) / 255;
+  }
+  function lumOf(r, wr) {   // mittlere Helligkeit hinter dem Rechteck r (Bildschirm), wr = Lage der Szene: 8 × 4 Punkte
+    var sum = 0, n = 0, ix, iy;
+    for (iy = 0; iy < 4; iy++) for (ix = 0; ix < 8; ix++) { sum += lumAt(r.left - wr.left + r.width * (ix + .5) / 8, r.top - wr.top + r.height * (iy + .5) / 4); n++; }
+    return sum / n;
   }
   function glassFor(L) {   // Helligkeit dahinter → Glas: dunkel = weisser und dichter, hell = durchsichtiger
     var k = clamp((AK.glassRef - L) / .55, 0, 1), c = Math.round(206 + k * 34), a = (AK.glassMin + k * (AK.glassMax - AK.glassMin)).toFixed(3);
@@ -2455,23 +2480,14 @@
   }
   function lumTick(now) {
     if (!AK.glassAdapt || !band || !shown) return;
-    if (now - LUM.t < 300) return; LUM.t = now;
-    if (!LUM.prep) lumPrep();
+    if (now - LUM.t < 200 || !LUM.map) return; LUM.t = now;
     // Hugo 30.11., 14:58: beide Gläser immer gemeinsam, gleich stark – es zählt die dunklere der beiden Stellen, so ist beides sicher lesbar.
     // Der Wert gleitet langsam nach (kein Springen), die Farbe selbst wechselt zusätzlich weich über die CSS-Überblendung.
     var wr = world.getBoundingClientRect(), l1 = lumOf(band.getBoundingClientRect(), wr), l2 = cap ? lumOf(cap.getBoundingClientRect(), wr) : l1;
-    if (l1 < 0 && l2 < 0) return;
-    var l = Math.min(l1 < 0 ? 1 : l1, l2 < 0 ? 1 : l2);
-    LUM.v = LUM.v == null ? l : LUM.v + (l - LUM.v) * .45;
+    var l = Math.min(l1, l2);
+    LUM.v = LUM.v == null ? l : LUM.v + (l - LUM.v) * .35;
     var g = glassFor(Math.round(LUM.v * 50) / 50);   // in kleinen Stufen: nur schreiben, wenn sich wirklich etwas ändert
     if (g !== LUM.g) { LUM.g = g; band.style.background = g; if (cap) cap.style.backgroundColor = g; }
-  }
-
-  // verkleinerte Kopie einer Ebene (nur die Form zählt), für das Messen der Helligkeit hinter dem Glas
-  function small(src, cw, ch, K) {   // verkleinerte Kopie (nur die Form zählt)
-    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw * K)); c.height = Math.max(1, Math.round(ch * K));
-    try { c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); } catch (e) {}
-    return c;
   }
 
   function frame(now) {
