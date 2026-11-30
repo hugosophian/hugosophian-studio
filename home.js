@@ -117,12 +117,17 @@
     waveBoostDesk: 0.2, // Computer: so viel stärker als die bisherige Grenze (0.2 = +20 % Stärke)
     waveFlares: 0,      // Solar Flares auf der Fingerwelle (0 = keine)
     waveDprDesk: 1.5,   // Computer: Auflösung der Welle höchstens so viele Gerätepixel je CSS-Pixel (Hugo 30.11.: Ruckeln am MacBook)
-    // Computer: so viele Pixel rechnet die Welle höchstens (Fenster 1440 × 900 → 0.56-fach, 800 × 500). Gemessen am MacBook M1, 30.11.:
+    // Computer: so viele Pixel rechnet die Welle höchstens. Gemessen am MacBook M1 (Fenster 1440 × 900), 30.11.:
     // Die Rechenzeit wächst mit jeder Welle, die noch läuft (jeder Spaltenwechsel mit der Maus löst eine aus, sie lebt 6.5 s). Bei 850 000
     // Pixeln: 1–2 Wellen 17 ms pro Bild, 3 Wellen 22, 4 Wellen 25, 5 Wellen 28 (35 Bilder pro Sekunde – das Ruckeln beim Wechseln zwischen
     // den Spalten, Hugo 17:55). Bei 390 000 Pixeln bleiben es mit 5 Wellen 16.7 ms. Die Leinwand ist nur dort deckend, wo die Welle das Bild
     // verändert, daneben sieht man das scharfe Foto: die gröbere Rechnung fällt nicht auf.
-    wavePxDesk: 400000,
+    // 19:00: Bei 400 000 Pixeln (0.5-fach) sieht man die Welle weich (Bildschirmfoto vom MacBook). Darum: höchstens 2 Wellen laufen am Computer
+    // voll (waveMaxDesk, die schwächste darüber blendet in 0.6 s weich aus) und dafür 500 000 Pixel (0.62-fach, 893 × 558): 2 Wellen ≈ 10 ms pro
+    // Bild, mit der ausblendenden dritten ≈ 12.5 ms. Hugos Aufnahme 18:33: die ersten Wechsel flüssig, dann mit jeder weiteren Welle langsamer
+    // (40, 30, 24 Bilder pro Sekunde) – unabhängig von der Richtung.
+    wavePxDesk: 500000,
+    waveMaxDesk: 2,
     ldRim:      0.58,   // Hugo 18:06: minimal sichtbarer (vorher 0.5)
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)
@@ -1236,7 +1241,7 @@
       // flüssig, wieder hinauf. Die gefundene Stufe merkt sich der Browser (nächster Besuch startet dort, kein Ruckeln beim Aufprall)
       // Computer, seit 30.11. (16:50): eigener Schlüssel (hp-q2-…). Die alte Anpassung hatte Hugos MacBook auf die gröbste Stufe (0.6) gestellt,
       // obwohl nicht die Welle ruckelte, sondern das Layout (siehe sizeDirty) – der alte gespeicherte Wert gilt darum nicht mehr.
-      var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = (desk ? 'hp-q2-d' : 'hp-q-m') + dprMax;
+      var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = (desk ? 'hp-q3-d' : 'hp-q-m') + dprMax;
       var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0, qN = 0, qSlow = 0, qBad = 0, deskCap = 9;
       // gespeicherte Stufe: am Computer gilt sie drei Tage (danach wieder vom Budget aus – falls das Gerät nur einmal ausgelastet war)
       try { var qR = String(localStorage.getItem(qKey) || '').split('|'), qS = parseFloat(qR[0]); if (qS >= 0.4 && qS <= dprMax && (!desk || Date.now() - (+qR[1] || 0) < 2592e5)) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
@@ -1304,12 +1309,12 @@
           if (qFix) { /* fest eingestellt (Prüfhilfe) */ }
           else if (desk) {
             // Computer (30.11.): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer Spalte)
-            // drückte ihn sofort über die Schwelle. Jetzt wird über 60 Bilder gezählt: Sind mehr als 30 % davon zu spät (über 21 ms), ist die
-            // Grafik zu langsam → eine Stufe gröber (bis 0.4-fach). Feiner wird es im Betrieb nicht mehr (das Hochtasten liess es immer wieder
-            // kurz ruckeln); der Startwert kommt aus dem Pixel-Budget (wavePxDesk), die erreichte Stufe gilt drei Tage.
+            // drückte ihn sofort über die Schwelle. Jetzt wird über 60 Bilder gezählt: Sind in zwei Abschnitten hintereinander mehr als 30 %
+            // zu spät (über 21 ms), ist die Grafik zu langsam → eine Stufe gröber (bis 0.4-fach). Feiner wird es im Betrieb nicht mehr (das
+            // Hochtasten liess es immer wieder kurz ruckeln); der Startwert kommt aus dem Pixel-Budget (wavePxDesk), die Stufe gilt drei Tage.
             qN++; if (now - lastT > 21) qSlow++;
-            if (qN >= 60) {   // 18:45: ein Abschnitt genügt (60 Bilder, davon über 30 % zu spät) – das Ruckeln kommt in kurzen Schüben, wenn mehrere Wellen laufen
-              if (qSlow > 18 && dprCap > 0.4) { dprCap = Math.max(0.4, Math.min(dprCap, deskCap) - 0.1); qSave(); }
+            if (qN >= 60) {
+              if (qSlow > 18) { if (++qBad >= 2 && dprCap > 0.4) { dprCap = Math.max(0.4, Math.min(dprCap, deskCap) - 0.1); qBad = 0; qSave(); } } else qBad = 0;
               qN = qSlow = 0;
             }
           }
@@ -1447,6 +1452,13 @@
         waves.push(wv);
         while (waves.length > NW) { var iD = weakest(now, wv, false); waves.splice(iD < 0 ? 0 : iD, 1); }
         if (waves.length >= NW - 1) { var iF = weakest(now, wv, true); if (iF >= 0) waves[iF].fade0 = now; }   // ein Platz bleibt frei
+        // Computer (30.11., 19:00): höchstens CONFIG.waveMaxDesk Wellen laufen voll, die schwächste darüber blendet weich aus (WFADE).
+        // Gemessen am MacBook: jede laufende Welle kostet Rechenzeit – mit 5 Wellen fiel die Seite auf 35 Bilder pro Sekunde (wavePxDesk).
+        if (desk) for (var gd = 0; gd < NW; gd++) {
+          var live = 0; for (var q2 = 0; q2 < waves.length; q2++) if (!waves[q2].fade0 && !(waves[q2].sp2 < 0)) live++;
+          if (live <= CONFIG.waveMaxDesk) break;
+          var iG = weakest(now, wv, true); if (iG < 0) break; waves[iG].fade0 = now;
+        }
       }
       // Computer (Hugo 24.11.): die Maus zieht immer eine Welle wie der Finger am Handy und wischt den Andock-Effekt weg
       var mWave = 0, mAcc = 0, mLast = 0;
