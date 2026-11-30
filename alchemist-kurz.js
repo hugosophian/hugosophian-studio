@@ -2398,16 +2398,22 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, flk = 0, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0, sx: 0, sy: 0 }, tb = null, camS = 0, camP = NaN, flk = 0, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
   // Hugo 30.11., 21:51 (iPhone, mit Aufnahme): «Ich setze den Finger an und das Panning springt zum Finger, sobald ich loslasse, geht es zum
-  // Default zurück» – genau das tat dieser Parallax am Handy (das Ziel sprang beim Auflegen zum Finger und beim Loslassen in die Mitte), und
-  // beim Wischen in Folge las es sich als Stottern. Darum folgt das Bild jetzt nur noch der Maus. Am Handy bewegen es das Schieben von Hand,
-  // das Rad und die ruhige Eigenbewegung.
-  function aim(e) { if (AK.pointer && e.pointerType === 'mouse') { ptr.tx = (e.clientX / W - .5) * 2; ptr.ty = (e.clientY / H - .5) * 2; } }
-  function rest(e) { if (e.pointerType !== 'mouse') ptr.tx = ptr.ty = 0; }
+  // Default zurück» – das Ziel sprang beim Auflegen zur LAGE des Fingers und beim Loslassen in die Mitte; beim Wischen in Folge las es sich als
+  // Stottern. 22:12: «Ich habe den Tilt mit dem Finger geliebt, aber wir bräuchten eine Lösung, um dieses Ruckeln nicht zu haben.»
+  // Darum zählt am Handy jetzt die BEWEGUNG des Fingers, nicht seine Lage: Beim Auflegen passiert nichts (tb merkt sich, wo Finger und Bild
+  // gerade stehen), beim Bewegen neigt sich das Bild von dort aus mit, nach dem Loslassen gleitet es weich in die Mitte zurück (zwei Stufen:
+  // es fährt aus dem Stand an, siehe frame). Mit der Maus wie bisher: das Bild folgt ihrer Lage.
+  function aim(e) {
+    if (!AK.pointer) return;
+    if (e.pointerType === 'mouse') { ptr.tx = (e.clientX / W - .5) * 2; ptr.ty = (e.clientY / H - .5) * 2; }
+    else if (tb && e.pointerId === tb.id) { ptr.tx = clamp(tb.tx + (e.clientX - tb.x) / W * 2, -1, 1); ptr.ty = clamp(tb.ty + (e.clientY - tb.y) / H * 2, -1, 1); }
+  }
+  function rest(e) { if (e.pointerType !== 'mouse') { tb = null; ptr.tx = ptr.ty = 0; } }
   root.addEventListener('pointermove', aim, { passive: true });
   root.addEventListener('pointerleave', function () { ptr.tx = ptr.ty = 0; });
   root.addEventListener('pointerup', rest); root.addEventListener('pointercancel', rest);
@@ -2418,6 +2424,7 @@
   function inWheel(e) { return e.target && e.target.closest && e.target.closest('[data-ak-wheel]'); }
   root.addEventListener('pointerdown', function (e) {
     dn = [e.clientX, e.clientY, e.timeStamp];
+    if (e.pointerType !== 'mouse' && AK.pointer) { tb = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: ptr.x, ty: ptr.y }; ptr.tx = ptr.x; ptr.ty = ptr.y; }   // Finger: von hier aus zählt seine Bewegung (siehe aim)
     if (fl) { fl.rate = 9; return; }   // Antippen während des Flugs: schnell zu Ende fliegen
     if (!AK.freePan || !shown || reOn || e.button > 0 || inWheel(e)) return;
     flk = 0; drag = { id: e.pointerId, y: e.clientY, cy: tgY, on: 0, py: e.clientY, pt: e.timeStamp, vy: 0 };
@@ -2583,15 +2590,27 @@
     } else if (AK.freePan) {   // von Hand: die Kamera zieht gemütlich nach
       var kk = 1 - Math.exp(-dt / AK.panSoft);
       if (flk) { var fd = flk * (1 - Math.exp(-dt / 140)); if (Math.abs(flk - fd) < .5) fd = flk; flk -= fd; tgY = clamp(tgY + fd, 0, camT); }   // Schwung nach dem Loslassen: kommt über rund 0.3 s dazu (siehe endDrag)
-      cam += (tgY - cam) * kk;
-      if (Math.abs(tgY - cam) < .05) cam = tgY;
+      if (touch) {
+        // Hugo 30.11., 22:13 (iPhone): «der Wechsel von auf zu ab oder andersrum muss noch weicher sein». Bisher zog die Kamera in EINER Stufe nach:
+        // Wechselt der Finger die Richtung, bleibt das Tempo zwar stetig, aber das Bremsen setzt auf einen Schlag mit voller Kraft ein (Knick).
+        // Jetzt in zwei Stufen: Bremsen und Anfahren setzen weich ein (nachgerechnet: grösster Sprung der Beschleunigung 1.9 -> 0.6 px je Bild²).
+        if (cam !== camP) camS = cam;   // die Kamera wurde von anderswo gesetzt (Flug, Start): dort beginnen
+        var k2 = 1 - Math.exp(-dt / (AK.panSoft * .4));   // je Stufe 0.4 der Zeit: zusammen zieht das Bild etwa so prompt nach wie bisher
+        camS += (tgY - camS) * k2; cam += (camS - cam) * k2;
+        if (Math.abs(tgY - cam) < .05 && Math.abs(camS - cam) < .05) cam = camS = tgY;
+        camP = cam;
+      } else {
+        cam += (tgY - cam) * kk;
+        if (Math.abs(tgY - cam) < .05) cam = tgY;
+      }
     }
     var lit = !fl && shown && !reOn && cam < H * .45 && now - tStart > 420;   // das Licht kommt kurz nach dem Text: nicht alles im selben Bild
     if (lit !== litOn && world) { litOn = lit; world.classList.toggle('ak-lit', lit); }
     var p = drawWheel(); settle(now); capTick(now);
     var pn = items.length > 1 ? p / (items.length - 1) - .5 : 0;
     pan += (pn - pan) * .06;
-    ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06;   // nur Maus (siehe aim); am Handy bleibt beides 0
+    if (touch) { var pk = tb ? .07 : .05; ptr.sx += (ptr.tx - ptr.sx) * pk; ptr.sy += (ptr.ty - ptr.sy) * pk; ptr.x += (ptr.sx - ptr.x) * pk; ptr.y += (ptr.sy - ptr.y) * pk; }   // Finger: zwei Stufen, zurück in die Mitte etwas langsamer
+    else { ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06; }
     if (lv >= 3 && tFz < 0) tFz = t;
     var td = tFz < 0 ? t : tFz;   // Stufe 3: Schweben, Wolken und Bänder bleiben stehen, wo sie gerade sind (nur Finger, Maus und Rad bewegen das Bild noch)
     var dr = reduce ? 0 : AK.drift;   // der Blick schwebt leicht von selbst, genau wie am Anfang
