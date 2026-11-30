@@ -199,16 +199,19 @@
     '[data-ak-caption] .ak-w { white-space: nowrap; }',
     '.ak-cap-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }',
     '.ak-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
-    '[data-ak-caption] .ak-cap-price { display: block; font-weight: 500; margin-bottom: .25em; letter-spacing: .04em; }',
+    /* Titel im Kasten (Preis) wie die Schrift in der Kapsel: gleiche Grösse, Gewicht und Sperrung wie ak-item (Hugo 30.11., 11:11) */
+    '[data-ak-caption] .ak-cap-price { display: block; font-weight: 500; margin-bottom: .2em; letter-spacing: .03em; font-size: 1.5rem; line-height: 1.25; }',
+    '@media (max-width: 479px) { [data-ak-caption] .ak-cap-price { font-size: min(5.4vw, 2.96svh); } }',
     /* Titel: schlicht dunkel, ohne Bewegung. Der wandernde Schimmer (bis 27.11. lila, am 27.11., 22:52 in Hirsch-Perlmutt mit feiner Kontur) ist weg:
        Hugo 28.11., 09:18: «Ich will die Animation auf Alchemist nicht mehr.» Alle Schriften bleiben dunkel, auch über dem Urwald (27.11., 19:11). */
     '[data-ak] .ak-title { color: #2a2442; }',
     /* Gewählte Zeile: schwarze Schrift mit weissem Schein wie im Menü-Knopf (sie steht auf dem Glas der Kapsel) */
     '[data-ak] [data-ak-item] { transition: color .25s ease, text-shadow .25s ease; }',
-    /* Zähler rechts vom Namen (Hugo 30.11., 11:10: links wieder nah an der Schrift, rechts nah an der Zahl). vertical-align .26em: Mitte der
-       Ziffern auf der Mitte der Grossbuchstaben des Namens (Oswald, Zahl 0.62 so gross) */
-    '[data-ak] .ak-num { display: inline-block; margin-left: .6em; font-size: .62em; letter-spacing: .06em; vertical-align: .26em; opacity: 0; transition: opacity .3s ease; }',
-    '[data-ak] [data-ak-item].is-sel .ak-num { opacity: .55; }',
+    /* Zähler 1/10 (Hugo 30.11., 11:06 «damit man weiss, wo man ist»; 11:12: nicht in der Kapsel, sondern rechts daneben im Freien, Kapsel und
+       Name wieder mittig). Er hängt an der Kapsel (ak-band liegt ausserhalb des Rads, wird also nicht abgeschnitten) und wandert mit ihrem
+       rechten Rand. Schrift wie die gewählte Zeile, 0.62 so gross. */
+    '.ak-band::after { content: attr(data-n); position: absolute; left: 100%; top: 50%; margin-left: .55em; transform: translateY(-50%); font-size: .62em; font-weight: 500; line-height: 1; letter-spacing: .06em; white-space: nowrap;',
+    '  color: var(--farbe--schwarz, #000); opacity: .6; text-shadow: 0 0 1px #fff, 0 0 4px #fff, 0 0 1rem #fff; }',
     '[data-ak] [data-ak-item].is-sel { color: var(--farbe--schwarz, #000); text-shadow: 0 0 1px #fff, 0 0 4px #fff, 0 0 1rem #fff; }',
     /* Slogan: steht nur noch im offenen Menü, oben unter dem Knopf «Ausführliche Website» (topToMenu). Auf der Seite bleibt sein Platz frei */
     '[data-ak] .ak-lead.ak-moved { visibility: hidden; }',
@@ -2008,8 +2011,6 @@
     wheel.setAttribute('tabindex', '0'); wheel.setAttribute('role', 'listbox'); wheel.setAttribute('aria-label', 'Übersicht');
     items.forEach(function (it, i) {
       it._n = it.querySelector('.ak-item-name') || it.firstElementChild || it; if (it._n !== it) it._n.classList.add('ak-turn');   // der Text, der sich dreht
-      // Zähler rechts vom Namen in der Kapsel (Hugo 30.11., 11:06: «damit man weiss, wo man ist»). Er zählt zur Breite der Kapsel, sichtbar nur in der gewählten Zeile.
-      var num = document.createElement('span'); num.className = 'ak-num'; num.setAttribute('aria-hidden', 'true'); num.textContent = (i + 1) + '/' + items.length; it._n.appendChild(num);
       it.setAttribute('role', 'option'); it.id = it.id || 'ak-opt-' + i;
       it.addEventListener('click', function () { go(i); });
     });
@@ -2028,6 +2029,7 @@
     var h = wheel.clientHeight, pad = Math.max(0, (h - rowH) / 2);
     wheel.firstChild.style.height = wheel.lastChild.style.height = pad + 'px';
     band.style.top = (wheel.offsetTop + pad + rowH * .06) + 'px'; band.style.height = rowH * .88 + 'px';
+    var ics = getComputedStyle(items[0]); band.style.fontSize = ics.fontSize; band.style.fontFamily = ics.fontFamily; band.style.textTransform = ics.textTransform;   // für den Zähler
     TW = items.map(function (it) {   // Breite der Kapsel je Zeile: Textlänge plus Luft links und rechts
       var nm = it.querySelector('.ak-item-name') || it.firstElementChild, tw = nm ? nm.offsetWidth : 0;
       return clamp((tw > 8 ? tw : it.offsetWidth * .6) + rowH * 1.05, rowH * 2.2, Math.min(wheel.clientWidth, W * .94));
@@ -2301,6 +2303,7 @@
     var prev = cur; cur = n;
     items.forEach(function (it, i) { it.setAttribute('aria-selected', i === n ? 'true' : 'false'); it.classList.toggle('is-sel', i === n); });   // is-sel: schwarze Schrift mit weissem Schein, wie im Menü-Knopf
     wheel.setAttribute('aria-activedescendant', items[n].id);
+    if (band) band.setAttribute('data-n', (n + 1) + '/' + items.length);
     if (!cap) return;
     if (prev === -1) showCap(n, false);   // danach wechselt der Text in capTick
   }
