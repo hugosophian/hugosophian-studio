@@ -213,7 +213,7 @@
     '[data-hp] .hp-side { display: none; }',
     '[data-hp].is-desk .hp-slide { inset: 0 auto 0 0; visibility: visible; will-change: left, width; }',
     '[data-hp].is-desk .hp-media { right: auto; transform: none; }',
-    '[data-hp].is-desk .hp-title { right: auto; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; transform: none; max-width: none; z-index: 5; }',   // über der Andock-Leinwand (z 4)
+    '[data-hp].is-desk .hp-title { right: auto; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; transform: none; max-width: none; z-index: 5; will-change: auto; }',   // will-change aus: der Titel wird skaliert und soll dabei scharf neu gezeichnet werden   // über der Andock-Leinwand (z 4)
     '[data-hp].is-desk .hp-side { display: block; position: absolute; top: 0; bottom: 0; right: 0; width: 0; overflow: hidden; z-index: 5; background: var(--hp-side-bg, #fff); background: color-mix(in srgb, var(--hp-side-bg, #fff) calc(var(--hp-side-a, 1) * 100%), transparent); color: var(--hp-side-fg, #000); }',   // Hugo 24.11. (13:04): weiss mit schwarzem Text
     '[data-hp] .hp-side-in { position: absolute; top: 0; bottom: 0; left: 0; box-sizing: border-box; padding: 6vh 2.2vw 7vh; display: flex; flex-direction: column; justify-content: center; gap: 2.2vh; }',   // Hugo 24.11.: Text in der Spalte mittig (vorher unten)
     '[data-hp] .hp-side-in .hp-intro-text { margin: 0; max-width: none; color: inherit; opacity: 1; transform: none; }',
@@ -518,7 +518,7 @@
         st.left = st.top = st.width = st.height = st.transform = st.clipPath = st.zIndex = '';
         if (s.media) { s.media.style.transform = ''; s.media.style.width = ''; }
         deskImgOff(s);
-        if (s.title) { s.title.style.transform = ''; s.title.style.left = ''; s.title.style.width = ''; }
+        if (s.title) { s.title.style.transform = ''; s.title.style.left = ''; s.title.style.width = ''; s.title.style.transformOrigin = ''; }
         s.side.style.width = '';
       });
     }
@@ -1616,13 +1616,17 @@
       if (!s.objP) { var op = (getComputedStyle(im).objectPosition || '50% 50%').split(' '); s.objP = [/%$/.test(op[0]) ? parseFloat(op[0]) / 100 : 0.5, /%$/.test(op[1] || op[0]) ? parseFloat(op[1] || op[0]) / 100 : 0.5]; }
       var bh = s.el.offsetHeight || H, k = Math.max(mw / nw, bh / nh), dw = nw * k, dh = nh * k;
       var ox = (mw - dw) * s.objP[0], oy = (bh - dh) * s.objP[1], st = im.style;
-      st.position = 'absolute'; st.maxWidth = 'none'; st.objectFit = 'fill';
-      st.width = dw.toFixed(2) + 'px'; st.height = dh.toFixed(2) + 'px'; st.left = ox.toFixed(2) + 'px'; st.top = oy.toFixed(2) + 'px';
-      s.media.style.overflow = 'visible'; s.el.style.background = 'var(--hp-side-bg, #fff)'; s.imgHand = true;   // wo das Foto nicht hinreicht: weiss wie die Spalte (nie grau oder schwarz)
+      // Hugo 30.11., 15:15 (Video am MacBook): Ruckeln beim Wechsel mit der Maus. Das Foto wird nur noch verschoben (transform), nicht mehr
+      // per left/top neu gesetzt, und seine Grösse nur geschrieben, wenn sie sich wirklich ändert – so malt der Browser es nicht jedes Bild neu.
+      if (!s.imgHand) { st.position = 'absolute'; st.maxWidth = 'none'; st.objectFit = 'fill'; st.left = '0px'; st.top = '0px'; st.willChange = 'transform'; st.transformOrigin = '0 0'; s.media.style.overflow = 'visible'; s.el.style.background = 'var(--hp-side-bg, #fff)'; s.imgHand = true; s.imgWH = ''; }   // wo das Foto nicht hinreicht: weiss wie die Spalte (nie grau oder schwarz)
+      var wh = dw.toFixed(1) + 'x' + dh.toFixed(1);
+      if (wh !== s.imgWH) { s.imgWH = wh; st.width = dw.toFixed(1) + 'px'; st.height = dh.toFixed(1) + 'px'; }
+      var tr = 'translate3d(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px,0)';
+      if (tr !== s.imgTr) { s.imgTr = tr; st.transform = tr; }
     }
     function deskImgOff(s) {
       if (!s.imgHand || !s.img) return; s.imgHand = false;
-      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = '';
+      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.transform = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
       if (s.media) s.media.style.overflow = '';
       s.el.style.background = '';
     }
@@ -1647,9 +1651,12 @@
         st.transform = 'none'; st.zIndex = ''; st.clipPath = '';
         if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w); }
         if (s.title && maxTw > 0) {
-          s.title.style.left = '0px'; s.title.style.width = iw.toFixed(2) + 'px';
-          var tfs = (Math.round(iw * CONFIG.deskTitle * 100 / maxTw * 2) / 2).toFixed(1) + 'px';   // halbe Pixel: weniger Neu-Setzen der Schrift pro Bild
-          if (s.title.style.fontSize !== tfs) s.title.style.fontSize = tfs;
+          // Hugo 30.11., 15:15: Schrift nicht mehr bei jedem Bild neu setzen (das liess den Wechsel ruckeln). Der Titel hat die Grösse der offenen
+          // Spalte und wird nur skaliert, verankert unten links – so steht er genau da, wo er mit der passenden Schriftgrösse stünde.
+          var iwR = W * (CONFIG.deskOpen - CONFIG.deskSide), tst = s.title.style, tfs = (iwR * CONFIG.deskTitle * 100 / maxTw).toFixed(1) + 'px';
+          if (tst.fontSize !== tfs) { tst.fontSize = tfs; tst.width = iwR.toFixed(1) + 'px'; tst.left = '0px'; tst.transformOrigin = '0 100%'; }
+          var ttr = 'scale(' + (iw / iwR).toFixed(4) + ')';
+          if (tst.transform !== ttr) tst.transform = ttr;
         }
         s.side.style.width = Math.max(0, sw).toFixed(2) + 'px'; var sas = sa.toFixed(3); if (s.side.style.getPropertyValue('--hp-side-a') !== sas) s.side.style.setProperty('--hp-side-a', sas);
         s.sideIn.style.width = SW.toFixed(2) + 'px';

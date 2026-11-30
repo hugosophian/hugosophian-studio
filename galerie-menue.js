@@ -47,7 +47,10 @@
       '@keyframes hpCrtHue { to { filter: hue-rotate(360deg); } }',
       '.hp-crt-wash { left: 0; top: 0; width: 100%; height: 100%; background: #fff; mix-blend-mode: screen; }',
       'html.hp-crt-on .menu-toggle-wrap, html.hp-crt-on .menu-panel { opacity: 0 !important; transition: opacity .15s !important; }',
-      'html.hp-crt-on, html.hp-crt-on body { background: #000 !important; }',
+      // Hugo 30.11., 15:15 (Video am Computer): Nur der Rand wird schwarz. Der body behält seinen Grund, so klappt die Seite als Ganzes zusammen.
+      // Vorher wurde auch der body sofort schwarz, und Teile ohne eigenen Grund standen kurz als Artefakte auf Schwarz.
+      'html.hp-crt-on { background: #000 !important; }',
+      'html.hp-crt-back, html.hp-crt-back body { transition: none !important; }',
       'html.hp-crt-on body { filter: none !important; scale: none !important; transition: none !important; }'
     ].join('\n');
     var crtFx = null;
@@ -56,10 +59,24 @@
       document.documentElement.classList.remove('hp-crt-on');
       var b = document.body;
       if (b.getAnimations) b.getAnimations().forEach(function (an) { if (an.id === 'hp-crt') an.cancel(); });
-      ['transform-origin', 'visibility', 'opacity'].forEach(function (p) { b.style.removeProperty(p); });
+      ['transform-origin', 'visibility', 'opacity', 'background-color'].forEach(function (p) { b.style.removeProperty(p); });
     }
     // Zurück auf die Projektseite (aus dem Speicher): Fernseher wieder an
-    window.addEventListener('pageshow', function (e) { if (e.persisted) crtReset(); });
+    // Zurück mit dem Pfeil (Seite kommt aus dem Speicher): Fernseher wieder an. Hugo 30.11., 15:15: die ganze Seite blendet gemeinsam aus dem
+    // Schwarz ein (vorher stand sie sofort da, nur das Logo blendete ein).
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      var was = !!crtFx || document.documentElement.classList.contains('hp-crt-on'), R = document.documentElement, b = document.body;
+      crtReset();
+      if (!was || reduce || !b.animate) return;
+      // Ein schwarzer Schleier über allem blendet aus: so kommt wirklich die ganze Seite gemeinsam aus dem Schwarz, auch Kopfbereich und Ränder.
+      R.classList.add('hp-crt-back');
+      var v = document.createElement('div'); v.setAttribute('aria-hidden', 'true');
+      v.style.cssText = 'position:fixed;inset:0;background:#000;z-index:2147483647;pointer-events:none';
+      R.appendChild(v);
+      var an = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.37,0,.63,1)', fill: 'forwards' });
+      an.onfinish = an.oncancel = function () { v.remove(); R.classList.remove('hp-crt-back'); };
+    });
     function crtOff(done) {
       if (crtFx) return;
       if (!document.getElementById('hp-crt-css-m')) {
@@ -69,6 +86,10 @@
       crtFx = document.createElement('div'); crtFx.className = 'hp-crt'; crtFx.setAttribute('aria-hidden', 'true');
       crtFx.innerHTML = '<i class="hp-crt-wash"></i><i class="hp-crt-streak"></i><i class="hp-crt-line">' + NEEDLE_SVG + '</i><i class="hp-crt-dot"></i>';
       R.appendChild(crtFx);
+      // Der Grund der Seite klappt mit: Hat der body keinen eigenen Grund (er kommt dann vom html), bekommt er für den Effekt die Farbe, die man
+      // gerade sieht. Sonst schaute oben durch durchsichtige Bereiche schon das Schwarz des Randes hindurch (Hugo 30.11., 15:15: Artefakte).
+      var bg = getComputedStyle(b).backgroundColor;
+      if (!bg || bg === 'transparent' || /rgba\(.*,\s*0\)$/.test(bg)) { var hb = getComputedStyle(R).backgroundColor; b.style.setProperty('background-color', (!hb || hb === 'transparent' || /rgba\(.*,\s*0\)$/.test(hb)) ? '#fff' : hb, 'important'); }
       R.classList.add('hp-crt-on');
       var wash = crtFx.children[0], streak = crtFx.children[1], line = crtFx.children[2], dotEl = crtFx.children[3];
       var IN = 'cubic-bezier(.55,0,.9,.4)', IN4 = 'cubic-bezier(.75,0,.95,.35)', o = { fill: 'both' };
