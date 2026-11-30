@@ -44,6 +44,7 @@
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
+    rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
     glassMax: .85,        // Deckkraft des Glases vor dunklem Grund
@@ -2055,6 +2056,31 @@
       return clamp((tw > 8 ? tw : it.offsetWidth * .6) + rowH * 1.05, rowH * 2.2, Math.min(wheel.clientWidth, W * .94));
     });
     wP = NaN;   // neu zeichnen
+    wheelSD();
+  }
+  // Computer (Hugo 30.11., 17:50: das Rad laggt auch ohne Aufnahme). Das Rad scrollt der Browser selbst, auf der Grafikkarte, sofort mit dem
+  // Trackpad. Die Wölbung der Zeilen (Zylinder) hat bisher das Skript nachgezogen – immer ein Bild später, und wenn die Seite gerade viel zu tun
+  // hatte, zwei. Scroll-Lage und Wölbung liefen auseinander: die Zeilen zitterten. Jetzt hängt die Wölbung direkt an der Scroll-Lage
+  // (scroll-gebundene Animation, ViewTimeline): Der Browser rechnet beides im selben Bild, auch wenn das Skript gerade beschäftigt ist.
+  // Die Kurve ist dieselbe wie in drawWheel, in kleinen Schritten abgetastet. Am Handy und in Browsern ohne ViewTimeline bleibt es wie bisher.
+  var SD = false;
+  function wheelSD() {
+    items.forEach(function (it) { if (it._an) { try { it._an.cancel(); } catch (e) {} it._an = null; } });
+    SD = false;
+    if (touch || !AK.rowSD || !window.ViewTimeline || !items.length || !items[0]._n.animate) return;
+    var h = wheel.clientHeight, D = (h / 2 + rowH / 2) / rowH, rad = AK.rowDeg * Math.PI / 180, Rcyl = rowH / rad, N = Math.max(32, Math.ceil(D * 24)), fr = [], k;
+    for (k = 0; k <= N; k++) {   // von «kommt unten herein» (d = +D Zeilen unter der Mitte) bis «oben hinaus» (d = -D)
+      var d = D * (1 - 2 * k / N), th = d * rad, a = Math.abs(th);
+      fr.push({ transform: 'translate3d(0,' + (Rcyl * Math.sin(th) - d * rowH).toFixed(2) + 'px,0) scale(' + (1 - a * .06).toFixed(4) + ',' + Math.max(.05, Math.cos(th)).toFixed(4) + ')',
+        opacity: a > 1.6 ? 0 : +Math.max(0, Math.cos(th) * (1 - a * .18)).toFixed(3) });
+    }
+    try {
+      items.forEach(function (it) {
+        it._an = it._n.animate(fr, { timeline: new ViewTimeline({ subject: it, axis: 'block' }), rangeStart: 'cover 0%', rangeEnd: 'cover 100%', fill: 'both' });
+        it._n.style.transform = ''; it._n.style.opacity = ''; it._v = -1;
+      });
+      SD = true;
+    } catch (e) { items.forEach(function (it) { if (it._an) { try { it._an.cancel(); } catch (er) {} it._an = null; } }); }
   }
   function go(i) { capGo = i; capGoT = performance.now(); wheel.scrollTo({ top: i * rowH, behavior: reduce ? 'auto' : 'smooth' }); }   // capGo: das Ziel steht fest, die Beschreibung wechselt sofort (capTick)
   var lastScroll = 0, wheelPos = 0, holding = 0;
@@ -2074,7 +2100,7 @@
       var i0 = clamp(Math.floor(p), 0, items.length - 1), i1 = Math.min(items.length - 1, i0 + 1), f = clamp(p - i0, 0, 1); f = f * f * (3 - 2 * f);
       band.style.width = (TW[i0] + (TW[i1] - TW[i0]) * f).toFixed(1) + 'px';
     }
-    for (var i = 0; i < items.length; i++) {
+    for (var i = 0; !SD && i < items.length; i++) {   // SD: die Zeilen bewegt der Browser selbst (wheelSD)
       var d = i - p, th = d * rad, a = Math.abs(th);
       var it = items[i];
       if (a > 1.6) { if (it._v !== 0) { it._n.style.opacity = 0; it._v = 0; } continue; }
