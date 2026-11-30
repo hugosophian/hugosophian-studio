@@ -2743,7 +2743,7 @@
   });
 
   // ---------- Computer: die ganze Szene auf EINER Grafikfläche ----------
-  // Gemessen auf Hugos MacBook Air (M1, Chrome, 30.11., 19:45–20:10), Seite in Ruhe: 23–36 Bilder pro Sekunde, das Skript brauchte dabei
+  // Gemessen auf Hugos MacBook Air (M1, Chrome, 30.11., 19:30–19:45), Seite in Ruhe: 23–36 Bilder pro Sekunde, das Skript brauchte dabei
   // nur 1.5 ms je Bild. Die Zeit geht beim Zusammensetzen verloren: Der Browser legt rund 90 Bilder (Leinwände) übereinander und mischt
   // jedes in voller Bildschirm-Auflösung, auch wo es leer ist oder hinter Deckendem liegt – zusammen 13.5 Bildschirme (Retina: 70 Millionen
   // Bildpunkte je Bild). Mit halber Fläche lief es mit 53, ohne Szene mit 60. Am Handy ist die Fläche kleiner, dort reicht es.
@@ -2752,7 +2752,7 @@
   //   · ganz deckende Kacheln zuerst, von vorn nach hinten; was dahinter liegt, verwirft die Grafikkarte, bevor sie mischt
   //   · die Fläche ist so scharf wie der Bildschirm (Retina: 2 Bildpunkte je Punkt, wie bisher); bleibt das Bild auf einem schwächeren Gerät
   //     trotzdem zu langsam, sinkt die Schärfe in Schritten von 0.25 bis auf 1
-  // Ergebnis auf demselben MacBook (30.11., 20:45): Flug und Ruhe mit 60 Bildern pro Sekunde in voller Schärfe (3 von 777 Bildern verspätet),
+  // Ergebnis auf demselben MacBook (30.11., 19:55; live seit 20:00): Flug und Ruhe mit 60 Bildern pro Sekunde in voller Schärfe (3 von 777 Bildern verspätet),
   // Rad drehen 0 von 210, kein Schmuck fällt mehr weg (Stufe 0). Das Skript braucht dafür rund 5 ms je Bild. Preis: Der Aufbau beim Laden
   // dauert 0.1–0.3 s länger (Bilder auf die Grafikkarte laden), noch hinter dem perlweissen Vorhang.
   // Der Aufbau der Szene bleibt, wie er ist (dieselben Elemente, dieselben Bewegungen und CSS-Animationen, dieselben Stufen): Er wird nur
