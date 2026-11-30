@@ -43,7 +43,7 @@
     swingOut: 3.2,        // Landung: grösser = bremst früher und weicher
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
-    god: .85,             // Licht durch die Lücken des Urwalds: Stärke (seit 30.11.; 0 = aus, dann wieder die gemalten Strahlen)
+    god: 0,               // Licht durch die Lücken des Urwalds: Stärke (30.11., 13:30–14:05 an; Hugo 13:52: «wieder weg», darum 0 = aus, die gemalten Strahlen gelten)
     godFree: .55,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
@@ -177,6 +177,10 @@
     '.ak-god { left: 0; top: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 1.4s ease; }',
     '.ak-god-lit .ak-god { opacity: var(--ak-god, .75); transition: opacity 2.6s cubic-bezier(.37,0,.63,1); }',
     '.ak-world.ak-god-on .ak-rays { display: none; }',
+    '.ak-rays-up { transform: none !important; mix-blend-mode: screen; }',   /* leuchtet über dem dunklen Urwald */
+    '.ak-world:not(.ak-lit-up) .ak-rays-up { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s linear 1.2s; }',
+    '.ak-lit-up .ak-rays-up { opacity: 1; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
+    '.ak-world:not(.ak-lit-up) .ak-rays-up canvas { animation-play-state: paused; }',
     '.ak-cover { position: absolute; inset: 0; z-index: 30; background: #f3f1f9; pointer-events: none; transition: opacity ' + AK.introMs + 'ms ' + EASE_OUT + '; }',
     'html.ak-on .ak-cover { opacity: 0; }',
     '.ak-cover.is-off { opacity: 0; transition: opacity ' + AK.skyMs + 'ms cubic-bezier(.37,0,.63,1); }',   /* Flug: aus dem Perlweiss in den Himmel, weich ein- und auslaufend (Hugo 28.11., 11:02) */
@@ -1851,7 +1855,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null;
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null;
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -1944,6 +1948,30 @@
       rays.appendChild(c.c);
     });
     world.appendChild(rays);   // wieder über allem, wie bis 27.11., 21:55
+    // Strahlen über Urwald und Wolken (Hugo 30.11., 13:52: «das Gezeichnete davor, aber auch welche über den Dschungel und bei den Wolken»):
+    // gleich gemalt wie die Strahlen der Lichtung, aber fest am Bildschirm. Sie fächern von unten (dort liegt dann die Sonne) nach oben und
+    // leuchten auf, sobald man das Bild nach der Landung nach oben schiebt. Eigener Zufall, sonst bleibt alles gleich.
+    raysUp = document.createElement('div'); raysUp.className = 'ak-rays ak-rays-up';
+    var uc = [canvas(W, H, .5), canvas(W, H, .5)], UP = rng(AK.seed + 93), ux = W * .5, uy = H * 1.18;
+    function beamUp(X, wv, len, ang, al) {
+      var tc = canvas(wv, len, .5), tx = tc.x, gg;
+      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(255,251,238,0)'); gg.addColorStop(.12, 'rgba(255,251,238,.9)'); gg.addColorStop(.45, 'rgba(255,248,232,.5)'); gg.addColorStop(.95, 'rgba(255,246,236,0)');
+      tx.fillStyle = gg; tx.fillRect(0, 0, wv, len);
+      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(150,220,245,0)'); gg.addColorStop(.12, 'rgba(150,220,245,.55)'); gg.addColorStop(.55, 'rgba(195,178,250,.2)'); gg.addColorStop(.9, 'rgba(195,178,250,0)');
+      tx.fillStyle = gg; tx.fillRect(wv * .22, 0, wv * .14, len);
+      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(248,190,215,0)'); gg.addColorStop(.12, 'rgba(248,190,215,.55)'); gg.addColorStop(.55, 'rgba(250,228,180,.2)'); gg.addColorStop(.9, 'rgba(250,228,180,0)');
+      tx.fillStyle = gg; tx.fillRect(wv * .64, 0, wv * .14, len);
+      tx.globalCompositeOperation = 'destination-in';
+      gg = tx.createLinearGradient(0, 0, wv, 0); gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(.38, '#000'); gg.addColorStop(.62, '#000'); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      tx.fillStyle = gg; tx.fillRect(0, 0, wv, len);
+      X.save(); X.translate(ux, uy); X.rotate(ang); X.globalAlpha = Math.min(.85, al * AK.rays); X.drawImage(tc.c, -wv / 2, 0, wv, len); X.restore();
+    }
+    [-150, -165, 180, 165, 150, -135, 135, -172, 172].forEach(function (dg, n) { beamUp(uc[n % 2].x, (.07 + UP() * .11) * Math.max(W, 500), H * 1.3, (dg + UP() * 8 - 4) * Math.PI / 180, .3 + UP() * .2); });
+    uc.forEach(function (c, i) {
+      c.c.style.cssText = 'width:' + W + 'px;height:' + H + 'px;left:0;top:0;transform-origin:' + ux + 'px ' + uy + 'px;' + (reduce ? '' : 'animation:' + (i ? 'akRayB 19s' : 'akRayA 15s') + ' ease-in-out infinite;');
+      raysUp.appendChild(c.c);
+    });
+    world.appendChild(raysUp);
     GOD = godSetup();   // Licht durch die Lücken (seit 30.11.)
     // Lichtflecken auf der Wiese: ein Bild, das langsam wandert
     dapple = document.createElement('div'); dapple.className = 'ak-dapple';
@@ -2335,7 +2363,7 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, GOD = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, GOD = null, raysUp = null, upOn = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
@@ -2530,6 +2558,8 @@
     }
     var lit = !fl && shown && !reOn && cam < H * .45 && now - tStart > 420;   // das Licht kommt kurz nach dem Text: nicht alles im selben Bild
     if (lit !== litOn && world) { litOn = lit; world.classList.toggle('ak-lit', lit); }
+    var up = !fl && shown && !reOn && cam >= H * .45 && now - tStart > 420;   // nach oben geschoben: Strahlen über Urwald und Wolken
+    if (up !== upOn && world) { upOn = up; world.classList.toggle('ak-lit-up', up); }
     var p = drawWheel(); settle(now); capTick(now);
     var pn = items.length > 1 ? p / (items.length - 1) - .5 : 0;
     pan += (pn - pan) * .06;
