@@ -1749,6 +1749,15 @@
       if (d[5]) world.removeChild(fliers.pop().el);   // unsichtbar: wird trotzdem gemalt, damit die Zufallsfolge (und damit z. B. die Baobab-Blätter) gleich bleibt (Hugo 29.11., 01:04)
     });
   }
+  // Wolken neu verteilt (Hugo 30.11., 12:45: «mehr versetzen, kleine und grössere, ein paar weniger»). Damit Urwald, Blätter und Baobab
+  // gleich bleiben, verbrauchen die alten Wolken ihre Zufallszahlen weiter (gemalt auf eine winzige Fläche, nicht gezeigt), die neuen
+  // Wolken haben eigene Zufallszahlen. cloudSet(alt, neu, Nummer für den Zufall).
+  var phX = null;
+  function cloudSet(old, neu, sd) {
+    if (!phX) phX = document.createElement('canvas').getContext('2d');
+    old.forEach(function (d) { var s = U * d[3]; R(); rr(3, 7); glyphCloud(phX, s * 3, s * 1.72, s, cloudLook(s)); });
+    var keep = R; R = rng(AK.seed * 31 + sd); skyClouds(neu); R = keep;
+  }
   // Blätter und Blüten ziehen im Flug dicht an der Kamera vorbei. Jedes Teil wächst von einem Bildrand herein (nichts hängt in der Luft).
   // Seit 28.11. (Hugo 09:13): mehr Arten statt nur Wedel, dazu drei ganz nahe mit grossen Blüten (Orchideen, Hibiskus, Passionsblume), und sie
   // bleiben nach dem Flug stehen – wer das Bild von Hand nach oben schiebt, trifft sie wieder. Vorher verschwanden sie 3,2 s nach der Landung.
@@ -1846,16 +1855,19 @@
     SA.build(); world.appendChild(SA.el); SN.build(); world.appendChild(SN.el); SH.build(); world.appendChild(SH.el);
     R = rng(AK.seed + 3);
     // weniger Wolken
-    skyClouds([[1, .2, .3, .07, .25], [.93, .84, .5, .09, .3], [.84, .5, .2, .08, .36], [.74, .16, .6, .1, .42, 1],
-      [0, .13, .06, .05, .2, 1], [0, .87, .1, .055, .26]]);   // ferne Wolken; die letzte steht im Schlussbild am Himmel (die zwei hinter der Baobab-Krone seit 29.11., 01:10 unsichtbar)
+    // ferne Wolken; die letzte steht im Schlussbild am Himmel. [Fortschritt, x, Höhe am Bildschirm, Grösse, Tiefe]
+    cloudSet([[1, .2, .3, .07, .25], [.93, .84, .5, .09, .3], [.84, .5, .2, .08, .36], [.74, .16, .6, .1, .42], [0, .13, .06, .05, .2], [0, .87, .1, .055, .26]],
+      [[1, .24, .27, .045, .25], [.91, .72, .47, .11, .32], [.83, .36, .17, .035, .38], [0, .86, .11, .06, .26]], 1);
     S1.build(); world.appendChild(S1.el);
     R = rng(AK.seed + 4);
-    skyClouds([[.98, .72, .2, .14, .6], [.88, .25, .7, .16, .7], [.78, .8, .4, .17, .85], [.68, .3, .55, .19, .95, 1]]);   // mittlere Wolken (die vierte hinter der Baobab-Krone ist seit 29.11. unsichtbar)
+    cloudSet([[.98, .72, .2, .14, .6], [.88, .25, .7, .16, .7], [.78, .8, .4, .17, .85], [.68, .3, .55, .19, .95]],
+      [[.97, .8, .24, .09, .6], [.87, .47, .62, .16, .75], [.8, .22, .33, .12, .85]], 2);   // mittlere Wolken
     SB.build(); world.appendChild(SB.el);
     S2.build(); world.appendChild(S2.el);
     SF.build(); world.appendChild(SF.el);
     R = rng(AK.seed + 5);
-    skyClouds([[.95, .1, .85, .22, 1.3], [.86, .88, .55, .28, 1.7], [.77, .3, .45, .26, 1.4], [.68, .8, .5, .24, 1.25, 1]]);   // nahe Wolken rauschen vorbei (die vierte hinter dem Baobab ist seit 29.11. unsichtbar, Hugo 00:51)
+    cloudSet([[.95, .1, .85, .22, 1.3], [.86, .88, .55, .28, 1.7], [.77, .3, .45, .26, 1.4], [.68, .8, .5, .24, 1.25]],
+      [[.93, .13, .8, .3, 1.4], [.83, .87, .42, .17, 1.2]], 3);   // nahe Wolken rauschen vorbei
 
     // Glanz der Sonne über dem See (liegt vor den vorderen Ebenen, bleibt aber bei der Sonne)
     var gc = document.createElement('canvas'), gx, gg, gsx = W * SUN[0], gsy = H * SUN[1];
