@@ -43,12 +43,6 @@
     swingOut: 3.2,        // Landung: grösser = bremst früher und weicher
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
-    god: 0,               // Licht durch die Lücken des Urwalds: Stärke (30.11., 13:30–14:05 an; Hugo 13:52: «wieder weg», darum 0 = aus, die gemalten Strahlen gelten)
-    godFree: .55,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
-    godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
-    godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
-    raysUp: 0,            // gemalte Strahlen auch über Urwald und Wolken (30.11., 13:52–14:06 an; Hugo: wieder nur unten)
-    capFade: 0,           // Text im Kasten: 0 = bunte Schreib-Animation (Hugo 15:27: «die Animation doch lassen»), 1 = einfach weich einblenden
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
@@ -177,16 +171,6 @@
     '.ak-lit .ak-dapple { opacity: 1; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
     '.ak-lit .ak-sheen { opacity: .14; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
     '.ak-world:not(.ak-lit) .ak-rays canvas, .ak-world:not(.ak-lit) .ak-dapple canvas { animation-play-state: paused; }',
-    /* Licht durch die Lücken (Hugo 30.11., 12:48/12:59): Die Sonne ist eine Lichtquelle; Urwald, Baobab, Blätter und Wolken werfen Schatten in den
-       Dunst, dazwischen fallen Strahlen. Ein kleines Bild (godTick), weich vergrössert. Es leuchtet erst unten nach der Landung auf (ak-lit).
-       Die gemalten Strahlen von früher (ak-rays) treten dafür zurück. */
-    '.ak-god { left: 0; top: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 1.4s ease; }',
-    '.ak-god-lit .ak-god { opacity: var(--ak-god, .75); transition: opacity 2.6s cubic-bezier(.37,0,.63,1); }',
-    '.ak-world.ak-god-on .ak-rays { display: none; }',
-    '.ak-rays-up { transform: none !important; mix-blend-mode: screen; }',   /* leuchtet über dem dunklen Urwald */
-    '.ak-world:not(.ak-lit-up) .ak-rays-up { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s linear 1.2s; }',
-    '.ak-lit-up .ak-rays-up { opacity: 1; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
-    '.ak-world:not(.ak-lit-up) .ak-rays-up canvas { animation-play-state: paused; }',
     '.ak-cover { position: absolute; inset: 0; z-index: 30; background: #f3f1f9; pointer-events: none; transition: opacity ' + AK.introMs + 'ms ' + EASE_OUT + '; }',
     'html.ak-on .ak-cover { opacity: 0; }',
     '.ak-cover.is-off { opacity: 0; transition: opacity ' + AK.skyMs + 'ms cubic-bezier(.37,0,.63,1); }',   /* Flug: aus dem Perlweiss in den Himmel, weich ein- und auslaufend (Hugo 28.11., 11:02) */
@@ -215,7 +199,6 @@
        Zeichenfläche gemalt (ak-cap-cv, siehe «Beschreibung im Kasten»). */
     '[data-ak-caption] { position: relative; transition: background-color 1.4s cubic-bezier(.37,0,.63,1); }',
     '[data-ak-caption] .ak-cap-in { display: block; width: 100%; }',
-    '[data-ak-caption] .ak-cap-txt { display: block; width: 100%; opacity: 1; transition: opacity .45s cubic-bezier(.37,0,.63,1); }',
     '[data-ak-caption] .ak-cap-l { display: block; visibility: hidden; }',
     '[data-ak-caption] .ak-w { white-space: nowrap; }',
     '.ak-cap-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }',
@@ -1862,7 +1845,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null; upOn = null; LUM.prep = null; LUM.v = null; LUM.g = '';
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; LUM.prep = null; LUM.v = null; LUM.g = '';
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -1955,33 +1938,6 @@
       rays.appendChild(c.c);
     });
     world.appendChild(rays);   // wieder über allem, wie bis 27.11., 21:55
-    // Strahlen über Urwald und Wolken (Hugo 30.11., 13:52: «das Gezeichnete davor, aber auch welche über den Dschungel und bei den Wolken»):
-    // gleich gemalt wie die Strahlen der Lichtung, aber fest am Bildschirm. Sie fächern von unten (dort liegt dann die Sonne) nach oben und
-    // leuchten auf, sobald man das Bild nach der Landung nach oben schiebt. Eigener Zufall, sonst bleibt alles gleich.
-    if (AK.raysUp) {   // seit 30.11., 14:06 aus (Hugo: «wieder nur unten die Strahlen»); mit AK.raysUp = 1 wieder an
-    raysUp = document.createElement('div'); raysUp.className = 'ak-rays ak-rays-up';
-    var uc = [canvas(W, H, .5), canvas(W, H, .5)], UP = rng(AK.seed + 93), ux = W * .5, uy = H * 1.18;
-    function beamUp(X, wv, len, ang, al) {
-      var tc = canvas(wv, len, .5), tx = tc.x, gg;
-      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(255,251,238,0)'); gg.addColorStop(.12, 'rgba(255,251,238,.9)'); gg.addColorStop(.45, 'rgba(255,248,232,.5)'); gg.addColorStop(.95, 'rgba(255,246,236,0)');
-      tx.fillStyle = gg; tx.fillRect(0, 0, wv, len);
-      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(150,220,245,0)'); gg.addColorStop(.12, 'rgba(150,220,245,.55)'); gg.addColorStop(.55, 'rgba(195,178,250,.2)'); gg.addColorStop(.9, 'rgba(195,178,250,0)');
-      tx.fillStyle = gg; tx.fillRect(wv * .22, 0, wv * .14, len);
-      gg = tx.createLinearGradient(0, 0, 0, len); gg.addColorStop(0, 'rgba(248,190,215,0)'); gg.addColorStop(.12, 'rgba(248,190,215,.55)'); gg.addColorStop(.55, 'rgba(250,228,180,.2)'); gg.addColorStop(.9, 'rgba(250,228,180,0)');
-      tx.fillStyle = gg; tx.fillRect(wv * .64, 0, wv * .14, len);
-      tx.globalCompositeOperation = 'destination-in';
-      gg = tx.createLinearGradient(0, 0, wv, 0); gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(.38, '#000'); gg.addColorStop(.62, '#000'); gg.addColorStop(1, 'rgba(0,0,0,0)');
-      tx.fillStyle = gg; tx.fillRect(0, 0, wv, len);
-      X.save(); X.translate(ux, uy); X.rotate(ang); X.globalAlpha = Math.min(.85, al * AK.rays); X.drawImage(tc.c, -wv / 2, 0, wv, len); X.restore();
-    }
-    [-150, -165, 180, 165, 150, -135, 135, -172, 172].forEach(function (dg, n) { beamUp(uc[n % 2].x, (.07 + UP() * .11) * Math.max(W, 500), H * 1.3, (dg + UP() * 8 - 4) * Math.PI / 180, .3 + UP() * .2); });
-    uc.forEach(function (c, i) {
-      c.c.style.cssText = 'width:' + W + 'px;height:' + H + 'px;left:0;top:0;transform-origin:' + ux + 'px ' + uy + 'px;' + (reduce ? '' : 'animation:' + (i ? 'akRayB 19s' : 'akRayA 15s') + ' ease-in-out infinite;');
-      raysUp.appendChild(c.c);
-    });
-    world.appendChild(raysUp);
-    }
-    GOD = godSetup();   // Licht durch die Lücken (seit 30.11.)
     // Lichtflecken auf der Wiese: ein Bild, das langsam wandert
     dapple = document.createElement('div'); dapple.className = 'ak-dapple';
     var dc = canvas(W, H, .5);
@@ -2146,7 +2102,7 @@
   // Umschreiben, das dadurch weich abgelöst wird. Im Takt werden diese fertigen Bilder nur noch mit wechselnder Deckkraft übereinander gelegt –
   // das kostet fast nichts. Wo jeder Buchstabe steht, sagt weiter der Browser: Der Text liegt unsichtbar im Layout (capBuild).
   var PEARL = ['#96dcf5', '#c3b2fa', '#f8bed7', '#fae4b4', '#a5e8d7'], capIn = null, capSr = null, capCv = null, capX = null, capW = 0, capH = 0, capD = 1,
-      capShown = -1, capT = null, capA = null, capM = null, capBad = 0, capOff = 0, capSn = null, capSnX = null,
+      capShown = -1, capT = null, capA = null, capSn = null, capSnX = null,
       CAPSP = 2;   // Tempo des Umschreibens: Alle Zeiten in capDraw gelten für Tempo 1 (rund 2 s); 2 = doppelt so schnell (Hugo 27.11., 20:42: «halbiere mal die Zeit der Schreib-Animation»)
   function capCanvas() {   // Zeichenfläche so gross wie der Kasten, in Gerätepixeln (bis 3-fach: die Schrift soll so scharf sein wie daneben)
     var w = cap.clientWidth, h = cap.clientHeight;
@@ -2158,7 +2114,7 @@
   function capSnap() {   // Abbild der Zeichenfläche: der alte Text, genau wie er gerade dasteht
     if (!capSn) { capSn = document.createElement('canvas'); capSnX = capSn.getContext('2d'); }
     if (capSn.width !== capCv.width || capSn.height !== capCv.height) { capSn.width = capCv.width; capSn.height = capCv.height; } else capSnX.clearRect(0, 0, capSn.width, capSn.height);
-    capSnX.drawImage(capCv, 0, 0);
+    capSnX.drawImage(capCv, 0, 0); capSn._w = capW; capSn._h = capH;
   }
   function capDom(n) {   // der Text als unsichtbare Zeile(n) im Layout: Wörter bleiben zusammen, jeder Buchstabe ist ein eigenes Stück zum Ausmessen
     var price = items[n].querySelector('.ak-item-price'), info = items[n].querySelector('.ak-item-info'), l = document.createElement('span'), ch = [];
@@ -2256,7 +2212,7 @@
     X.globalAlpha = 1; X.clearRect(0, 0, capW, capH);
     if (!A) { X.drawImage(T.G, 0, 0, capW, capH); for (i = 0; i < T.q.length; i++) capBlit(T.F, i, T.q[i], 1); X.globalAlpha = 1; return; }
     t = (now - A.t0) * CAPSP;
-    X.globalAlpha = 1 - sm(t / 200); if (X.globalAlpha > .004) X.drawImage(capSn, 0, 0, capW, capH);   // der alte Text samt Schein blendet als Ganzes rasch aus – ohne dunkle Unschärfe
+    X.globalAlpha = 1 - sm(t / 200); if (X.globalAlpha > .004) X.drawImage(capSn, 0, 0, capSn._w || capW, capSn._h || capH);   // der alte Text samt Schein blendet als Ganzes rasch aus – ohne dunkle Unschärfe
     X.globalAlpha = sm((t - 600) / Math.max(1, A.dur - 600)); if (X.globalAlpha > .004) X.drawImage(T.G, 0, 0, capW, capH);   // der grosse weiche Schein des neuen Textes
     // Weiche Übergänge (Hugo 27.11., 20:05): Keine Ebene blendet aus, bevor die nächste ganz da ist. Alle Kurven beginnen und enden sanft (sm).
     for (i = 0; i < T.q.length; i++) {   // neuer Text: von unten aus der Unschärfe, Perlmutt, dann langsam schwarz
@@ -2271,33 +2227,21 @@
     X.globalAlpha = 1;
     if (t >= A.dur) { capA = null; T.B.c.width = T.S.c.width = 0; T.B = T.S = null; capDraw(now); }   // fertig: Hilfsbilder freigeben, Ruhebild malen
   }
-  // Einfache Fassung (Hugo 30.11., 15:16: «die ganze Text-Animation mit dem Bunten weg, es soll immer gleich zum nächsten drehen, sobald
-  // das Rad gedreht wird, einfach smooth einblenden – das, was am wenigsten Leistung kostet»): normaler Text im Kasten, kein Malen.
-  // Er wechselt mit der Zeile in der Mitte und blendet weich ein. Die Zeichenflächen-Fassung bleibt im Code (AK.capFade = 0).
-  var capTx = null;
-  function capFade(n, anim) {
-    if (!capTx) { cap.textContent = ''; capTx = document.createElement('div'); capTx.className = 'ak-cap-txt'; cap.appendChild(capTx); }
-    var price = items[n].querySelector('.ak-item-price'), info = items[n].querySelector('.ak-item-info'), pt = price ? price.textContent.trim() : '', it = info ? info.textContent.trim() : '';
-    capTx.textContent = '';
-    if (pt) { var ps = document.createElement('span'); ps.className = 'ak-cap-price'; ps.textContent = pt; capTx.appendChild(ps); }
-    capTx.appendChild(document.createTextNode(it));
-    capShown = n;
-    if (anim && !reduce) { capTx.style.transition = 'none'; capTx.style.opacity = '0'; void capTx.offsetWidth; capTx.style.transition = ''; capTx.style.opacity = '1'; }
-  }
   function showCap(n, anim) {
-    if (AK.capFade) { capFade(n, anim); return; }
     if (!capIn) {   // für Vorlese-Programme steht der ganze Text unsichtbar daneben
       capIn = document.createElement('div'); capIn.className = 'ak-cap-in'; capSr = document.createElement('span'); capSr.className = 'ak-sr';
       cap.textContent = ''; cap.appendChild(capSr); cap.appendChild(capIn);
     }
-    var resized = cap.clientWidth !== capW || cap.clientHeight !== capH, O = capT, fx = anim && O && capCv && !resized && !reduce && lv < 2 && !capOff;
+    // Hugo 30.11., 15:50: immer bunt umschreiben. Vorher fiel es weg, wenn der Kasten für den neuen Text höher oder tiefer wurde (am Computer
+    // je nach Zeilenzahl, das war das «manchmal»), nach zwei langsamen Durchläufen für immer, und ab Stufe 2 des Wächters.
+    var O = capT, fx = anim && O && capCv && !reduce;
     // <test>
     if (window.__akCapLog) window.__akCapLog.push([Math.round(performance.now()), n, capGo >= 0 ? 'ziel' : capPr === n ? 'schaetzung' : 'netz', +(wheel.scrollTop / rowH).toFixed(2), capMiss]);
     // </test>
     if (fx) capSnap();   // vor allem anderen: So sieht der Kasten jetzt aus (auch mitten in einem laufenden Umschreiben) – das blendet gleich aus
     capA = null; capCanvas();
     capShown = n; capT = capBuild(n); capFree(O);
-    if (cap.clientWidth !== capW || cap.clientHeight !== capH) { capFree(capT); capCanvas(); capT = capBuild(n); fx = false; }   // der neue Text hat den Kasten vergrössert: Zeichenfläche anpassen, ohne Animation
+    if (cap.clientWidth !== capW || cap.clientHeight !== capH) { capFree(capT); capCanvas(); capT = capBuild(n); }   // der neue Text hat den Kasten verändert: Zeichenfläche anpassen, das Umschreiben läuft trotzdem (der alte Text steht in seiner alten Grösse oben links)   // der neue Text hat den Kasten vergrössert: Zeichenfläche anpassen, ohne Animation
     if (!fx) { capDraw(0); return; }
     var T = capT, dur = 0;
     var bd = CAPSH ? Math.min(capD, 1.5) : .3;
@@ -2305,18 +2249,12 @@
     T.S = capAtlas(T, capD, 12, function (g, l, x, y, i, k) { var pc = capPearl(l); g.shadowColor = pc; g.shadowBlur = .45 * l.em * k; g.fillStyle = pc; g.fillText(l.s, x, y); g.shadowBlur = 0; g.shadowColor = 'transparent'; });   // gleiche Auflösung wie die schwarze Fassung: sie liegen deckungsgleich übereinander
     T.q.forEach(function (l) { dur = Math.max(dur, 60 + l.line * 70 + l.k * 18 + 1300); });
     capA = { t0: performance.now(), dur: dur };
-    capM = { t: capA.t0, d: dur / CAPSP, n: 0, slow: 0 }; pw.t = Math.max(pw.t, capA.t0 + dur / CAPSP + 100);   // der Wächter der Szene wertet diese Zeit nicht; das Umschreiben prüft sich selbst (capWatch)
+    pw.t = Math.max(pw.t, capA.t0 + dur / CAPSP + 100);   // der Wächter der Szene wertet diese Zeit nicht
   }
   function capRedraw() {   // neue Grösse: Text neu ausmessen und ruhig hinmalen
-    if (AK.capFade || !capIn || capShown < 0) return;
+    if (!capIn || capShown < 0) return;
     capA = null;
     capFree(capT); capT = null; capW = 0; capCanvas(); capT = capBuild(capShown); capDraw(0);
-  }
-  function capWatch(raw, now) {   // ruckelt das Umschreiben zweimal hintereinander (jedes vierte Bild zu langsam), wechselt der Text auf diesem Gerät künftig ohne Animation
-    if (!capM) return;
-    if (now - capM.t < capM.d) { capM.n++; if (raw > 34) capM.slow++; return; }
-    capBad = capM.n < capM.d * .02 || capM.slow >= capM.n * .25 ? capBad + 1 : 0; if (capBad >= 2) capOff = 1;
-    capM = null;
   }
   // Im Takt: umschreiben, sobald klar ist, wo das Rad landet (Hugo 27.11., 20:13: «direkt beim Einrasten oder eher sobald losgelassen wird und
   // klar steht, wo es einrastet – es fühlt sich jetzt noch an wie ein Lag»). Drei Wege, vom schnellsten zum sichersten:
@@ -2354,11 +2292,6 @@
     var st = wheel.scrollTop, dt = now - capSN, mv = st !== capST, n;
     capVel = dt > 0 && dt < 100 ? capVel * .5 + Math.abs(st - capST) / dt * .5 : 0; capST = st; capSN = now;   // Tempo des Rads in px je ms, geglättet
     if (cur !== capCN) { capCN = cur; capCT = now; }
-    if (AK.capFade) {   // einfache Fassung: sofort mit der Zeile in der Mitte; nach einem Tipp gleich das Ziel (nicht jede Zeile unterwegs)
-      if (capGo >= 0) { if (mv) capGoT = now; if (now - capGoT < 250) { if (capGo !== capShown) showCap(capGo, true); return; } capGo = -1; }
-      if (cur !== capShown) showCap(cur, true);
-      return;
-    }
     if (holding) { capGo = -1; return; }
     if (capGo >= 0) {   // 1. Ziel bekannt
       if (mv) capGoT = now;
@@ -2395,7 +2328,7 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, GOD = null, raysUp = null, upOn = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
@@ -2534,111 +2467,17 @@
     if (g !== LUM.g) { LUM.g = g; band.style.background = g; if (cap) cap.style.backgroundColor = g; }
   }
 
-  // ---------- Licht durch die Lücken ----------
-  // Wie Sonnenstrahlen im Dunst: Ein kleines Bild (ein Viertel der Bildschirmpunkte) zeigt, wo das Licht der Sonne frei ist (warmer Schein um die
-  // Sonne, alles Verdeckende ausgeschnitten: Berge, Urwald, Baobab, wiegende Blätter, Wolken). Dieses Bild wird von der Sonne aus mehrmals
-  // vergrössert übereinandergelegt; so ziehen Strahlen aus jeder Lücke nach aussen, hinter jedem Blatt bleibt ein Schatten. Weil Urwald und
-  // Blätter sich bewegen (Wiegen, Schweben, Finger), wandern und atmen die Strahlen mit. Kosten: rund zwanzig kleine Bilder je zweitem Bild.
-  function godSetup() {
-    if (!AK.god) return null;
-    var K = .25, w = Math.ceil(W * K), h = Math.ceil(H * K), mk = function () { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    var A = mk(), B = mk(), T = mk(), G = { K: K, w: w, h: h, A: A, B: B, T: T, a: A.getContext('2d'), b: B.getContext('2d'), t: T.getContext('2d'), occ: null, on: 0, off: 0 };
-    B.className = 'ak-god'; B.style.setProperty('--ak-god', AK.god); B.style.width = W + 'px'; B.style.height = H + 'px';
-    world.appendChild(B); world.classList.add('ak-god-on');
-    return G;
-  }
+  // verkleinerte Kopie einer Ebene (nur die Form zählt), für das Messen der Helligkeit hinter dem Glas
   function small(src, cw, ch, K) {   // verkleinerte Kopie (nur die Form zählt)
     var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw * K)); c.height = Math.max(1, Math.round(ch * K));
     try { c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); } catch (e) {}
     return c;
   }
-  function godPrep(G) {   // einmal, beim ersten Aufleuchten: alles, was Schatten wirft, verkleinert
-    var K = G.K, occ = { st: [], sp: [], fl: [] };
-    strips.forEach(function (L, i) {
-      if (i < 5) return;   // Himmel, Berge, Hügel und See stehen nicht zwischen Sonne und Dunst: nur Urwald hinten, Urwald und Pflanzen vorn
-      var parts = [];
-      [].forEach.call(L.el.children, function (el) {
-        var x = el.offsetLeft, y = el.offsetTop, cw = el.offsetWidth, ch = el.offsetHeight;
-        if (!cw || !ch || el.tagName !== 'CANVAS') return;   // einfarbige Flächen bis unten sind Boden, kein Schatten
-        parts.push([small(el, cw, ch, K), x, y, cw, ch]);
-      });
-      occ.st.push([L, parts]);
-    });
-    // Strahlenkranz: weiche Bahnen von der Sonne aus, verschieden breit und hell (eigener Zufall). Er wird ganz grob gemalt und
-    // vergrössert, so sind die Ränder weich. Er dreht sich kaum merklich hin und her.
-    var D = Math.ceil(Math.hypot(G.w, G.h) * .55 / 2), rc = document.createElement('canvas'), rx, P = rng(AK.seed * 977 + 5), an = 0, k;
-    rc.width = rc.height = D; rx = rc.getContext('2d'); rx.translate(D / 2, D / 2);
-    rx.fillStyle = 'rgba(0,0,0,' + AK.godBase + ')'; rx.fillRect(-D, -D, D * 2, D * 2);
-    for (k = 0; k < 40; k++) {
-      var wd = (.012 + P() * .035) * Math.PI, al = .5 + P() * .5;
-      rx.fillStyle = 'rgba(0,0,0,' + al.toFixed(3) + ')'; rx.beginPath(); rx.moveTo(0, 0); rx.arc(0, 0, D, an, an + wd); rx.closePath(); rx.fill();
-      an += wd + (.035 + P() * .07) * Math.PI;
-      if (an > Math.PI * 2) break;
-    }
-    G.rc = rc; G.D = D;
-    sprites.forEach(function (S) { occ.sp.push([S, small(S.el, S.w, S.h, K)]); });
-    fliers.forEach(function (F) { if (F.el.parentNode) occ.fl.push([F, small(F.el, F.w, F.h, K)]); });
-    G.occ = occ;
-  }
-  function godTick(now, lit, sx, sy) {
-    var G = GOD;
-    if (lit) G.off = 0; else { if (!G.on) return; if (!G.off) G.off = now; if (now - G.off > 3000) { G.on = 0; return; } }   // nach dem Ausblenden ruhen
-    if (G.on && (fN & 1) && !reduce) return;   // jedes zweite Bild genügt
-    if (G.on && (reduce || lv >= 3) && G.still) return;   // ruhig: einmal gemalt, dann stehen lassen
-    if (!G.occ) godPrep(G);
-    G.on = 1; G.still = reduce || lv >= 3;
-    var K = G.K, a = G.a, b = G.b, t = G.t, w = G.w, h = G.h, px = sx * K, py = sy * K, i, j;
-    // 1. freies Licht: warmer Schein um die Sonne, atmet ganz leicht
-    var br = .88 + .12 * Math.sin(now * .00042) * Math.sin(now * .00017 + 1);
-    a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h);
-    var far = Math.max(Math.hypot(px, py), Math.hypot(w - px, py), Math.hypot(px, h - py), Math.hypot(w - px, h - py));   // bis in die fernste Ecke, auch wenn die Sonne unten aus dem Bild ist
-    var nx = Math.max(0, -px, px - w), ny = Math.max(0, -py, py - h), near = Math.hypot(nx, ny) * .9;   // liegt die Sonne ausserhalb, beginnt der helle Teil am Bildrand
-    var g = a.createRadialGradient(px, py, near, px, py, Math.max(Math.hypot(w, h) * .75, far * 1.05));
-    g.addColorStop(0, 'rgba(255,236,180,' + br + ')'); g.addColorStop(.3, 'rgba(255,228,165,' + (.78 * br).toFixed(3) + ')'); g.addColorStop(.75, 'rgba(255,218,155,' + (.45 * br).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,' + (.25 * br).toFixed(3) + ')');   // reicht bis in die Ecken (Hugo 13:42: «überall Licht»)
-    a.fillStyle = g; a.fillRect(0, 0, w, h);
-    // Strahlenkranz: nur dort bleibt das Licht stark
-    a.globalCompositeOperation = 'destination-in';
-    var th = Math.sin(now * .00006) * .05 + Math.sin(now * .000023 + 2) * .04, DD = G.D * 4.2;
-    a.save(); a.translate(px, py); a.rotate(th); a.imageSmoothingEnabled = true; a.drawImage(G.rc, -DD / 2, -DD / 2, DD, DD); a.restore();
-    // 2. alles Verdeckende ausschneiden
-    a.globalCompositeOperation = 'destination-out'; a.fillStyle = '#000'; a.globalAlpha = AK.godOcc;   // Blätter dämpfen das Licht, sperren es nicht ganz: so scheint es überall durch
-    for (i = 0; i < G.occ.st.length; i++) {
-      var L = G.occ.st[i][0], P = G.occ.st[i][1], z = L._z || 1, ox = (L._x || 0) * K, oy = (L._y || 0) * K, zk = z * K;
-      for (j = 0; j < P.length; j++) {
-        var q = P[j], qx = ox + q[1] * zk, qy = oy + q[2] * zk, qw = q[3] * zk, qh = q[4] * zk;
-        if (qx > w || qy > h || qx + qw < 0 || qy + qh < 0) continue;
-        if (q[0]) a.drawImage(q[0], qx, qy, qw, qh); else a.fillRect(qx, qy, qw, qh);
-      }
-    }
-    a.globalAlpha = Math.min(1, AK.godOcc + .15);   // die grossen Blätter vorn werfen deutlichere Schatten
-    for (i = 0; i < G.occ.sp.length; i++) {
-      var S = G.occ.sp[i][0]; if (S._x == null) continue;
-      a.save(); a.translate((S._x + S.w * S.ax) * K, (S._y + S.h * S.ay) * K); a.rotate((S._r || 0) * Math.PI / 180);
-      a.drawImage(G.occ.sp[i][1], -S.w * S.ax * K, -S.h * S.ay * K, S.w * K, S.h * K); a.restore();
-    }
-    for (i = 0; i < G.occ.fl.length; i++) {
-      var F = G.occ.fl[i][0]; if (!F.on || F._x == null) continue;
-      a.globalAlpha = .6; a.drawImage(G.occ.fl[i][1], F._x * K, F._y * K, F.w * K, F.h * K);   // Wolken lassen etwas Licht durch
-    }
-    a.globalAlpha = 1;
-    a.globalCompositeOperation = 'source-over';
-    // 3. von der Sonne aus strecken: jeder Durchgang verdoppelt die Länge der Strahlen
-    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, w, h); b.drawImage(G.A, 0, 0);
-    var sc = [1.06, 1.12, 1.25, 1.5, 2];
-    for (i = 0; i < sc.length; i++) {
-      t.clearRect(0, 0, w, h); t.drawImage(G.B, 0, 0);
-      b.globalCompositeOperation = 'source-over'; b.globalAlpha = .5;   // gemittelt: wird nie heller als das Licht selbst
-      b.save(); b.translate(px, py); b.scale(sc[i], sc[i]); b.translate(-px, -py); b.drawImage(G.T, 0, 0); b.restore();
-    }
-    // 4. wo der Himmel ohnehin frei ist, zählt der Schein wenig – sichtbar sollen die Strahlen und ihre Schatten sein
-    b.globalCompositeOperation = 'destination-out'; b.globalAlpha = AK.godFree; b.drawImage(G.A, 0, 0);
-    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1;
-  }
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
     var t = now - tBoot, raw = now - lastT, dt = Math.min(64, raw), vel = 0, i; lastT = now; fN++;
-    watch(raw, now); capWatch(raw, now);
+    watch(raw, now);
     if (fl) {
       var c0 = cam; fl.u = Math.min(1, fl.u + Math.min(64, now - fl.last) / fl.D * fl.rate); fl.last = now;
       cam = camT * (1 - swing(fl.u)); vel = cam - c0;
@@ -2653,8 +2492,6 @@
     }
     var lit = !fl && shown && !reOn && cam < H * .45 && now - tStart > 420;   // das Licht kommt kurz nach dem Text: nicht alles im selben Bild
     if (lit !== litOn && world) { litOn = lit; world.classList.toggle('ak-lit', lit); }
-    var up = !fl && shown && !reOn && cam >= H * .45 && now - tStart > 420;   // nach oben geschoben: Strahlen über Urwald und Wolken
-    if (up !== upOn && world) { upOn = up; world.classList.toggle('ak-lit-up', up); }
     var p = drawWheel(); settle(now); capTick(now);
     var pn = items.length > 1 ? p / (items.length - 1) - .5 : 0;
     pan += (pn - pan) * .06;
@@ -2672,7 +2509,7 @@
       if (L.path && !reduce) { lx += Math.sin(td * .00052) * L.path; ly += Math.sin(td * .00037 + 1.3) * L.path * .75; }   // Bänder und Lianen: immer leicht unterwegs auf einer kleinen Bahn
       var tr = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0) scale(' + z.toFixed(4) + ')';
       if (tr !== L.tr) { L.tr = tr; L.el.style.transform = tr; }   // nur schreiben, wenn sich etwas geändert hat
-      L._x = lx; L._y = ly; L._z = z;   // für das Licht (godTick)
+      L._x = lx; L._y = ly; L._z = z;   // für das Messen hinter dem Glas (lumTick)
     }
     for (i = 0; i < fliers.length; i++) {
       var F = fliers[i], fy = F.y + cam * F.f, on = fy > -F.h && fy < H ? 1 : 0;
@@ -2699,11 +2536,6 @@
     // Glanz und Strahlen bleiben bei der Sonne, die Lichtflecken auf der Wiese
     var L0 = strips[0], sdx = L0 ? dx * L0.d : 0, sdy = L0 ? cam * L0.f + dy * L0.d - pan * 2 * L0.pan : 0, sunT = 'translate3d(' + sdx.toFixed(1) + 'px,' + sdy.toFixed(1) + 'px,0)';
     if (sunT !== sunT0) { sunT0 = sunT; if (glow) glow.style.transform = sunT; if (rays) rays.style.transform = sunT; }
-    if (GOD) {   // das Licht durch die Lücken leuchtet nach der Landung überall, auch wenn man das Bild nach oben schiebt (Hugo 30.11., 13:46)
-      var glit = !fl && shown && !reOn && now - tStart > 420;
-      if (glit !== GOD.lit) { GOD.lit = glit; world.classList.toggle('ak-god-lit', glit); }
-      godTick(now, glit, W * SUN[0] + sdx, H * SUN[1] + sdy);
-    }
     lumTick(now);
     if (dapple) dapple.style.transform = 'translate3d(0,' + cam.toFixed(1) + 'px,0)';
     if (lit && flare) {

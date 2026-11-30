@@ -104,15 +104,16 @@
       var ox = (mw - dw) * s.objP[0], oy = (bh - dh) * s.objP[1], st = im.style;
       // Hugo 30.11., 15:15 (Video am MacBook): Ruckeln beim Wechsel mit der Maus. Das Foto wird nur noch verschoben (transform), nicht mehr
       // per left/top neu gesetzt, und seine Grösse nur geschrieben, wenn sie sich wirklich ändert – so malt der Browser es nicht jedes Bild neu.
-      if (!s.imgHand) { st.position = 'absolute'; st.maxWidth = 'none'; st.objectFit = 'fill'; st.left = '0px'; st.top = '0px'; st.willChange = 'transform'; st.transformOrigin = '0 0'; s.media.style.overflow = 'visible'; s.el.style.background = 'var(--hp-side-bg, #fff)'; s.imgHand = true; s.imgWH = ''; }   // wo das Foto nicht hinreicht: weiss wie die Spalte (nie grau oder schwarz)
+      if (!s.imgHand) { st.position = 'absolute'; st.maxWidth = 'none'; st.objectFit = 'fill'; st.left = '0px'; st.top = '0px'; st.willChange = 'transform'; s.media.style.overflow = 'visible'; s.el.style.background = 'var(--hp-side-bg, #fff)'; s.imgHand = true; s.imgWH = ''; }   // wo das Foto nicht hinreicht: weiss wie die Spalte (nie grau oder schwarz)
       var wh = dw.toFixed(1) + 'x' + dh.toFixed(1);
       if (wh !== s.imgWH) { s.imgWH = wh; st.width = dw.toFixed(1) + 'px'; st.height = dh.toFixed(1) + 'px'; }
-      var tr = 'translate3d(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px,0)';
-      if (tr !== s.imgTr) { s.imgTr = tr; st.transform = tr; }
+      // eigene Eigenschaft «translate» (nicht transform): so verträgt es sich mit dem kurzen Aufprall beim Andocken (hp-dock-hit skaliert per transform)
+      var tr = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px';
+      if (tr !== s.imgTr) { s.imgTr = tr; st.translate = tr; }
     }
     function deskImgOff(s) {
       if (!s.imgHand || !s.img) return; s.imgHand = false;
-      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.transform = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
+      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.translate = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
       if (s.media) s.media.style.overflow = '';
       s.el.style.background = '';
     }

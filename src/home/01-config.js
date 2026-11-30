@@ -79,9 +79,11 @@
     waveTopDesk:  8.0,  // Computer: bei diesem Tempo die Extra-Stärke ganz
     waveBoostDesk: 0.2, // Computer: so viel stärker als die bisherige Grenze (0.2 = +20 % Stärke)
     waveFlares: 0,      // Solar Flares auf der Fingerwelle (0 = keine)
+    waveDprDesk: 1.5,   // Computer: Auflösung der Welle höchstens so viele Gerätepixel je CSS-Pixel (Hugo 30.11.: Ruckeln am MacBook)
     ldRim:      0.58,   // Hugo 18:06: minimal sichtbarer (vorher 0.5)
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)
+    ldColor:    0,      // Hugo 30.11. (15:50): Andocken ohne Farben (Licht, Rand, Flares) – nur das Bild wabbert (1 = Farben wie bisher)
     // Computer (Hugo 24.11.): Maus ruht so lange auf dem geöffneten Bereich → alles ausser Text und «Galerie öffnen»
     // blendet aus und die Sonne vom Handy-About geht an. Maus ausserhalb des Bereichs → alles zurück, Sonne weg.
     deskSunIdle: 1000,  // ms ohne Mausbewegung

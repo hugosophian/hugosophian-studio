@@ -14,7 +14,7 @@
       if (!c) return null;
       var NW = 6, PW = 16, NP = NW * PW;   // bis zu 6 Wellen mit je 16 Bahnpunkten (Hugo 25.11., 20:57: mit 4 Plätzen und laufender Andock-Welle warf jede neue Welle die älteste auf einen Schlag hinaus – das Bild sprang zurück)
       var FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' + [
-        'uniform float uRim; uniform float uSoft; uniform float uEdgeOff; uniform float uTint; uniform float uDA; uniform float uDF; uniform float uFade; uniform float uWL; uniform float uWE; uniform float uWF; uniform vec2 uRes; uniform float uDpr; uniform vec4 uP[' + NP + ']; uniform float uAge[' + NW + ']; uniform float uHue[' + NW + ']; uniform vec4 uB[' + NW + ']; uniform float uT; uniform float uEdgeT; uniform float uSeed; uniform float uKeep; uniform float uImp; uniform float uDesk;',
+        'uniform float uRim; uniform float uDC; uniform float uSoft; uniform float uEdgeOff; uniform float uTint; uniform float uDA; uniform float uDF; uniform float uFade; uniform float uWL; uniform float uWE; uniform float uWF; uniform vec2 uRes; uniform float uDpr; uniform vec4 uP[' + NP + ']; uniform float uAge[' + NW + ']; uniform float uHue[' + NW + ']; uniform vec4 uB[' + NW + ']; uniform float uT; uniform float uEdgeT; uniform float uSeed; uniform float uKeep; uniform float uImp; uniform float uDesk;',
         'float h2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
         'float n2(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);',
         '  return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }',      // Punkte der Fingerbahn: x, y, eigenes Alter, aktiv
@@ -294,11 +294,11 @@
         // Hugo 16:19 (Video 16:14): beim Andocken lag ein milchiger Schleier über dem ganzen Foto – das Licht der Andock-Welle
         // leuchtet jetzt nur am Rand voll, innen nur noch 25 % (die Verschiebung = das Wabbern bleibt ganz)
         '    float lk = dockW ? 0.25 + 0.75 * exp(-max(e, 0.0) / (mx * 0.07)) : 1.0;',
-        '    float r = env * amp * gA * lk; ring = 1.0 - (1.0 - ring) * (1.0 - min(r, 1.0)); rs += r; ph += r * x;',
+        '    float r = env * amp * gA * lk * (dockW ? uDC : 1.0); ring = 1.0 - (1.0 - ring) * (1.0 - min(r, 1.0)); rs += r; ph += r * x;',
         '    rbA += r * (0.5 + 0.5 * cos(6.2832 * (sv * 1.6 + x * 0.06 + uHue[k] * 0.15 + vec3(0.0, 0.33, 0.67))));',
         // Hugo 23.11.: am Bildschirmrand stärker; hat die Welle den Rand erreicht, leuchtet er nach und verblasst nach rund 4 s
-        '    edge = max(edge, uWG[k] * exp(-0.25 * (x + sqrt(x * x + 0.09)) * (x + sqrt(x * x + 0.09))) * exp(-0.5 * (sqrt(x * x + 0.09) - x) * 0.12) * smoothstep(0.0, 0.35, age) * exp(-age * 0.3) * (1.0 - smoothstep(3.6, 5.6, age)) * exp(-max(e, 0.0) * max(e, 0.0) / 560.0) * (uB[k].w > 0.0 ? gA : 0.35) * kD);',   // Andock-Welle: Rand leuchtet nur leicht mit,
-        '    float on = smoothstep(0.0, dockW ? 0.03 : 0.35, age) * (dockW ? exp(-age * 0.4) * (1.0 - smoothstep(3.2, 6.2, age)) : amp) * kD * uWG[k];',   // Hugo 24.11.: blendet weich bis ganz aus, bevor die Welle endet   // Flares gleiten am Rand langsam nach
+        '    edge = max(edge, uWG[k] * exp(-0.25 * (x + sqrt(x * x + 0.09)) * (x + sqrt(x * x + 0.09))) * exp(-0.5 * (sqrt(x * x + 0.09) - x) * 0.12) * smoothstep(0.0, 0.35, age) * exp(-age * 0.3) * (1.0 - smoothstep(3.6, 5.6, age)) * exp(-max(e, 0.0) * max(e, 0.0) / 560.0) * (uB[k].w > 0.0 ? gA : 0.35) * kD * (dockW ? uDC : 1.0));',   // Andock-Welle: Rand leuchtet nur leicht mit,
+        '    float on = smoothstep(0.0, dockW ? 0.03 : 0.35, age) * (dockW ? exp(-age * 0.4) * (1.0 - smoothstep(3.2, 6.2, age)) * uDC : amp) * kD * uWG[k];',   // Hugo 24.11.: blendet weich bis ganz aus, bevor die Welle endet   // Flares gleiten am Rand langsam nach
         '    halo = 1.0 - (1.0 - halo) * (1.0 - exp(-x * x / 9.0) * on * gA * lk);',
         '    vec4 p0 = uP[k * ' + PW + ']; if (p0.w > 0.0) { vec2 d0 = (fc - p0.xy) / (mx * 0.22); org = max(org, exp(-dot(d0, d0)) * on); }',   // Hugo 24.11. (14:27): Start der Sonnenwelle nicht so wuchtig
         '    float fs = uHue[k] * 17.0;',
@@ -399,7 +399,7 @@
         '    }',
         // Andocken bringt das Bild zum Wabbern (Hugo 23.11.): vom Rand laufen weiche Wellen nach innen, unter den Flares
         // stärker; Verschiebung klein genug, dass sich das Foto nie überschlägt
-        '    float kE = (1.0 - wipe) * uKeep; faD *= kE * uDF; eacc *= kE * uDA * uRim; fI *= kE * uDF;',   // Hugo 24.11. (14:29): beim Schliessen nur der Rand (uDA), keine Flares (uDF)   // weggewischt bzw. nach dem ersten Wischen ganz aus
+        '    float kE = (1.0 - wipe) * uKeep; faD *= kE * uDF * uDC; eacc *= kE * uDA * uRim * uDC; fI *= kE * uDF * uDC;',   // uDC: Farben des Andockens (Hugo 30.11., 15:50: weg, das Wabbern bleibt)   // Hugo 24.11. (14:29): beim Schliessen nur der Rand (uDA), keine Flares (uDF)   // weggewischt bzw. nach dem ersten Wischen ganz aus
         '    vec2 wxy = vec2(exp(-ed.x / 18.0) * sign(uRes.x * 0.5 - fc.x), exp(-ed.y / 18.0) * sign(uRes.y * 0.5 - fc.y));',
         '    vec2 nin = normalize(uRes * 0.5 - fc + 0.001) * smoothstep(0.0, mx * 0.12, length(uRes * 0.5 - fc));',   // zur Mitte hin weich auf null (dort hat die Richtung keinen Sinn – sonst kleiner Knick genau in der Mitte)   // Hugo 25.11. (17:40): zur Bildmitte (stetig) – vorher kippte die Richtung auf der Diagonale aus jeder Ecke (feine schräge Linie oben rechts)
         '    float wa = (exp(-max(e, 0.0) / (mx * 0.16)) * (0.6 * exp(-et * 1.2) + 0.4 * exp(-et * 0.35)) * 0.4 * (0.45 + 0.9 * smoothstep(0.3, 0.9, patch)) + min(fI, 1.2) * 1.1) * fade * kE;',   // 16:19: von den hellen Stellen aus, ungleich
@@ -519,7 +519,7 @@
       c.useProgram(p);
       var b = c.createBuffer(); c.bindBuffer(c.ARRAY_BUFFER, b); c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), c.STATIC_DRAW);
       var al = c.getAttribLocation(p, 'aPos'); c.enableVertexAttribArray(al); c.vertexAttribPointer(al, 2, c.FLOAT, false, 0, 0);
-      var U = {}; ['uRim', 'uSoft', 'uEdgeOff', 'uTint', 'uDA', 'uDF', 'uFade', 'uWL', 'uWE', 'uWF', 'uRes', 'uDpr', 'uP', 'uAge', 'uHue', 'uB', 'uT', 'uEdgeT', 'uSeed', 'uKeep', 'uImp', 'uDesk', 'uImg', 'uHas', 'uRect', 'uCrop', 'uCov', 'uGo', 'uWG', 'uTx', 'uT0', 'uT1', 'uT2', 'uT3', 'uTE', 'uTI', 'uTC', 'uTS', 'uTA'].forEach(function (k) { U[k] = c.getUniformLocation(p, k); });
+      var U = {}; ['uRim', 'uDC', 'uSoft', 'uEdgeOff', 'uTint', 'uDA', 'uDF', 'uFade', 'uWL', 'uWE', 'uWF', 'uRes', 'uDpr', 'uP', 'uAge', 'uHue', 'uB', 'uT', 'uEdgeT', 'uSeed', 'uKeep', 'uImp', 'uDesk', 'uImg', 'uHas', 'uRect', 'uCrop', 'uCov', 'uGo', 'uWG', 'uTx', 'uT0', 'uT1', 'uT2', 'uT3', 'uTE', 'uTI', 'uTC', 'uTS', 'uTA'].forEach(function (k) { U[k] = c.getUniformLocation(p, k); });
       c.enable(c.BLEND); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
       var tex = c.createTexture(); c.bindTexture(c.TEXTURE_2D, tex);
       c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MIN_FILTER, c.LINEAR); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MAG_FILTER, c.LINEAR);
@@ -742,14 +742,15 @@
         // passt sich an: wird ein Gerät zu langsam, rechnet die Welle etwas gröber (flüssig geht vor)
         if (lastT && now - lastT < 200) {
           slowEma = slowEma * 0.85 + (now - lastT) * 0.15;
-          if (slowEma > 21 && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); slowEma = 16; dprDown = now; goodN = 0; qSave(); }
+          // Computer strenger (Hugo 30.11., 15:50, Video am MacBook: bei jedem 3. bis 4. Bild ein Aussetzer – im Mittel knapp unter 21 ms, das galt noch als flüssig)
+          if (slowEma > (desk ? 18.2 : 21) && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); slowEma = 16; dprDown = now; goodN = 0; qSave(); }
           else if (slowEma < 17.5 && dprCap < dprMax) {
             // erst nach 1.5 s flüssig und frühestens 5 s nach dem letzten Herunterschalten; die Stufe, die ruckelte, erst nach 30 s wieder versuchen
             if (++goodN > 90 && now - dprDown > 5000 && (dprCap + 0.5 < dprBad || now - dprDown > 30000)) { dprCap = Math.min(dprMax, dprCap + 0.5); goodN = 0; if (dprCap >= dprBad) dprBad = 99; qSave(); }
           } else goodN = 0;
         }
         lastT = now;
-        var dpr = Math.min(dprMax, dprCap), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+        var dpr = Math.min(dprMax, dprCap, desk ? CONFIG.waveDprDesk : 9), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
         if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; c.viewport(0, 0, pw, ph); }
         var ord = waves.filter(function (q) { return !(q.sp2 < 0); }).concat(waves.filter(function (q) { return q.sp2 < 0; }));
         for (var k = 0; k < NW; k++) {
@@ -781,7 +782,7 @@
         c.uniform2f(U.uRes, w, h); c.uniform1f(U.uDpr, pw / w); c.uniform4fv(U.uP, buf); c.uniform1fv(U.uAge, ages); c.uniform1fv(U.uHue, hues); c.uniform4fv(U.uB, bnd); c.uniform1f(U.uT, (now / 1000) % 1000);
         var et = edgeT0 ? (now - edgeT0) / 1000 : -1; if (et > 7.2) { edgeT0 = 0; et = -1; } c.uniform1f(U.uEdgeT, et); c.uniform1f(U.uSeed, edgeSeed);
         // nach dem ersten Wischen klingt der ganze Andock-Effekt in 1.5–3 s aus (auch was nicht überstrichen wurde)
-        c.uniform1f(U.uImp, desk ? 0.8 : 1); c.uniform1f(U.uSoft, dockSoft); c.uniform1f(U.uDesk, desk ? 1 : 0); c.uniform1f(U.uFade, lightMode && lf <= 0.001 ? 0 : 1); c.uniform1f(U.uTint, lightMode && shimOn ? 1 : 0); c.uniform1f(U.uDA, dockAmt); c.uniform1f(U.uDF, dockFl); c.uniform1f(U.uWL, CONFIG.waveLight); c.uniform1f(U.uWE, CONFIG.waveEdge); c.uniform1f(U.uWF, CONFIG.waveFlares); c.uniform1f(U.uEdgeOff, edgeOffV(now)); c.uniform1f(U.uRim, dockRim);   // Hugo 24.11. (15:25): Prisma zart und klingt bald aus
+        c.uniform1f(U.uImp, desk ? 0.8 : 1); c.uniform1f(U.uSoft, dockSoft); c.uniform1f(U.uDesk, desk ? 1 : 0); c.uniform1f(U.uFade, lightMode && lf <= 0.001 ? 0 : 1); c.uniform1f(U.uTint, lightMode && shimOn ? 1 : 0); c.uniform1f(U.uDA, dockAmt); c.uniform1f(U.uDF, dockFl); c.uniform1f(U.uWL, CONFIG.waveLight); c.uniform1f(U.uWE, CONFIG.waveEdge); c.uniform1f(U.uWF, CONFIG.waveFlares); c.uniform1f(U.uEdgeOff, edgeOffV(now)); c.uniform1f(U.uRim, dockRim); c.uniform1f(U.uDC, dockCol);   // Hugo 24.11. (15:25): Prisma zart und klingt bald aus
         c.uniform1f(U.uKeep, killT0 ? 1 - sm01(1.5, 3.0, (now - killT0) / 1000) : 1); if (!edgeT0) killT0 = 0;
         // Hugo 25.11. (16:58): eine Fläche – solange der Effekt läuft, deckt die Leinwand das Foto ganz (uCov). Zum Schluss
         // klingt erst alles gemeinsam aus (uGo → das Bild steht still und klar), dann blendet die Fläche unmerklich zum Foto
@@ -887,9 +888,9 @@
         mWave = now; add(e.clientX, e.clientY);
       });
       // Andocken nach dem Laden (Hugo 23.11.): Licht mit grossen Flares läuft den Rand entlang (keine Welle aus der Mitte)
-      var dockAmt = 1, dockFl = 1, dockRim = 1, dockSoft = 0;
-      function dock(amt, fl, clr, rim, soft) {
-        dockAmt = amt == null ? 1 : amt; dockFl = fl == null ? dockAmt : fl; dockRim = rim == null ? 1 : rim; dockSoft = soft ? 1 : 0; killT0 = 0;
+      var dockAmt = 1, dockFl = 1, dockRim = 1, dockSoft = 0, dockCol = 1;
+      function dock(amt, fl, clr, rim, soft, col) {
+        dockAmt = amt == null ? 1 : amt; dockFl = fl == null ? dockAmt : fl; dockRim = rim == null ? 1 : rim; dockSoft = soft ? 1 : 0; dockCol = col == null ? 1 : col; killT0 = 0;   // col: Farben (Licht, Rand, Flares) des Andockens, 0 = nur das Wabbern
         // Hugo 24.11. (14:35): beim Schliessen die alten Wellen (Tippen, Sonnenwelle) weg – sie lagen unter dem Licht und
         // wischten das Leuchten des Rands noch bis zu 6.5 s weg (darum kam es verzögert, wenn man früh schloss)
         if (fl === 0 || clr) waves = [];

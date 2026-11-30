@@ -18,7 +18,7 @@
         dock: function () {
           if (docked) return; docked = true;
           slides.forEach(function (s) { if (s.gold) { s.gold.remove(); s.gold = null; } s.el.style.boxShadow = ''; });
-          if (ripple && ripple.dock) ripple.dock(CONFIG.ldRim, CONFIG.ldFlares);   // Hugo 25.11.: Rand-Leuchten ruhiger, ohne Flares
+          if (ripple && ripple.dock) ripple.dock(CONFIG.ldRim, CONFIG.ldFlares, false, 1, false, CONFIG.ldColor);   // Hugo 25.11.: Rand-Leuchten ruhiger, ohne Flares
           html.classList.remove('hp-ldpre');   // Logo und About blenden ein
           fitTitles(); if (desk) renderDesk(); root.classList.remove('hp-run');   // Computer: Titel gleich in der richtigen Grösse (sonst kurz 100 px)     // Hugo 24.11.: Titel erscheint mit dem Schlag, gleich in der richtigen Grösse und Lage
           root.classList.add('hp-dock-hit'); setTimeout(function () { root.classList.remove('hp-dock-hit'); }, 800);
