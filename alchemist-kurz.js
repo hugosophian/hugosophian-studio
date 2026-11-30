@@ -44,6 +44,8 @@
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
+    gl: !/[?&]ak-gl=0/.test(location.search),         // Computer: die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw). Prüfhilfe: ?ak-gl=0 schaltet es aus
+    glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 1.5,   // Schärfe dieser Fläche in Bildpunkten je Punkt (die vorderen Ebenen sind am Computer mit 1.5 gemalt). Prüfhilfe: ?ak-glq=2
     rowSD: !/[?&]ak-sd=0/.test(location.search),     // Computer: Zeilen des Rads hängen direkt an der Scroll-Lage (wheelSD). Prüfhilfe: ?ak-sd=0 schaltet es aus
     glassRef: .8,         // ab dieser Helligkeit dahinter ist das Glas am durchsichtigsten
     glassMin: .5,         // Deckkraft des Glases vor hellem Grund
@@ -61,6 +63,7 @@
     flyInMs: [2200, 4200] // Glühwürmchen fliegen so lange ein (von – bis)
   };
   var EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
+  var SHEEN = [[30, 'rgba(218,242,248,0)'], [38, 'rgba(218,242,248,.9)'], [44, 'rgba(229,225,244,.9)'], [50, 'rgba(242,221,227,.9)'], [56, 'rgba(251,243,222,.9)'], [64, 'rgba(251,243,222,0)']];   // Perlmutt-Schimmer: Stelle in %, Farbe (für das Band in CSS und für die Grafikfläche)
   var PEARL_STRONG = ['#96dcf5', '#c3b2fa', '#f8bed7', '#fae4b4'];
 
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,6 +130,7 @@
     'html:not(.ak-on) [data-ak] .ak-inner { pointer-events: none; }',   /* während des Flugs kann man nichts versehentlich antippen */
     '.ak-world { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }',
     '.ak-world > * { position: absolute; pointer-events: none; }',
+    '.ak-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }',
     '.ak-layer, .ak-sprite, .ak-shade, .ak-glow { left: 0; top: 0; will-change: transform; transform-origin: 0 0; }',
     '.ak-shade { opacity: .2; }',
     /* Wiegen im Wind: läuft als CSS-Animation direkt auf der Grafikkarte (kein Rechnen im Takt); steht still, wenn die Kamera weit oben ist */
@@ -164,7 +168,7 @@
     '.ak-flare { inset: 0; z-index: 10; }',
     '.ak-flare i { position: absolute; border-radius: 50%; will-change: transform; }',
     '.ak-sheen { inset: -30%; z-index: 11; will-change: transform;',
-    '  background: linear-gradient(115deg, rgba(218,242,248,0) 30%, rgba(218,242,248,.9) 38%, rgba(229,225,244,.9) 44%, rgba(242,221,227,.9) 50%, rgba(251,243,222,.9) 56%, rgba(251,243,222,0) 64%); }',
+    '  background: linear-gradient(115deg, ' + SHEEN.map(function (q) { return q[1] + ' ' + q[0] + '%'; }).join(', ') + '); }',
     /* Das Licht (Strahlen, Glanz, Lichtflecken, Schimmer) ist nur da, wenn die Kamera unten in der Lichtung steht (ak-lit); es blendet weich ein
        und aus. Die Strahlen waren vom 27.11., 21:05 bis 22:25 immer sichtbar; Hugo (22:16): «wieder wie damals, dass die einblenden, und wenn man bewegt, weniger». */
     '.ak-rays, .ak-glow, .ak-dapple, .ak-flare, .ak-sheen { opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s linear 1.2s; }',
@@ -942,7 +946,7 @@
     S.Y = function (c, fr) { return S.vy - c * camRef * f + fr * H; };   // Höhe im Streifen, die beim Fortschritt c (1 = oben, 0 = gelandet) am Bildschirm bei fr liegt
     S.add = function (y0, y1, fn, seed) { S.items.push([y0, y1, fn, seed == null ? AK.seed * 7919 + i * 100003 + S.items.length * 31 + 5 : seed]); };
     S.insert = function (pos, y0, y1, fn, seed) { S.items.splice(pos, 0, [y0, y1, fn, seed]); };   // nachträglich dazwischen malen; die Zufallszahlen der anderen Teile bleiben, wie sie sind
-    S.fill = function (y, col) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:' + (y + tf) + 'px;width:' + w + 'px;height:' + Math.max(0, fh - y) + 'px;background:' + col; el.appendChild(d); };   // einfarbig bis zum unteren Rand
+    S.fill = function (y, col) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:' + (y + tf) + 'px;width:' + w + 'px;height:' + Math.max(0, fh - y) + 'px;background:' + col; d._fill = col; el.appendChild(d); };   // einfarbig bis zum unteren Rand
     // Teil, das sich wiegt: eigenes kleines Bild auf dem Streifen, dreht um seinen Fuss (top = es hängt und dreht um die Oberkante)
     S.sway = function (px, py, r, top, fn, hw) { S.sw.push([px, py, r, top, fn, AK.seed * 104729 + i * 7001 + S.sw.length * 13 + 3, hw || r]); };   // hw: halbe Breite (schmal für Lianen)
     S.build = function () {
@@ -1960,12 +1964,13 @@
     [[.22, .1, '#fae4b4', .35], [.45, .05, '#c3b2fa', .3], [.62, .16, '#96dcf5', .18], [.8, .07, '#f8bed7', .28]].forEach(function (f) {
       var i = document.createElement('i'), s = f[1] * Math.min(W, H);
       i.style.cssText = 'width:' + s + 'px;height:' + s + 'px;margin:' + (-s / 2) + 'px 0 0 ' + (-s / 2) + 'px;background:radial-gradient(closest-side,' + rgba(f[2], f[3]) + ',' + rgba(f[2], f[3] * .4) + ' 70%,' + rgba(f[2], 0) + ');';
-      i._t = f[0]; flare.appendChild(i);
+      i._t = f[0]; i._g = [f[2], f[3], s]; flare.appendChild(i);
     });
     world.appendChild(flare);
     sheen = document.createElement('div'); sheen.className = 'ak-sheen'; world.appendChild(sheen);
     initParticles(); initWind();
     lumPrep();   // Abbild der Szene für das Glas (einmal, solange die Seite noch perlweiss ist)
+    glBuild();   // Computer: die Szene auf einer Grafikfläche
   }
 
   // ---------- Glühwürmchen und Glitzer ----------
@@ -2626,10 +2631,11 @@
       if (lv < 2 && fN & 1) for (i = 0; i < 3; i++) sunRC.f[i].style.transform = 'rotate(' + ([4.5, 4, 3.5][i] * se * Math.sin(sp - [.9, 1.5, 2.1][i])).toFixed(3) + 'deg)';   // jeder Ring etwas später: die Bewegung läuft nach aussen
       if (lv < 3 && sunRC.n++ % 3 === 0) {   // die Strahlen werden neu gemalt, jedes dritte Bild genügt
         sunRC.x.clearRect(0, 0, sunRC.hw * 2, sunRC.hw * 2);
-        sunRays(sunRC.x, sunRC.hw, sunRC.hw, sunRC.r, sunRC.lw, se * Math.sin(sp), se * Math.sin(sp - .7));   // die Federn folgen den Flammen etwas später
+        sunRays(sunRC.x, sunRC.hw, sunRC.hw, sunRC.r, sunRC.lw, se * Math.sin(sp), se * Math.sin(sp - .7)); sunRC.x.canvas._gd = 1;   // die Federn folgen den Flammen etwas später
       }
     }
     drawFx(now, vel);
+    if (GL) glDraw(raw, now);
   }
 
   function drawFx(now, vel) {
@@ -2637,9 +2643,9 @@
     var t = now - tStart, i, sp = Math.abs(vel), near = shown && cam < H * 1.25; nowT = t;
     if (lv >= 3) return;
     var wnd = sp > 1.5 && lv < 1;
-    if (!wnd && !near) { if (!fxClean) { fxX.clearRect(0, 0, W, H); fxClean = 1; } return; }   // weit oben und ohne Fahrtwind gibt es nichts zu malen
+    if (!wnd && !near) { if (!fxClean) { fxX.clearRect(0, 0, W, H); fxClean = 1; fxC._gd = fxC._ge = 1; } return; }   // weit oben und ohne Fahrtwind gibt es nichts zu malen
     if (!wnd && sp < .3 && fN % (lv ? 3 : 2)) return;   // steht die Kamera, genügt jedes zweite Bild: die Glühwürmchen schweben langsam
-    fxClean = 0;
+    fxClean = 0; fxC._gd = 1; fxC._ge = 0;
     fxX.clearRect(0, 0, W, H);
     fxX.globalCompositeOperation = 'lighter';
     if (wnd) {   // Fahrtwind: helle Striche, je schneller desto länger
@@ -2735,6 +2741,177 @@
       if (Math.abs(W - lastW) > 20) { lastW = W; fl = null; paintScene(false); litOn = null; reveal(); measureWheel(); }
     }, 180);
   });
+
+  // ---------- Computer: die ganze Szene auf EINER Grafikfläche ----------
+  // Gemessen auf Hugos MacBook Air (M1, Chrome, 30.11., 19:45–20:10), Seite in Ruhe: 23–36 Bilder pro Sekunde, das Skript brauchte dabei
+  // nur 1.5 ms je Bild. Die Zeit geht beim Zusammensetzen verloren: Der Browser legt rund 90 Bilder (Leinwände) übereinander und mischt
+  // jedes in voller Bildschirm-Auflösung, auch wo es leer ist oder hinter Deckendem liegt – zusammen 13.5 Bildschirme (Retina: 70 Millionen
+  // Bildpunkte je Bild). Mit halber Fläche lief es mit 53, ohne Szene mit 60. Am Handy ist die Fläche kleiner, dort reicht es.
+  // Darum setzt die Seite am Computer das Bild selbst zusammen, auf einer einzigen Fläche (WebGL):
+  //   · leere Kacheln einer Leinwand werden gar nicht gemalt
+  //   · ganz deckende Kacheln zuerst, von vorn nach hinten; was dahinter liegt, verwirft die Grafikkarte, bevor sie mischt
+  //   · die Fläche hat 1.5 Bildpunkte je Punkt (so scharf sind die vorderen Ebenen gemalt); reicht das nicht, sinkt sie auf 1.25 und 1
+  // Der Aufbau der Szene bleibt, wie er ist (dieselben Elemente, dieselben Bewegungen und CSS-Animationen, dieselben Stufen): Er wird nur
+  // unsichtbar geschaltet (opacity 0, der Browser setzt ihn dann nicht mehr zusammen), und glDraw liest im Takt von jedem Element Lage,
+  // Deckkraft und Sichtbarkeit ab (2 ms) und malt es an derselben Stelle. Handy, «weniger Bewegung» und Geräte ohne WebGL: alles wie bisher.
+  var GL = null, glBad = 0;
+  function glOff() { if (!GL) return; if (world) world.style.opacity = ''; if (GL.c.parentNode) GL.c.parentNode.removeChild(GL.c); GL = null; }
+  function glSize() { var G = GL; G.c.width = Math.max(2, Math.round(G.W * G.q)); G.c.height = Math.max(2, Math.round(G.H * G.q)); }
+  function glBuild() {
+    if (!AK.gl || touch || reduce || glBad || !world) return;
+    var g, c, i, G = GL;
+    if (!G) {
+      c = document.createElement('canvas'); c.className = 'ak-gl'; c.setAttribute('aria-hidden', 'true');
+      var o = { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance' };
+      try { g = c.getContext('webgl2', o) || c.getContext('webgl', o); } catch (e) {}
+      if (!g) { glBad = 1; return; }
+      var sh = function (ty, src) { var q = g.createShader(ty); g.shaderSource(q, src); g.compileShader(q); return q; }, pr = g.createProgram();
+      g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 p;uniform mat3 m;uniform vec2 s;uniform float z;varying vec2 v;void main(){v=p/s;vec3 q=m*vec3(p,1.);gl_Position=vec4(q.xy,z,1.);}'));
+      g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D t;uniform float a;varying vec2 v;void main(){gl_FragColor=texture2D(t,v)*a;}'));
+      g.bindAttribLocation(pr, 0, 'p'); g.linkProgram(pr);
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) { glBad = 1; return; }
+      g.useProgram(pr); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      G = GL = { c: c, g: g, um: g.getUniformLocation(pr, 'm'), us: g.getUniformLocation(pr, 's'), uz: g.getUniformLocation(pr, 'z'), ua: g.getUniformLocation(pr, 'a'), buf: g.createBuffer(), q: Math.min(DPR, AK.glQ), L: [], N: [], fn: 0, sl: 0, bad: 0, mt: new Float32Array(9) };
+      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); glBad = 1; glOff(); });   // Grafikfläche verloren: zurück zum normalen Aufbau (der steht unverändert darunter)
+    }
+    g = G.g;
+    for (i = 0; i < G.L.length; i++) g.deleteTexture(G.L[i].tex);
+    G.W = world.clientWidth; G.H = world.clientHeight; glSize();
+    root.insertBefore(G.c, world); world.style.opacity = '0';
+    // 1. Elemente der Szene in Malreihenfolge einsammeln
+    var N = [], L = [], seq = 0;
+    function num(v) { v = parseFloat(v); return v === v ? v : 0; }
+    (function walk(el, par, top) {
+      for (var j = 0; j < el.children.length; j++) {
+        var e = el.children[j], cs = getComputedStyle(e), to = cs.transformOrigin.split(' ');
+        var n = { e: e, cs: cs, p: par, x: num(cs.left) + num(cs.marginLeft), y: num(cs.top) + num(cs.marginTop), ox: num(to[0]), oy: num(to[1]), w: num(cs.width), h: num(cs.height), m: [1, 0, 0, 1, 0, 0], a: 1, off: 0, ts: '' };
+        var tp = top || { zi: parseInt(cs.zIndex, 10) || 0 }, src = null, opq = 0, dyn = 0;
+        N.push(n);
+        if (e.tagName === 'CANVAS') { src = e; dyn = e === fxC || (sunRC && e === sunRC.x.canvas) ? 1 : 0; if (!n.w) { n.w = e._w || 0; n.h = e._h || 0; } }
+        else if (e._fill) { src = glFill(e._fill, n.h); opq = src._o; }
+        else if (e._g) src = glSpot(e._g);
+        else if (e === sheen) src = glBand(n.w, n.h);
+        else { walk(e, n, tp); continue; }
+        if (n.w > 0 && n.h > 0 && src.width > 0) L.push({ n: n, src: src, zi: tp.zi, seq: seq++, dyn: dyn, opq: opq, st: e.tagName !== 'CANVAS' || dyn ? 0 : 1 });
+      }
+    })(world, null, null);
+    L.sort(function (a, b) { return a.zi - b.zi || a.seq - b.seq; });
+    // 2. Abbild jeder gemalten Leinwand im Massstab 1:8 (alle zusammen auf einem Blatt, einmal ausgelesen): wo ist sie leer, wo deckt sie ganz?
+    var AT = 2048, ax = 0, ay = 0, rh = 0, ac = document.createElement('canvas'), ag, D = null, l;
+    for (i = 0; i < L.length; i++) { l = L[i]; if (!l.st) continue; l.tw = Math.max(1, Math.ceil(l.src.width / 8)); l.th = Math.max(1, Math.ceil(l.src.height / 8)); if (ax + l.tw + 2 > AT) { ax = 0; ay += rh + 2; rh = 0; } l.ax = ax; l.ay = ay; ax += l.tw + 2; rh = Math.max(rh, l.th); }
+    ac.width = AT; ac.height = Math.max(2, ay + rh + 2); ag = ac.getContext('2d'); ag.imageSmoothingQuality = 'high';
+    try { for (i = 0; i < L.length; i++) { l = L[i]; if (l.st) ag.drawImage(l.src, l.ax, l.ay, l.tw, l.th); } D = ag.getImageData(0, 0, AT, ac.height).data; } catch (e) { D = null; }
+    // 3. Kacheln: leer = weglassen, ganz deckend (samt Nachbarn, wegen der weichen Abtastung am Rand) = deckend malen, sonst mischen. Gleiche Kacheln
+    //    nebeneinander und gleiche Zeilen untereinander werden zu einem Rechteck zusammengefasst.
+    var V = [], rect = function (x0, y0, x1, y1) { V.push(x0, y0, x1, y0, x0, y1, x0, y1, x1, y0, x1, y1); };
+    for (i = 0; i < L.length; i++) {
+      l = L[i]; var n = l.n, VO = [], VM = [], r2 = function (A, x0, y0, x1, y1) { A.push(x0, y0, x1, y0, x0, y1, x0, y1, x1, y0, x1, y1); };
+      if (!l.st || !D) r2(l.opq ? VO : VM, 0, 0, n.w, n.h);
+      else {
+        var tw = l.tw, th = l.th, cls = new Uint8Array(tw * th), X, Y, k, lo, hi, xx, yy, al, key = '', runs = [], y0 = 0, cur, ck;
+        for (Y = 0; Y < th; Y++) for (X = 0; X < tw; X++) {
+          lo = 255; hi = 0;
+          for (yy = Math.max(0, Y - 1); yy <= Math.min(th - 1, Y + 1); yy++) for (xx = Math.max(0, X - 1); xx <= Math.min(tw - 1, X + 1); xx++) { al = D[((l.ay + yy) * AT + l.ax + xx) * 4 + 3]; if (al < lo) lo = al; if (al > hi) hi = al; }
+          cls[Y * tw + X] = hi === 0 ? 0 : lo >= 254 ? 2 : 1;
+        }
+        for (Y = 0; Y <= th; Y++) {
+          cur = []; ck = '';
+          if (Y < th) for (X = 0; X < tw; X = k) { k = X + 1; var cl = cls[Y * tw + X]; while (k < tw && cls[Y * tw + k] === cl) k++; if (cl) { cur.push([X, k, cl]); ck += X + '-' + k + ':' + cl + ','; } }
+          if (ck !== key) {
+            for (k = 0; k < runs.length; k++) r2(runs[k][2] === 2 ? VO : VM, runs[k][0] / tw * n.w, y0 / th * n.h, runs[k][1] / tw * n.w, Y / th * n.h);
+            runs = cur; key = ck; y0 = Y;
+          }
+        }
+      }
+      l.o0 = V.length / 2; l.oc = VO.length / 2; for (k = 0; k < VO.length; k++) V.push(VO[k]);
+      l.m0 = V.length / 2; l.mc = VM.length / 2; for (k = 0; k < VM.length; k++) V.push(VM[k]);
+      l.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, l.tex);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, l.src);
+    }
+    g.bindBuffer(g.ARRAY_BUFFER, G.buf); g.bufferData(g.ARRAY_BUFFER, new Float32Array(V), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    G.N = N; G.L = L; G.fn = G.sl = G.bad = 0;
+    // <test>
+    if (location.hash === '#ak-test') {
+      var so = 0, sm = 0, sa = 0; L.forEach(function (q) { var j, f = function (a0, c0) { var s = 0; for (j = a0 * 2; j < (a0 + c0) * 2; j += 12) s += (V[j + 2] - V[j]) * (V[j + 5] - V[j + 1]); return s; }; so += f(q.o0, q.oc); sm += f(q.m0, q.mc); sa += q.n.w * q.n.h; });
+      window.__akGLInfo = { layers: L.length, nodes: N.length, verts: V.length / 2, deckend: +(so / (G.W * G.H)).toFixed(2), gemischt: +(sm / (G.W * G.H)).toFixed(2), vorher: +(sa / (G.W * G.H)).toFixed(2), q: G.q };
+      window.__akGLL = function () { return GL.L.map(function (q) { var r = q.n.e.getBoundingClientRect(); return { c: (q.n.e.className || q.n.e.tagName) + '<' + (q.n.e.parentNode.className || ''), m: q.n.m.slice(), w: q.n.w, h: q.n.h, r: [r.left, r.top, r.width, r.height], on: q.on, a: q.n.a }; }); };
+      window.__akGL = function (on) { if (!GL) return 0; world.style.opacity = on ? '0' : ''; GL.c.style.display = on ? '' : 'none'; return 1; };
+    }
+    // </test>
+  }
+  // Füllfläche einer Ebene (einfarbig oder Verlauf nach unten) als schmales Bild
+  function glFill(col, h) {
+    var hh = Math.max(2, Math.min(4096, Math.ceil(h))), c = document.createElement('canvas'), x, st = [], re = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))\s+(-?[\d.]+)/gi, m, gr, i, end;
+    c.width = 2; c.height = hh; x = c.getContext('2d'); c._o = /rgba\(|transparent/.test(col) ? 0 : 1;
+    if (/gradient/.test(col)) { while ((m = re.exec(col))) st.push([m[1], +m[2]]); }
+    if (st.length > 1) { end = st[st.length - 1][1] || 1; gr = x.createLinearGradient(0, 0, 0, end); for (i = 0; i < st.length; i++) gr.addColorStop(clamp(st[i][1] / end, 0, 1), st[i][0]); x.fillStyle = gr; }
+    else x.fillStyle = col;
+    x.fillRect(0, 0, 2, hh);
+    return c;
+  }
+  // Fleck des Linsen-Glanzes (wie der runde Verlauf im CSS)
+  function glSpot(q) {
+    var s = Math.max(2, Math.ceil(q[2] * 1.5)), c = document.createElement('canvas'), x, gr;
+    c.width = c.height = s; x = c.getContext('2d'); gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    gr.addColorStop(0, rgba(q[0], q[1])); gr.addColorStop(.7, rgba(q[0], q[1] * .4)); gr.addColorStop(1, rgba(q[0], 0)); x.fillStyle = gr; x.fillRect(0, 0, s, s);
+    return c;
+  }
+  // Band des Perlmutt-Schimmers (wie der Verlauf im CSS: 115 Grad, Stellen aus SHEEN), klein gemalt – es ist ganz weich
+  function glBand(w, h) {
+    var k = 1 / 8, c = document.createElement('canvas'), x, th = 115 * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th), len = Math.abs(w * dx) + Math.abs(h * dy), gr, i;
+    c.width = Math.max(2, Math.round(w * k)); c.height = Math.max(2, Math.round(h * k)); x = c.getContext('2d'); x.scale(c.width / w, c.height / h);
+    gr = x.createLinearGradient(w / 2 - dx * len / 2, h / 2 - dy * len / 2, w / 2 + dx * len / 2, h / 2 + dy * len / 2);
+    for (i = 0; i < SHEEN.length; i++) gr.addColorStop(SHEEN[i][0] / 100, SHEEN[i][1]);
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    return c;
+  }
+  function glDraw(raw, now) {
+    var G = GL, g = G.g, N = G.N, L = G.L, i, n, p, cs, t, v, pm, m, l, a, b, c, d, e, f, W2 = 2 / G.W, H2 = 2 / G.H, mt = G.mt, nL = L.length + 1;
+    // Schärfe: bleibt das Bild trotz allem zu langsam (zwei Sekunden in Folge mehr als 3 von 10 Bildern verspätet), eine Stufe gröber – nie zurück
+    if (now < pw.t || raw > 250) G.fn = G.sl = 0;
+    else { G.fn++; if (raw > 21) G.sl++; if (G.fn >= 60) { if (G.sl > 18) { if (++G.bad >= 2 && G.q > 1) { G.q = Math.max(1, G.q - .25); glSize(); G.bad = 0; } } else G.bad = 0; G.fn = G.sl = 0; } }
+    // Lage, Deckkraft und Sichtbarkeit jedes Elements so, wie der Browser sie gerade rechnet (CSS-Animationen und Übergänge inbegriffen)
+    for (i = 0; i < N.length; i++) {
+      n = N[i]; p = n.p; cs = n.cs;
+      if ((n.off = (p && p.off) || cs.display === 'none' ? 1 : 0)) continue;
+      n.a = (p ? p.a : 1) * cs.opacity;
+      t = cs.transform;
+      if (t !== n.ts) {
+        n.ts = t;
+        if (t === 'none') n.l = null;
+        else { v = t.slice(t.indexOf('(') + 1, -1).split(','); n.l = v.length > 6 ? [+v[0], +v[1], +v[4], +v[5], +v[12], +v[13]] : [+v[0], +v[1], +v[2], +v[3], +v[4], +v[5]]; }
+      }
+      v = n.l; m = n.m;
+      if (v) { a = v[0]; b = v[1]; c = v[2]; d = v[3]; e = n.x + n.ox + v[4] - (a * n.ox + c * n.oy); f = n.y + n.oy + v[5] - (b * n.ox + d * n.oy); }
+      else { a = 1; b = 0; c = 0; d = 1; e = n.x; f = n.y; }
+      if (p) { pm = p.m; m[0] = pm[0] * a + pm[2] * b; m[1] = pm[1] * a + pm[3] * b; m[2] = pm[0] * c + pm[2] * d; m[3] = pm[1] * c + pm[3] * d; m[4] = pm[0] * e + pm[2] * f + pm[4]; m[5] = pm[1] * e + pm[3] * f + pm[5]; }
+      else { m[0] = a; m[1] = b; m[2] = c; m[3] = d; m[4] = e; m[5] = f; }
+    }
+    for (i = 0; i < L.length; i++) {
+      l = L[i]; n = l.n; m = n.m;
+      l.on = 0;
+      if (n.off || n.a < .004 || l.src._ge || n.cs.visibility !== 'visible') continue;
+      // ganz ausserhalb des Bildes: weglassen
+      a = m[0] * n.w; b = m[2] * n.h; c = m[1] * n.w; d = m[3] * n.h;
+      if (m[4] + Math.max(0, a) + Math.max(0, b) < 0 || m[4] + Math.min(0, a) + Math.min(0, b) > G.W || m[5] + Math.max(0, c) + Math.max(0, d) < 0 || m[5] + Math.min(0, c) + Math.min(0, d) > G.H) continue;
+      l.on = 1;
+      if (l.dyn && l.src._gd) { l.src._gd = 0; g.bindTexture(g.TEXTURE_2D, l.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, l.src); }
+    }
+    function put(l, v0, vc, al) {
+      var n = l.n, m = n.m;
+      mt[0] = m[0] * W2; mt[1] = -m[1] * H2; mt[2] = 0; mt[3] = m[2] * W2; mt[4] = -m[3] * H2; mt[5] = 0; mt[6] = m[4] * W2 - 1; mt[7] = 1 - m[5] * H2; mt[8] = 1;
+      g.uniformMatrix3fv(G.um, false, mt); g.uniform2f(G.us, n.w, n.h); g.uniform1f(G.uz, 1 - 2 * (l.i + 1) / nL); g.uniform1f(G.ua, al);
+      g.bindTexture(g.TEXTURE_2D, l.tex); g.drawArrays(g.TRIANGLES, v0, vc);
+    }
+    g.viewport(0, 0, G.c.width, G.c.height); g.depthMask(true); g.clearColor(.082, .071, .247, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.enable(g.DEPTH_TEST); g.depthFunc(g.LESS); g.disable(g.BLEND);
+    for (i = L.length - 1; i >= 0; i--) { l = L[i]; l.i = i; if (l.on && l.oc && l.n.a > .999) put(l, l.o0, l.oc, 1); }   // Deckendes zuerst, von vorn nach hinten
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false);
+    for (i = 0; i < L.length; i++) { l = L[i]; if (!l.on) continue; a = l.n.a; if (l.oc && a <= .999) put(l, l.o0, l.oc, a); if (l.mc) put(l, l.m0, l.mc, a); }   // dann der Rest, von hinten nach vorn
+  }
 
   // ---------- Start ----------
   function boot() {
