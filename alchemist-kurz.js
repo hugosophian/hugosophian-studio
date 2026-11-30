@@ -1099,8 +1099,11 @@
     // hoch und auf gleicher Linie wie ein Tor zur Sonne; links dahinter ein kleinerer, der die Reihe in die Tiefe führt (heller im Dunst).
     // [Platz in der Breite, Fuss unter dem Ufer (Anteil der Höhe), Höhe, Dunst, Nummer für den Zufall]
     BAO = [];
-    (mob ? [[.3, .014, .1, .24, 1], [.17, .045, .165, .1, 2], [.83, .045, .165, .1, 3]]
-         : [[.405, .014, .115, .24, 1], [.345, .05, .2, .1, 3], [.655, .05, .2, .1, 4]]).forEach(function (b, n) {
+    // Seit 30.11., 12:12 (Hugo, Bild mit rotem Kreis): die zwei Baobabs hinten links sind weg, nur der rechte steht noch. Jeder Baobab hat
+    // seinen eigenen Zufall (b[4]), das Weglassen verändert sonst nichts im Bild. Früher: mob [.3, .014, .1, .24, 1], [.17, .045, .165, .1, 2];
+    // Computer [.405, .014, .115, .24, 1], [.345, .05, .2, .1, 3].
+    (mob ? [[.83, .045, .165, .1, 3]]
+         : [[.655, .05, .2, .1, 4]]).forEach(function (b, n) {
       var px = S.X(b[0]), py = ySh + H * b[1], h = H * b[2];
       BAO.push([b[0], SHO + b[1], h]);   // für die Fortsetzung der Schatten auf der nahen Wiese
       S.insert(mk + n, py - h * 1.25, py + h * 1.2, function (x) { shadow(x, px, py - 2, h * .11, h * 1.15, cx, yH); baobab(x, px, py, h, lw, b[3], cx); }, AK.seed * 7919 + 100003 + 700001 + b[4] * 31);
