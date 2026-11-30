@@ -85,7 +85,9 @@
     function fitSidesSoon() { clearTimeout(fitSidesT); fitSidesT = setTimeout(fitSides, 150); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSidesSoon); else fitSidesSoon();
     window.addEventListener('load', fitSidesSoon);
-    window.addEventListener('resize', function () { fitTitles(); render(); fitSidesSoon(); });
+    window.addEventListener('resize', function () { sizeDirty = true; fitTitles(); render(); fitSidesSoon(); });
+    window.addEventListener('scroll', function () { stageBox = null; }, { passive: true });
+    if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = true; }).observe(stage); } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
     window.addEventListener('pageshow', function (e) { if (e.persisted) { render(); if (!introOn) mbShow(); } });
     fitViewport();
   }
@@ -154,7 +156,7 @@
     // nach dem Laden bzw. nach dem Seitenübergang (≈ 0.9 s) sicherheitshalber auch einmal
     window.addEventListener('pageshow', nudge);
     setTimeout(nudge, 400); setTimeout(nudge, 1300);
-    setInterval(sync, 400);
+    if (touch) setInterval(sync, 400);   // nur Handy/Tablet (Leisten von Safari); am Computer meldet «resize» jede Änderung, dort würde das Nachmessen nur stören
   }
 
   // Stil und Seitenklasse sofort setzen (vor dem ersten Bild, auch für Seitenübergänge: schwarzer Grund)

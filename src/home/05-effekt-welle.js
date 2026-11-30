@@ -594,8 +594,21 @@
         if (!list.length || list.length > 4) return false;
         list.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
         TXE.fill(0); TXS.fill(-9); TXA.fill(0);
+        var geo = desk && stageBox && !sizeDirty && !root.classList.contains('hp-dock-hit');   // beim kurzen Aufprall nach dem Andocken ist das Foto skaliert: dann wie bisher messen
         for (var k = 0; k < list.length; k++) {
-          var q = list[k], sl2 = q.sl, im = sl2.img, er = sl2.el.getBoundingClientRect(), ir = im.getBoundingClientRect();
+          var q = list[k], sl2 = q.sl, im = sl2.img, er, ir, sdG = null, g = geo ? sl2.g : null, gi = geo ? sl2.gi : null;
+          if (g && gi) {   // Computer: Lage aus den Zahlen von renderDesk (genau die, die im Layout stehen) – kein Nachmessen
+            er = { left: sr.left + g[0], top: sr.top, width: g[1], height: gi[4] };
+            ir = { left: sr.left + g[0] + gi[0], top: sr.top + gi[1], width: gi[2], height: gi[3] };
+            if (g[2] >= 0.5) sdG = { left: sr.left + g[0] + g[1] - g[2], top: sr.top, width: g[2], height: gi[4] };
+          } else { er = sl2.el.getBoundingClientRect(); ir = im.getBoundingClientRect(); }
+          // <test>
+          if (window.__hpGeoChk && g && gi) {
+            var er9 = sl2.el.getBoundingClientRect(), ir9 = im.getBoundingClientRect(), sd9 = sl2.side && sl2.side.offsetWidth > 0 ? sl2.side.getBoundingClientRect() : null, d9 = 0;
+            [[er, er9], [ir, ir9], [sdG, sd9]].forEach(function (p9) { if (!p9[0] !== !p9[1]) { d9 = Math.max(d9, p9[0] ? p9[0].width : p9[1].width); return; } if (!p9[0]) return; ['left', 'top', 'width', 'height'].forEach(function (k9) { var e9 = Math.abs(p9[0][k9] - p9[1][k9]); if (e9 > d9) d9 = e9; if (e9 > (window.__hpGeoMax || 0)) { window.__hpGeoMax = e9; window.__hpGeoWho = (p9[0] === er ? 'er' : p9[0] === ir ? 'ir' : 'sd') + '.' + k9 + ' ' + p9[0][k9] + ' vs ' + p9[1][k9]; } }); });
+            window.__hpGeoChk.push(+d9.toFixed(3));
+          }
+          // </test>
           var nw = im.naturalWidth || q.e.im.naturalWidth || 1, nh = im.naturalHeight || q.e.im.naturalHeight || 1, ra = ir.width / Math.max(1, ir.height), ia = nw / nh;
           var cw = 1, ch = 1; if (ia > ra) cw = ra / ia; else ch = ia / ra;   // object-fit: cover (beim Computer-Foto von Hand: Seitenverhältnis gleich, alles)
           if (!sl2.objP0 || sl2.objPi !== im) { sl2.objP0 = objPos(im); sl2.objPi = im; }
@@ -603,7 +616,7 @@
           TXE[o] = er.left - sr.left; TXE[o + 1] = er.top - sr.top; TXE[o + 2] = er.width; TXE[o + 3] = er.height;
           TXI[o] = ir.left - sr.left; TXI[o + 1] = ir.top - sr.top; TXI[o + 2] = Math.max(1, ir.width); TXI[o + 3] = Math.max(1, ir.height);
           TXC[o] = (1 - cw) * sl2.objP0[0]; TXC[o + 1] = (1 - ch) * sl2.objP0[1]; TXC[o + 2] = cw; TXC[o + 3] = ch;
-          if (desk && sl2.side && sl2.side.offsetWidth > 0) { var sd = sl2.side.getBoundingClientRect(); TXS[o] = sd.left - sr.left; TXS[o + 1] = sd.top - sr.top; TXS[o + 2] = sd.width; TXS[o + 3] = sd.height; TXA[k] = sl2.sideA == null ? 1 : sl2.sideA; }
+          if (desk && sl2.side && (g && gi ? sdG : sl2.side.offsetWidth > 0)) { var sd = sdG || sl2.side.getBoundingClientRect(); TXS[o] = sd.left - sr.left; TXS[o + 1] = sd.top - sr.top; TXS[o + 2] = sd.width; TXS[o + 3] = sd.height; TXA[k] = sl2.sideA == null ? 1 : sl2.sideA; }
           c.activeTexture(c.TEXTURE1 + k); c.bindTexture(c.TEXTURE_2D, q.e.tx);
         }
         for (k = list.length; k < 4; k++) { c.activeTexture(c.TEXTURE1 + k); c.bindTexture(c.TEXTURE_2D, list[0].e.tx); }
@@ -680,10 +693,14 @@
       // Hugo 25.11. (20:54): «immer scharf, nur drosseln, wenn es nicht geht» – die Welle rechnet in voller Pixeldichte des Geräts
       // (höchstens 3, schwache Geräte 2). Werden die Bilder zu langsam, geht sie stufenweise herunter; läuft es wieder mehrere Sekunden
       // flüssig, wieder hinauf. Die gefundene Stufe merkt sich der Browser (nächster Besuch startet dort, kein Ruckeln beim Aufprall)
-      var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = 'hp-q-' + (desk ? 'd' : 'm') + dprMax;
-      var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0;
+      // Computer, seit 30.11. (16:50): eigener Schlüssel (hp-q2-…). Die alte Anpassung hatte Hugos MacBook auf die gröbste Stufe (0.6) gestellt,
+      // obwohl nicht die Welle ruckelte, sondern das Layout (siehe sizeDirty) – der alte gespeicherte Wert gilt darum nicht mehr.
+      var dprMax = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), qKey = (desk ? 'hp-q2-d' : 'hp-q-m') + dprMax;
+      var dprCap = desk ? dprMax : Math.min(2, dprMax), dprBad = 99, dprDown = 0, goodN = 0, qN = 0, qSlow = 0, qGood = 0;
       try { var qS = parseFloat(localStorage.getItem(qKey)); if (qS >= 0.6 && qS <= dprMax) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
       function qSave() { try { localStorage.setItem(qKey, String(dprCap)); } catch (er) {} }
+      // Prüfhilfe: ?hp-q=1.5 in der Adresse stellt die Auflösung der Welle fest ein (keine Anpassung) – zum Messen auf einem Gerät
+      var qFix = 0; try { var qM = /[?&]hp-q=([\d.]+)/.exec(location.search); if (qM) qFix = Math.max(0.3, Math.min(3, parseFloat(qM[1]) || 0)); } catch (er) {}
       function add(x, y) {
         var wv = waves[waves.length - 1]; if (!wv) return;
         // Hugo 23.11.: die Welle folgt dem Finger ohne Verzögerung — der letzte Punkt ("Spitze") sitzt immer genau unter
@@ -742,15 +759,28 @@
         // passt sich an: wird ein Gerät zu langsam, rechnet die Welle etwas gröber (flüssig geht vor)
         if (lastT && now - lastT < 200) {
           slowEma = slowEma * 0.85 + (now - lastT) * 0.15;
-          // Computer strenger (Hugo 30.11., 15:50, Video am MacBook: bei jedem 3. bis 4. Bild ein Aussetzer – im Mittel knapp unter 21 ms, das galt noch als flüssig)
-          if (slowEma > (desk ? 18.2 : 21) && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); slowEma = 16; dprDown = now; goodN = 0; qSave(); }
+          if (qFix) { /* fest eingestellt (Prüfhilfe) */ }
+          else if (desk) {
+            // Computer (30.11., 16:50): Es zählt nicht mehr der gleitende Mittelwert – ein einzelner Hänger (Andocken, erstes Aufgehen einer
+            // Spalte) drückte ihn sofort über die Schwelle, und die Welle wurde bei jedem Laden innert einer Sekunde grob. Jetzt wird über
+            // 90 Bilder gezählt: Sind mehr als ein Viertel davon zu spät (über 21 ms), ist wirklich die Grafik zu langsam → eine Stufe gröber.
+            // Feiner wird es erst nach 8 flüssigen Abschnitten in Folge und nie mitten in einer Bewegung der Spalten.
+            qN++; if (now - lastT > 21) qSlow++;
+            if (qN >= 90) {
+              if (qSlow > 22 && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); dprDown = now; qGood = 0; qSave(); }
+              else if (qSlow <= 3) qGood++; else qGood = 0;
+              qN = qSlow = 0;
+            }
+            if (qGood >= 8 && dprCap < dprMax && !deskMoving && now - dprDown > 20000 && (dprCap + 0.5 < dprBad || now - dprDown > 120000)) { dprCap = Math.min(dprMax, dprCap + 0.5); qGood = 0; if (dprCap >= dprBad) dprBad = 99; qSave(); }
+          }
+          else if (slowEma > 21 && dprCap > 0.6) { dprBad = dprCap; dprCap = Math.max(0.6, dprCap - (dprCap > 1.25 ? 0.5 : 0.2)); slowEma = 16; dprDown = now; goodN = 0; qSave(); }
           else if (slowEma < 17.5 && dprCap < dprMax) {
             // erst nach 1.5 s flüssig und frühestens 5 s nach dem letzten Herunterschalten; die Stufe, die ruckelte, erst nach 30 s wieder versuchen
             if (++goodN > 90 && now - dprDown > 5000 && (dprCap + 0.5 < dprBad || now - dprDown > 30000)) { dprCap = Math.min(dprMax, dprCap + 0.5); goodN = 0; if (dprCap >= dprBad) dprBad = 99; qSave(); }
           } else goodN = 0;
         }
         lastT = now;
-        var dpr = Math.min(dprMax, dprCap, desk ? CONFIG.waveDprDesk : 9), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
+        var dpr = qFix || Math.min(dprMax, dprCap, desk ? CONFIG.waveDprDesk : 9), pw = Math.round(w * dpr), ph = Math.round(h * dpr);   // Computer: die Welle über den ganzen Bildschirm höchstens 1.5-fach (sie ist weich; volle Retina-Schärfe kostete am MacBook die Flüssigkeit)
         if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; c.viewport(0, 0, pw, ph); }
         var ord = waves.filter(function (q) { return !(q.sp2 < 0); }).concat(waves.filter(function (q) { return q.sp2 < 0; }));
         for (var k = 0; k < NW; k++) {
@@ -841,7 +871,14 @@
           sl.fxc.drawImage(cv, 0, 0);
         });
       }
-      function refRect() { return desk ? cv.getBoundingClientRect() : stage.getBoundingClientRect(); }
+      // Computer: die Leinwand liegt deckungsgleich auf der Bühne und verschiebt sich nie – ihre Lage wird nur nach einer Grössenänderung
+      // gemessen (sizeDirty in render), nicht mehr bei jedem Bild und jeder Mausbewegung (das zwang das Layout jedes Mal neu)
+      function refRect() {
+        if (!desk) return stage.getBoundingClientRect();
+        if (sizeDirty || cv.parentNode !== stage) return cv.getBoundingClientRect();   // noch nicht fest (Grösse ändert sich gerade, Sonnen-Modus): messen
+        if (!stageBox) { var r = cv.getBoundingClientRect(); if (r.width < 2) return r; stageBox = r; }
+        return stageBox;
+      }
       function ok() { return !desk && !root.classList.contains('is-info'); }
       // Hugo 25.11. (20:57, Video): auf dem Handy und am Computer sprang das Bild zurück, sobald eine neue Welle begann. Ursache: lief
       // noch die Andock-Welle (Laden, Schliessen), belegte sie einen der 4 Plätze, und jede neue Welle warf die älteste Fingerwelle

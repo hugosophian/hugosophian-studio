@@ -24,7 +24,12 @@
       if (best < Infinity) slides.forEach(function (s) { if (s.title) s.title.style.fontSize = best.toFixed(2) + 'px'; });
     }
 
-    var F = 0, C = 0, W = 1, H = 1, raf = 0, last = 0;   // F = angezeigt, C = Ziel (in Bildern)
+    var F = 0, C = 0, W = 1, H = 1, raf = 0, last = 0;
+    // Computer (30.11., 16:50, gemessen auf Hugos MacBook): Beim Spaltenwechsel wurde in jedem Bild 5- bis 6-mal die Lage von Elementen
+    // abgefragt, gleich nachdem Breiten geschrieben waren. Jede Abfrage zwang den Browser, das Layout sofort neu zu rechnen: im Mittel
+    // 4 ms pro Bild, in Spitzen 20 bis 37 ms – das war das Ruckeln. Jetzt wird am Computer nur noch nach einer Grössenänderung gemessen
+    // (sizeDirty); im Takt rechnet alles mit den Zahlen, die renderDesk selbst gesetzt hat (s.g).
+    var sizeDirty = true, stageBox = null;   // F = angezeigt, C = Ziel (in Bildern)
     // Hugo 24.11.: Start-Karte über den Link wählen – z. B. hugosophian.studio/?model oder /?creator (auch ?start=model
     // oder #model). Passt auf den CMS-Namen (mechanic, kunst, musik, persona) oder den Titel (Alchemist, Creator, Singer, Model).
     // Diese Karte fliegt in der Mitte ein und ist danach das erste Bild; ohne Angabe wie bisher die erste Karte.

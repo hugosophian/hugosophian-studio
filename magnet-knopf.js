@@ -31,12 +31,11 @@
     raf = 0;
     var dt = last ? Math.min(3, (t - last) / 16.67) : 1; last = t;
     var k = 1 - Math.pow(1 - EASE, dt), more = false;
-    collect();
     list.forEach(function (o) {
-      var r = o.el.getBoundingClientRect(), tx = 0, ty = 0;
-      if (r.width) {
-        var cx = r.left + r.width / 2 - o.x, cy = r.top + r.height / 2 - o.y, dx = mx - cx, dy = my - cy;
-        var ex = Math.max(0, Math.abs(dx) - r.width / 2) / RANGE, ey = Math.max(0, Math.abs(dy) - r.height / 2) / RANGE;
+      var r = o.r, tx = 0, ty = 0;
+      if (r && r.w) {
+        var dx = mx - r.x, dy = my - r.y;
+        var ex = Math.max(0, Math.abs(dx) - r.w / 2) / RANGE, ey = Math.max(0, Math.abs(dy) - r.h / 2) / RANGE;
         var e = Math.min(1, Math.sqrt(ex * ex + ey * ey)), f = 1 - e * e * (3 - 2 * e);   // weich auslaufend am Rand
         tx = dx * PULL * f; ty = dy * PULL * f;
       }
@@ -47,8 +46,18 @@
     if (more) raf = requestAnimationFrame(tick); else last = 0;
   }
   function kick() { if (!raf) raf = requestAnimationFrame(tick); }
-  addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; kick(); }, { passive: true });
+  // Hugo 30.11. (16:50, gemessen am MacBook): Die Lage der Knöpfe wurde in jedem Bild abgefragt. Auf der Startseite zwang das den Browser
+  // mitten im Spaltenwechsel, das Layout sofort neu zu rechnen (Ruckeln). Jetzt wird höchstens alle 0.25 s gemessen, und zwar bei der
+  // Mausbewegung (da ist das Layout fertig), nicht mehr im Takt. o.r = Mitte und Grösse des Knopfs an seinem Ruheplatz.
+  var mT = 0;
+  function measure(force) {
+    var now = performance.now(); if (!force && now - mT < 250) return; mT = now;
+    collect();
+    list.forEach(function (o) { var r = o.el.getBoundingClientRect(); o.r = { x: r.left + r.width / 2 - o.x, y: r.top + r.height / 2 - o.y, w: r.width, h: r.height }; });
+  }
+  addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; measure(); kick(); }, { passive: true });
+  addEventListener('resize', function () { mT = 0; }, { passive: true });
   document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) { mx = my = -1e5; kick(); } });
   addEventListener('blur', function () { mx = my = -1e5; kick(); });
-  addEventListener('scroll', kick, { passive: true });
+  addEventListener('scroll', function () { measure(true); kick(); }, { passive: true });
 })();

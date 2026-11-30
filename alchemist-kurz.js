@@ -2164,14 +2164,22 @@
     return { c: c.c, cells: cells, pad: pad, k: c.c.width / Wd };
   }
   function capFree(T) { if (T) ['F', 'B', 'S', 'G'].forEach(function (k) { if (T[k]) { (T[k].c || T[k]).width = 0; T[k] = null; } }); }
-  function capBuild(n) {   // Text n ins Layout legen, jeden Buchstaben ausmessen und die Ruhe-Fassung (schwarz mit weissem Schein) vormalen
+  // Seit 30.11. (16:55) in drei Schritten, damit der Wechsel am Computer nicht mehr hängt (gemessen auf Hugos MacBook: 10 bis 14 ms am Stück
+  // im Bild des Wechsels, dazu das Malen von rund 300 weichen Schatten – ein ausgelassenes Bild bei jedem Textwechsel):
+  // capLay legt den Text ins Layout (das bestimmt die Höhe des Kastens), capMeasure misst die Buchstaben aus, capPaint malt je eine der vier
+  // Fassungen. Beim Umschreiben wird pro Bild nur eine Fassung gemalt (capTick), in der Reihenfolge, in der sie gebraucht werden.
+  function capLay(n) {   // Text n unsichtbar ins Layout legen
     var L = capDom(n), old = capIn.querySelector('.ak-cap-l'); if (old) old.remove();
     capIn.appendChild(L.el); capSr.textContent = L.txt;
-    var b = cap.getBoundingClientRect(), ox = b.left + cap.clientLeft, oy = b.top + cap.clientTop, T = { q: [], fonts: [] }, lines = [], fi = {}, cnt = [],
-        cs = getComputedStyle(cap), col = cs.color, small = [], big = [];
+    return L;
+  }
+  function capMeasure(L) {   // jeden Buchstaben ausmessen: Wo er steht, sagt der Browser
+    var b = cap.getBoundingClientRect(), ox = b.left + cap.clientLeft, oy = b.top + cap.clientTop, T = { q: [], fonts: [], small: [], big: [] }, lines = [], fi = {}, cnt = [],
+        cs = getComputedStyle(cap);
+    T.col = cs.color;
     (cs.textShadow && cs.textShadow !== 'none' ? cs.textShadow.split(/,(?![^(]*\))/) : []).forEach(function (sh) {   // Schein aus der Webflow-Klasse: kleine Radien je Buchstabe, grosse als eine weiche Ebene
       var c = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i), px = sh.match(/-?[\d.]+px/g);
-      if (c && px && px.length > 2) (parseFloat(px[2]) <= 6 ? small : big).push([c[0], parseFloat(px[2])]);
+      if (c && px && px.length > 2) (parseFloat(px[2]) <= 6 ? T.small : T.big).push([c[0], parseFloat(px[2])]);
     });
     L.ch.forEach(function (c) {
       var r = c.getBoundingClientRect(); if (!r.width) return;
@@ -2188,13 +2196,24 @@
         dx: Math.floor(x * capD) / capD, dy: Math.floor(ly * capD) / capD,   // auf ganze Gerätepixel gelegt: so bleibt die fertige Schrift scharf
         by: F.as > 0 ? (r.height - F.as - F.de) / 2 + F.as : r.height * .805 });   // Grundlinie im Feld des Buchstabens
     });
-    T.F = capAtlas(T, capD, 8, function (g, l, x, y, i, k) {   // Ruhe-Fassung: erst der feine helle Schein (heller Buchstabe mit Schatten), darüber der Buchstabe in seiner Farbe
-      small.forEach(function (sh) { g.shadowColor = sh[0]; g.shadowBlur = sh[1] * k; g.fillStyle = sh[0]; g.fillText(l.s, x, y); });
-      g.shadowBlur = 0; g.shadowColor = 'transparent'; g.fillStyle = col; g.fillText(l.s, x, y);
+    return T;
+  }
+  function capPaint(T, k) {   // eine Fassung vormalen: F Ruhe (Farbe der Schrift mit feinem hellem Schein), G grosser weicher Schein, B unscharf in Perlmutt, S scharf in Perlmutt
+    if (!T || T[k]) return;
+    if (k === 'F') T.F = capAtlas(T, capD, 8, function (g, l, x, y, i, kk) {   // erst der feine helle Schein (heller Buchstabe mit Schatten), darüber der Buchstabe in seiner Farbe
+      T.small.forEach(function (sh) { g.shadowColor = sh[0]; g.shadowBlur = sh[1] * kk; g.fillStyle = sh[0]; g.fillText(l.s, x, y); });
+      g.shadowBlur = 0; g.shadowColor = 'transparent'; g.fillStyle = T.col; g.fillText(l.s, x, y);
     });
-    var G = canvas(capW, capH, Math.min(capD, 1.5)); G.x.textBaseline = 'alphabetic';   // der grosse weiche Schein als eine Ebene für den ganzen Text
-    if (CAPSH) T.q.forEach(function (l) { G.x.font = T.fonts[l.f].f; big.forEach(function (sh) { capSoft(G.x, l.s, l.x, l.y + l.by, sh[0], sh[1], G.c._dpr); }); });
-    T.G = G.c;
+    else if (k === 'G') {   // der grosse weiche Schein als eine Ebene für den ganzen Text
+      var G = canvas(capW, capH, Math.min(capD, 1.5)); G.x.textBaseline = 'alphabetic';
+      if (CAPSH) T.q.forEach(function (l) { G.x.font = T.fonts[l.f].f; T.big.forEach(function (sh) { capSoft(G.x, l.s, l.x, l.y + l.by, sh[0], sh[1], G.c._dpr); }); });
+      T.G = G.c;
+    }
+    else if (k === 'B') T.B = capAtlas(T, CAPSH ? Math.min(capD, 1.5) : .3, 12, function (g, l, x, y, i, kk) { var pc = capPearl(l); capSoft(g, l.s, x, y, pc, 4.5, kk); capSoft(g, l.s, x, y, pc, 4.5, kk); });
+    else if (k === 'S') T.S = capAtlas(T, capD, 12, function (g, l, x, y, i, kk) { var pc = capPearl(l); g.shadowColor = pc; g.shadowBlur = .45 * l.em * kk; g.fillStyle = pc; g.fillText(l.s, x, y); g.shadowBlur = 0; g.shadowColor = 'transparent'; });   // gleiche Auflösung wie die Ruhe-Fassung: sie liegen deckungsgleich übereinander
+  }
+  function capBuild(n) {   // ohne Umschreiben (erster Text, neue Fenstergrösse): alles auf einmal, Ruhebild
+    var L = capLay(n); capCanvas(); var T = capMeasure(L); capPaint(T, 'F'); capPaint(T, 'G');
     return T;
   }
   function sm(v) { return v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v); }   // sanft anlaufen, sanft enden
@@ -2203,7 +2222,7 @@
     return mix(PEARL[a % PEARL.length], PEARL[(a + 1) % PEARL.length], f - a);
   }
   function capBlit(A, i, l, a, dy) {
-    if (a <= .004) return;
+    if (!A || a <= .004) return;   // noch nicht gemalt (kommt im nächsten Bild) oder unsichtbar
     var q = A.cells[i], k = A.k; capX.globalAlpha = a > 1 ? 1 : a;
     capX.drawImage(A.c, q[0] * k, q[1] * k, q[2] * k, q[3] * k, l.dx - A.pad, l.dy - A.pad + (dy || 0), q[2], q[3]);
   }
@@ -2211,10 +2230,10 @@
     var A = capA, T = capT, X = capX, i, l, t, x, e, sh, cf, p, dy;
     if (!X || !T) return;
     X.globalAlpha = 1; X.clearRect(0, 0, capW, capH);
-    if (!A) { X.drawImage(T.G, 0, 0, capW, capH); for (i = 0; i < T.q.length; i++) capBlit(T.F, i, T.q[i], 1); X.globalAlpha = 1; return; }
+    if (!A) { capPaint(T, 'G'); capPaint(T, 'F'); X.drawImage(T.G, 0, 0, capW, capH); for (i = 0; i < T.q.length; i++) capBlit(T.F, i, T.q[i], 1); X.globalAlpha = 1; return; }
     t = (now - A.t0) * CAPSP;
     X.globalAlpha = 1 - sm(t / 200); if (X.globalAlpha > .004) X.drawImage(capSn, 0, 0, capSn._w || capW, capSn._h || capH);   // der alte Text samt Schein blendet als Ganzes rasch aus – ohne dunkle Unschärfe
-    X.globalAlpha = sm((t - 600) / Math.max(1, A.dur - 600)); if (X.globalAlpha > .004) X.drawImage(T.G, 0, 0, capW, capH);   // der grosse weiche Schein des neuen Textes
+    X.globalAlpha = sm((t - 600) / Math.max(1, A.dur - 600)); if (T.G && X.globalAlpha > .004) X.drawImage(T.G, 0, 0, capW, capH);   // der grosse weiche Schein des neuen Textes
     // Weiche Übergänge (Hugo 27.11., 20:05): Keine Ebene blendet aus, bevor die nächste ganz da ist. Alle Kurven beginnen und enden sanft (sm).
     for (i = 0; i < T.q.length; i++) {   // neuer Text: von unten aus der Unschärfe, Perlmutt, dann langsam schwarz
       l = T.q[i]; x = t - 60 - l.line * 70 - l.k * 18; if (x <= 0) continue;
@@ -2226,7 +2245,7 @@
       capBlit(T.F, i, l, sh * cf, dy);                                // Schwarz legt sich langsam darüber: die Farbe mischt sich, statt umzuspringen
     }
     X.globalAlpha = 1;
-    if (t >= A.dur) { capA = null; T.B.c.width = T.S.c.width = 0; T.B = T.S = null; capDraw(now); }   // fertig: Hilfsbilder freigeben, Ruhebild malen
+    if (t >= A.dur) { capA = null; T.need = null; ['B', 'S'].forEach(function (k) { if (T[k]) { T[k].c.width = 0; T[k] = null; } }); capDraw(now); }   // fertig: Hilfsbilder freigeben, Ruhebild malen
   }
   function showCap(n, anim) {
     if (!capIn) {   // für Vorlese-Programme steht der ganze Text unsichtbar daneben
@@ -2240,22 +2259,23 @@
     if (window.__akCapLog) window.__akCapLog.push([Math.round(performance.now()), n, capGo >= 0 ? 'ziel' : capPr === n ? 'schaetzung' : 'netz', +(wheel.scrollTop / rowH).toFixed(2), capMiss]);
     // </test>
     if (fx) capSnap();   // vor allem anderen: So sieht der Kasten jetzt aus (auch mitten in einem laufenden Umschreiben) – das blendet gleich aus
-    capA = null; capCanvas();
-    capShown = n; capT = capBuild(n); capFree(O);
-    if (cap.clientWidth !== capW || cap.clientHeight !== capH) { capFree(capT); capCanvas(); capT = capBuild(n); }   // der neue Text hat den Kasten verändert: Zeichenfläche anpassen, das Umschreiben läuft trotzdem (der alte Text steht in seiner alten Grösse oben links)   // der neue Text hat den Kasten vergrössert: Zeichenfläche anpassen, ohne Animation
+    capA = null; capShown = n;
+    var L = capLay(n); capCanvas();   // erst der Text (er bestimmt die Höhe des Kastens), dann die Zeichenfläche in der neuen Grösse – nichts wird doppelt gebaut
+    capT = capMeasure(L); capFree(O);
     if (!fx) { capDraw(0); return; }
     var T = capT, dur = 0;
-    var bd = CAPSH ? Math.min(capD, 1.5) : .3;
-    T.B = capAtlas(T, bd, 12, function (g, l, x, y, i, k) { var pc = capPearl(l); capSoft(g, l.s, x, y, pc, 4.5, k); capSoft(g, l.s, x, y, pc, 4.5, k); });
-    T.S = capAtlas(T, capD, 12, function (g, l, x, y, i, k) { var pc = capPearl(l); g.shadowColor = pc; g.shadowBlur = .45 * l.em * k; g.fillStyle = pc; g.fillText(l.s, x, y); g.shadowBlur = 0; g.shadowColor = 'transparent'; });   // gleiche Auflösung wie die schwarze Fassung: sie liegen deckungsgleich übereinander
+    // Im Bild des Wechsels steht weiter der alte Text da (die Zeichenfläche ist nach einer Grössenänderung leer – am Computer blitzte der Kasten
+    // sonst kurz leer auf, und nach einem Hänger tauchte der alte Text blass wieder auf: Video 30.11., 16:25).
+    capX.globalAlpha = 1; capX.clearRect(0, 0, capW, capH); capX.drawImage(capSn, 0, 0, capSn._w || capW, capSn._h || capH);
+    T.need = ['B', 'S', 'F', 'G'];   // die vier Fassungen kommen in den nächsten vier Bildern, je eine (capTick) – jede ist da, bevor sie gebraucht wird
     T.q.forEach(function (l) { dur = Math.max(dur, 60 + l.line * 70 + l.k * 18 + 1300); });
-    capA = { t0: performance.now(), dur: dur };
-    pw.t = Math.max(pw.t, capA.t0 + dur / CAPSP + 100);   // der Wächter der Szene wertet diese Zeit nicht
+    capA = { t0: -1, dur: dur };   // die Uhr des Umschreibens startet mit dem nächsten Bild (nicht jetzt: ein langes Bild liesse sonst den Anfang aus)
+    pw.t = Math.max(pw.t, performance.now() + dur / CAPSP + 150);   // der Wächter der Szene wertet diese Zeit nicht
   }
   function capRedraw() {   // neue Grösse: Text neu ausmessen und ruhig hinmalen
     if (!capIn || capShown < 0) return;
     capA = null;
-    capFree(capT); capT = null; capW = 0; capCanvas(); capT = capBuild(capShown); capDraw(0);
+    capFree(capT); capT = null; capW = 0; capT = capBuild(capShown); capDraw(0);
   }
   // Im Takt: umschreiben, sobald klar ist, wo das Rad landet (Hugo 27.11., 20:13: «direkt beim Einrasten oder eher sobald losgelassen wird und
   // klar steht, wo es einrastet – es fühlt sich jetzt noch an wie ein Lag»). Drei Wege, vom schnellsten zum sichersten:
@@ -2288,7 +2308,11 @@
     return -1;
   }
   function capTick(now) {
-    if (capA) capDraw(now);
+    if (capA) {
+      if (capT && capT.need && capT.need.length) capPaint(capT, capT.need.shift());   // pro Bild eine Fassung
+      if (capA.t0 < 0) capA.t0 = now;
+      capDraw(now);
+    }
     if (!cap || cur < 0) return;
     var st = wheel.scrollTop, dt = now - capSN, mv = st !== capST, n;
     capVel = dt > 0 && dt < 100 ? capVel * .5 + Math.abs(st - capST) / dt * .5 : 0; capST = st; capSN = now;   // Tempo des Rads in px je ms, geglättet
@@ -2313,7 +2337,12 @@
     // Computer (Maus, Trackpad): Hugo 30.11., 14:50 (Video am MacBook): Das Trackpad läuft lange langsam nach, das Warten auf den
     // völligen Stillstand liess den Kasten hinterherhinken, teils mit dem Text eines anderen Service. Hier gilt einfach: Steht eine
     // Zeile 180 ms lang in der Mitte, schreibt der Kasten ihren Text. Rauscht das Rad schnell durch, wartet er, bis es langsamer wird.
-    if (!touch) { if (cur !== capShown && now - capCT >= 180) showCap(cur, true); return; }
+    // Seit 30.11. (16:55) zusätzlich: Läuft das Rad schon langsam auf die Zeile zu (unter 1.5 Zeilen pro Sekunde, weniger als ein Drittel
+    // Zeile entfernt), wechselt der Text sofort – er kommt mit dem Einrasten, nicht erst danach (im Video 16:25 bis zu 0.25 s später).
+    if (!touch) {
+      if (cur !== capShown) { var dwl = now - capCT; if (dwl >= 180 || (dwl >= 50 && Math.abs(st - cur * rowH) < rowH * .32 && capVel * 1000 < rowH * 1.5)) showCap(cur, true); }
+      return;
+    }
     // 3. Sicherheitsnetz. Hat die Schätzung schon gewechselt, zählt hier erst der wirkliche Stillstand – sonst spränge der Text zurück, solange das Rad noch nah an der alten Zeile anfährt.
     if (cur === capShown || now - capCT < 90 || capVel * 1000 > rowH * (capPr < 0 ? 1.2 : .15) || Math.abs(st - cur * rowH) > rowH * .3) return;
     if (capPr >= 0) { capMiss++; capPr = -1; }   // die Schätzung lag daneben
@@ -2494,6 +2523,7 @@
     raf = requestAnimationFrame(frame);
     var t = now - tBoot, raw = now - lastT, dt = Math.min(64, raw), vel = 0, i; lastT = now; fN++;
     watch(raw, now);
+    lumTick(now);   // misst als Erstes im Takt, bevor irgendetwas verschoben wird: so muss der Browser dafür nichts neu rechnen (Lage der Ebenen: vom letzten Bild)
     if (fl) {
       var c0 = cam; fl.u = Math.min(1, fl.u + Math.min(64, now - fl.last) / fl.D * fl.rate); fl.last = now;
       cam = camT * (1 - swing(fl.u)); vel = cam - c0;
@@ -2552,7 +2582,6 @@
     // Glanz und Strahlen bleiben bei der Sonne, die Lichtflecken auf der Wiese
     var L0 = strips[0], sdx = L0 ? dx * L0.d : 0, sdy = L0 ? cam * L0.f + dy * L0.d - pan * 2 * L0.pan : 0, sunT = 'translate3d(' + sdx.toFixed(1) + 'px,' + sdy.toFixed(1) + 'px,0)';
     if (sunT !== sunT0) { sunT0 = sunT; if (glow) glow.style.transform = sunT; if (rays) rays.style.transform = sunT; }
-    lumTick(now);
     if (dapple) dapple.style.transform = 'translate3d(0,' + cam.toFixed(1) + 'px,0)';
     if (lit && flare) {
       var fx0 = W * SUN[0] + sdx, fy0 = H * SUN[1] + sdy, fcx = W * .28 - dx * 1.2, fcy = H * .88 - dy * 1.2;

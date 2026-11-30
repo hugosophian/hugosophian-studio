@@ -1,7 +1,10 @@
     // ---------- Zeichnen ----------
     function render(dt) {
-      W = stage.clientWidth || window.innerWidth;
-      H = stage.clientHeight || window.innerHeight;
+      if (!desk || sizeDirty || introOn || W < 2) {
+        W = stage.clientWidth || window.innerWidth;
+        H = stage.clientHeight || window.innerHeight;
+        if (desk) { sizeDirty = false; stageBox = null; slides.forEach(function (q) { q.bh = 0; }); }
+      }
       if (introOn) renderIntro();
       else if (desk) renderDesk();
       else { renderMob(dt || 0); applyInfo(); }
@@ -11,7 +14,7 @@
     function renderIntro() {
       var P = introP, minE = 1, LC = LD && CONFIG.ldCards;   // LC: weisse Karten mit Magnet (Handy)
       for (var j = 0; j < n; j++) {
-        var s = slides[j], ax, ay, aw, ah, bx, by, bw, bh, k, E;
+        var s = slides[j], ax, ay, aw, ah, bx, by, bw, bh, k, E; s.g = null;   // Einflug: Lage kommt nicht aus renderDesk
         if (desk) {
           aw = W * 0.055; ah = H * 0.2;
           var g = W * 0.008;
@@ -100,7 +103,7 @@
       var im = s.img; if (!im) return;
       var nw = im.naturalWidth, nh = im.naturalHeight; if (!nw || !nh) return;
       if (!s.objP) { var op = (getComputedStyle(im).objectPosition || '50% 50%').split(' '); s.objP = [/%$/.test(op[0]) ? parseFloat(op[0]) / 100 : 0.5, /%$/.test(op[1] || op[0]) ? parseFloat(op[1] || op[0]) / 100 : 0.5]; }
-      var bh = s.el.offsetHeight || H, k = Math.max(mw / nw, bh / nh), dw = nw * k, dh = nh * k;
+      var bh = s.bh || (s.bh = s.el.offsetHeight || H), k = Math.max(mw / nw, bh / nh), dw = nw * k, dh = nh * k;   // Höhe nur einmal je Fenstergrösse messen (siehe sizeDirty)
       var ox = (mw - dw) * s.objP[0], oy = (bh - dh) * s.objP[1], st = im.style;
       // Hugo 30.11., 15:15 (Video am MacBook): Ruckeln beim Wechsel mit der Maus. Das Foto wird nur noch verschoben (transform), nicht mehr
       // per left/top neu gesetzt, und seine Grösse nur geschrieben, wenn sie sich wirklich ändert – so malt der Browser es nicht jedes Bild neu.
@@ -110,6 +113,7 @@
       // eigene Eigenschaft «translate» (nicht transform): so verträgt es sich mit dem kurzen Aufprall beim Andocken (hp-dock-hit skaliert per transform)
       var tr = ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px';
       if (tr !== s.imgTr) { s.imgTr = tr; st.translate = tr; }
+      s.gi = [+ox.toFixed(1), +oy.toFixed(1), +dw.toFixed(1), +dh.toFixed(1), bh];   // Lage des Fotos in seiner Spalte, für die Welle (txSet) – ohne Nachmessen
     }
     function deskImgOff(s) {
       if (!s.imgHand || !s.img) return; s.imgHand = false;
@@ -135,6 +139,7 @@
         var mw = iw + sw * (1 - sa);
         var st = s.el.style;
         st.left = x.toFixed(2) + 'px'; st.width = w.toFixed(2) + 'px'; st.top = ''; st.height = '';
+        s.g = [+x.toFixed(2), +w.toFixed(2), +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
         st.transform = 'none'; st.zIndex = ''; st.clipPath = '';
         if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w); }
         if (s.title && maxTw > 0) {
