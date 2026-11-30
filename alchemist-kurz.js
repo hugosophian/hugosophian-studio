@@ -46,6 +46,7 @@
     god: .85,             // Licht durch die Lücken des Urwalds: Stärke (seit 30.11.; 0 = aus, dann wieder die gemalten Strahlen)
     godFree: .55,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
+    godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
     drift: 1,             // ruhige Eigenbewegung der Kamera (0 = aus)
     pointer: 1,           // Maus / Finger bewegt die Ebenen (0 = aus)
     scrollPan: 1,         // Scrollen im Rad schiebt den Wald (0 = aus)
@@ -174,7 +175,7 @@
        Dunst, dazwischen fallen Strahlen. Ein kleines Bild (godTick), weich vergrössert. Es leuchtet erst unten nach der Landung auf (ak-lit).
        Die gemalten Strahlen von früher (ak-rays) treten dafür zurück. */
     '.ak-god { left: 0; top: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 1.4s ease; }',
-    '.ak-lit .ak-god { opacity: var(--ak-god, .75); transition: opacity 2.6s cubic-bezier(.37,0,.63,1); }',
+    '.ak-god-lit .ak-god { opacity: var(--ak-god, .75); transition: opacity 2.6s cubic-bezier(.37,0,.63,1); }',
     '.ak-world.ak-god-on .ak-rays { display: none; }',
     '.ak-cover { position: absolute; inset: 0; z-index: 30; background: #f3f1f9; pointer-events: none; transition: opacity ' + AK.introMs + 'ms ' + EASE_OUT + '; }',
     'html.ak-on .ak-cover { opacity: 0; }',
@@ -2467,7 +2468,9 @@
     // 1. freies Licht: warmer Schein um die Sonne, atmet ganz leicht
     var br = .88 + .12 * Math.sin(now * .00042) * Math.sin(now * .00017 + 1);
     a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h);
-    var g = a.createRadialGradient(px, py, 0, px, py, Math.hypot(w, h) * .75);
+    var far = Math.max(Math.hypot(px, py), Math.hypot(w - px, py), Math.hypot(px, h - py), Math.hypot(w - px, h - py));   // bis in die fernste Ecke, auch wenn die Sonne unten aus dem Bild ist
+    var nx = Math.max(0, -px, px - w), ny = Math.max(0, -py, py - h), near = Math.hypot(nx, ny) * .9;   // liegt die Sonne ausserhalb, beginnt der helle Teil am Bildrand
+    var g = a.createRadialGradient(px, py, near, px, py, Math.max(Math.hypot(w, h) * .75, far * 1.05));
     g.addColorStop(0, 'rgba(255,236,180,' + br + ')'); g.addColorStop(.3, 'rgba(255,228,165,' + (.78 * br).toFixed(3) + ')'); g.addColorStop(.75, 'rgba(255,218,155,' + (.45 * br).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,' + (.25 * br).toFixed(3) + ')');   // reicht bis in die Ecken (Hugo 13:42: «überall Licht»)
     a.fillStyle = g; a.fillRect(0, 0, w, h);
     // Strahlenkranz: nur dort bleibt das Licht stark
@@ -2475,7 +2478,7 @@
     var th = Math.sin(now * .00006) * .05 + Math.sin(now * .000023 + 2) * .04, DD = G.D * 4.2;
     a.save(); a.translate(px, py); a.rotate(th); a.imageSmoothingEnabled = true; a.drawImage(G.rc, -DD / 2, -DD / 2, DD, DD); a.restore();
     // 2. alles Verdeckende ausschneiden
-    a.globalCompositeOperation = 'destination-out'; a.fillStyle = '#000';
+    a.globalCompositeOperation = 'destination-out'; a.fillStyle = '#000'; a.globalAlpha = AK.godOcc;   // Blätter dämpfen das Licht, sperren es nicht ganz: so scheint es überall durch
     for (i = 0; i < G.occ.st.length; i++) {
       var L = G.occ.st[i][0], P = G.occ.st[i][1], z = L._z || 1, ox = (L._x || 0) * K, oy = (L._y || 0) * K, zk = z * K;
       for (j = 0; j < P.length; j++) {
@@ -2484,6 +2487,7 @@
         if (q[0]) a.drawImage(q[0], qx, qy, qw, qh); else a.fillRect(qx, qy, qw, qh);
       }
     }
+    a.globalAlpha = Math.min(1, AK.godOcc + .15);   // die grossen Blätter vorn werfen deutlichere Schatten
     for (i = 0; i < G.occ.sp.length; i++) {
       var S = G.occ.sp[i][0]; if (S._x == null) continue;
       a.save(); a.translate((S._x + S.w * S.ax) * K, (S._y + S.h * S.ay) * K); a.rotate((S._r || 0) * Math.PI / 180);
@@ -2491,8 +2495,9 @@
     }
     for (i = 0; i < G.occ.fl.length; i++) {
       var F = G.occ.fl[i][0]; if (!F.on || F._x == null) continue;
-      a.globalAlpha = .75; a.drawImage(G.occ.fl[i][1], F._x * K, F._y * K, F.w * K, F.h * K); a.globalAlpha = 1;   // Wolken lassen etwas Licht durch
+      a.globalAlpha = .6; a.drawImage(G.occ.fl[i][1], F._x * K, F._y * K, F.w * K, F.h * K);   // Wolken lassen etwas Licht durch
     }
+    a.globalAlpha = 1;
     a.globalCompositeOperation = 'source-over';
     // 3. von der Sonne aus strecken: jeder Durchgang verdoppelt die Länge der Strahlen
     b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, w, h); b.drawImage(G.A, 0, 0);
@@ -2569,7 +2574,11 @@
     // Glanz und Strahlen bleiben bei der Sonne, die Lichtflecken auf der Wiese
     var L0 = strips[0], sdx = L0 ? dx * L0.d : 0, sdy = L0 ? cam * L0.f + dy * L0.d - pan * 2 * L0.pan : 0, sunT = 'translate3d(' + sdx.toFixed(1) + 'px,' + sdy.toFixed(1) + 'px,0)';
     if (sunT !== sunT0) { sunT0 = sunT; if (glow) glow.style.transform = sunT; if (rays) rays.style.transform = sunT; }
-    if (GOD) godTick(now, lit, W * SUN[0] + sdx, H * SUN[1] + sdy);
+    if (GOD) {   // das Licht durch die Lücken leuchtet nach der Landung überall, auch wenn man das Bild nach oben schiebt (Hugo 30.11., 13:46)
+      var glit = !fl && shown && !reOn && now - tStart > 420;
+      if (glit !== GOD.lit) { GOD.lit = glit; world.classList.toggle('ak-god-lit', glit); }
+      godTick(now, glit, W * SUN[0] + sdx, H * SUN[1] + sdy);
+    }
     if (dapple) dapple.style.transform = 'translate3d(0,' + cam.toFixed(1) + 'px,0)';
     if (lit && flare) {
       var fx0 = W * SUN[0] + sdx, fy0 = H * SUN[1] + sdy, fcx = W * .28 - dx * 1.2, fcy = H * .88 - dy * 1.2;
