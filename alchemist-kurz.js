@@ -205,6 +205,10 @@
     '[data-ak] .ak-title { color: #2a2442; }',
     /* Gewählte Zeile: schwarze Schrift mit weissem Schein wie im Menü-Knopf (sie steht auf dem Glas der Kapsel) */
     '[data-ak] [data-ak-item] { transition: color .25s ease, text-shadow .25s ease; }',
+    /* Zähler: fester Platz rechts (2.5em der kleinen Schrift + Abstand = 1.92em der Namenschrift), links gleich viel Luft, damit jeder Name mittig bleibt */
+    '[data-ak] .ak-item-name.ak-turn { padding-left: 1.92em; }',
+    '[data-ak] .ak-num { display: inline-block; width: 2.5em; margin-left: .6em; text-align: left; font-size: .62em; letter-spacing: .06em; vertical-align: .12em; opacity: 0; transition: opacity .3s ease; }',
+    '[data-ak] [data-ak-item].is-sel .ak-num { opacity: .55; }',
     '[data-ak] [data-ak-item].is-sel { color: var(--farbe--schwarz, #000); text-shadow: 0 0 1px #fff, 0 0 4px #fff, 0 0 1rem #fff; }',
     /* Slogan: steht nur noch im offenen Menü, oben unter dem Knopf «Ausführliche Website» (topToMenu). Auf der Seite bleibt sein Platz frei */
     '[data-ak] .ak-lead.ak-moved { visibility: hidden; }',
@@ -2004,6 +2008,8 @@
     wheel.setAttribute('tabindex', '0'); wheel.setAttribute('role', 'listbox'); wheel.setAttribute('aria-label', 'Übersicht');
     items.forEach(function (it, i) {
       it._n = it.querySelector('.ak-item-name') || it.firstElementChild || it; if (it._n !== it) it._n.classList.add('ak-turn');   // der Text, der sich dreht
+      // Zähler rechts vom Namen in der Kapsel (Hugo 30.11., 11:06: «damit man weiss, wo man ist»). Er zählt zur Breite der Kapsel, sichtbar nur in der gewählten Zeile.
+      var num = document.createElement('span'); num.className = 'ak-num'; num.setAttribute('aria-hidden', 'true'); num.textContent = (i + 1) + '/' + items.length; it._n.appendChild(num);
       it.setAttribute('role', 'option'); it.id = it.id || 'ak-opt-' + i;
       it.addEventListener('click', function () { go(i); });
     });
@@ -2024,7 +2030,7 @@
     band.style.top = (wheel.offsetTop + pad + rowH * .06) + 'px'; band.style.height = rowH * .88 + 'px';
     TW = items.map(function (it) {   // Breite der Kapsel je Zeile: Textlänge plus Luft links und rechts
       var nm = it.querySelector('.ak-item-name') || it.firstElementChild, tw = nm ? nm.offsetWidth : 0;
-      return clamp((tw > 8 && tw < it.offsetWidth - 4 ? tw : it.offsetWidth * .6) + rowH * 1.05, rowH * 2.2, Math.min(wheel.clientWidth, W * .94));
+      return clamp((tw > 8 ? tw : it.offsetWidth * .6) + rowH * 1.05, rowH * 2.2, Math.min(wheel.clientWidth, W * .94));
     });
     wP = NaN;   // neu zeichnen
   }
