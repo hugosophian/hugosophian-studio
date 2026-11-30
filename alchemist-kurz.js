@@ -47,6 +47,7 @@
     godFree: .55,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
     godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     godOcc: .6,           // so stark dämpfen Urwald und Blätter das Licht (1 = ganz dunkel dahinter)
+    raysUp: 0,            // gemalte Strahlen auch über Urwald und Wolken (30.11., 13:52–14:06 an; Hugo: wieder nur unten)
     drift: 1,             // ruhige Eigenbewegung der Kamera (0 = aus)
     pointer: 1,           // Maus / Finger bewegt die Ebenen (0 = aus)
     scrollPan: 1,         // Scrollen im Rad schiebt den Wald (0 = aus)
@@ -1951,6 +1952,7 @@
     // Strahlen über Urwald und Wolken (Hugo 30.11., 13:52: «das Gezeichnete davor, aber auch welche über den Dschungel und bei den Wolken»):
     // gleich gemalt wie die Strahlen der Lichtung, aber fest am Bildschirm. Sie fächern von unten (dort liegt dann die Sonne) nach oben und
     // leuchten auf, sobald man das Bild nach der Landung nach oben schiebt. Eigener Zufall, sonst bleibt alles gleich.
+    if (AK.raysUp) {   // seit 30.11., 14:06 aus (Hugo: «wieder nur unten die Strahlen»); mit AK.raysUp = 1 wieder an
     raysUp = document.createElement('div'); raysUp.className = 'ak-rays ak-rays-up';
     var uc = [canvas(W, H, .5), canvas(W, H, .5)], UP = rng(AK.seed + 93), ux = W * .5, uy = H * 1.18;
     function beamUp(X, wv, len, ang, al) {
@@ -1972,6 +1974,7 @@
       raysUp.appendChild(c.c);
     });
     world.appendChild(raysUp);
+    }
     GOD = godSetup();   // Licht durch die Lücken (seit 30.11.)
     // Lichtflecken auf der Wiese: ein Bild, das langsam wandert
     dapple = document.createElement('div'); dapple.className = 'ak-dapple';
