@@ -43,6 +43,9 @@
     swingOut: 3.2,        // Landung: grösser = bremst früher und weicher
     rowDeg: 21,           // Grad pro Zeile auf dem Zylinder (Apple ~ 20)
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
+    god: .95,             // Licht durch die Lücken des Urwalds: Stärke (seit 30.11.; 0 = aus, dann wieder die gemalten Strahlen)
+    godFree: .65,          // so viel vom Schein wird dort weggenommen, wo der Himmel frei ist (1 = nur noch Strahlen)
+    godBase: .04,         // Licht zwischen den Strahlen (0 = nur Strahlen)
     drift: 1,             // ruhige Eigenbewegung der Kamera (0 = aus)
     pointer: 1,           // Maus / Finger bewegt die Ebenen (0 = aus)
     scrollPan: 1,         // Scrollen im Rad schiebt den Wald (0 = aus)
@@ -167,6 +170,12 @@
     '.ak-lit .ak-dapple { opacity: 1; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
     '.ak-lit .ak-sheen { opacity: .14; visibility: visible; transition: opacity 2s ease, visibility 0s; }',
     '.ak-world:not(.ak-lit) .ak-rays canvas, .ak-world:not(.ak-lit) .ak-dapple canvas { animation-play-state: paused; }',
+    /* Licht durch die Lücken (Hugo 30.11., 12:48/12:59): Die Sonne ist eine Lichtquelle; Urwald, Baobab, Blätter und Wolken werfen Schatten in den
+       Dunst, dazwischen fallen Strahlen. Ein kleines Bild (godTick), weich vergrössert. Es leuchtet erst unten nach der Landung auf (ak-lit).
+       Die gemalten Strahlen von früher (ak-rays) treten dafür zurück. */
+    '.ak-god { left: 0; top: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 1.4s ease; }',
+    '.ak-lit .ak-god { opacity: var(--ak-god, .75); transition: opacity 2.6s cubic-bezier(.37,0,.63,1); }',
+    '.ak-world.ak-god-on .ak-rays { display: none; }',
     '.ak-cover { position: absolute; inset: 0; z-index: 30; background: #f3f1f9; pointer-events: none; transition: opacity ' + AK.introMs + 'ms ' + EASE_OUT + '; }',
     'html.ak-on .ak-cover { opacity: 0; }',
     '.ak-cover.is-off { opacity: 0; transition: opacity ' + AK.skyMs + 'ms cubic-bezier(.37,0,.63,1); }',   /* Flug: aus dem Perlweiss in den Himmel, weich ein- und auslaufend (Hugo 28.11., 11:02) */
@@ -1841,7 +1850,7 @@
     if (world) world.remove();
     world = document.createElement('div'); world.className = 'ak-world'; world.setAttribute('aria-hidden', 'true');
     root.insertBefore(world, root.firstChild);
-    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = '';
+    sprites = []; fliers = []; sways = []; farOn = null; sunRC = null; sunT0 = ''; GOD = null;
     var big = W > 1100, q = big ? Math.min(DPR, 1.5) : DPR, qs = Math.min(DPR, big ? 1.25 : 1.5), qf = Math.min(DPR, big ? 1 : 1.25);   // Schärfe nach Bedarf: vorn scharf, Himmel und Hintergrund weicher (Speicher)
     if (TIER === 1) { q = Math.min(q, 1.5); qs = Math.min(qs, 1.25); qf = 1; } else if (TIER === 2) { q = Math.min(q, 1.25); qs = 1; qf = 1; }   // wenig Arbeitsspeicher: gröber malen
     QF = qs; SWAY = AK.sway && TIER < 2;
@@ -1867,7 +1876,7 @@
     SF.build(); world.appendChild(SF.el);
     R = rng(AK.seed + 5);
     cloudSet([[.95, .1, .85, .22, 1.3], [.86, .88, .55, .28, 1.7], [.77, .3, .45, .26, 1.4], [.68, .8, .5, .24, 1.25]],
-      [[.93, .13, .8, .3, 1.4], [.83, .87, .42, .17, 1.2]], 3);   // nahe Wolken rauschen vorbei
+      [[.93, .13, .8, .3, 1.4]], 3);   // nahe Wolken: nur noch eine (Hugo 30.11., 12:59)
 
     // Glanz der Sonne über dem See (liegt vor den vorderen Ebenen, bleibt aber bei der Sonne)
     var gc = document.createElement('canvas'), gx, gg, gsx = W * SUN[0], gsy = H * SUN[1];
@@ -1934,6 +1943,7 @@
       rays.appendChild(c.c);
     });
     world.appendChild(rays);   // wieder über allem, wie bis 27.11., 21:55
+    GOD = godSetup();   // Licht durch die Lücken (seit 30.11.)
     // Lichtflecken auf der Wiese: ein Bild, das langsam wandert
     dapple = document.createElement('div'); dapple.className = 'ak-dapple';
     var dc = canvas(W, H, .5);
@@ -2324,7 +2334,7 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, GOD = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
@@ -2400,6 +2410,103 @@
   }
   function initWind() { var P = rng(AK.seed * 17); wind = []; for (var i = 0; i < 30; i++) wind.push([P() * W, P() * (H + 400), .9 + P() * 1.4, .25 + P() * .5]); }
 
+  // ---------- Licht durch die Lücken ----------
+  // Wie Sonnenstrahlen im Dunst: Ein kleines Bild (ein Viertel der Bildschirmpunkte) zeigt, wo das Licht der Sonne frei ist (warmer Schein um die
+  // Sonne, alles Verdeckende ausgeschnitten: Berge, Urwald, Baobab, wiegende Blätter, Wolken). Dieses Bild wird von der Sonne aus mehrmals
+  // vergrössert übereinandergelegt; so ziehen Strahlen aus jeder Lücke nach aussen, hinter jedem Blatt bleibt ein Schatten. Weil Urwald und
+  // Blätter sich bewegen (Wiegen, Schweben, Finger), wandern und atmen die Strahlen mit. Kosten: rund zwanzig kleine Bilder je zweitem Bild.
+  function godSetup() {
+    if (!AK.god) return null;
+    var K = .25, w = Math.ceil(W * K), h = Math.ceil(H * K), mk = function () { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    var A = mk(), B = mk(), T = mk(), G = { K: K, w: w, h: h, A: A, B: B, T: T, a: A.getContext('2d'), b: B.getContext('2d'), t: T.getContext('2d'), occ: null, on: 0, off: 0 };
+    B.className = 'ak-god'; B.style.setProperty('--ak-god', AK.god); B.style.width = W + 'px'; B.style.height = H + 'px';
+    world.appendChild(B); world.classList.add('ak-god-on');
+    return G;
+  }
+  function small(src, cw, ch, K) {   // verkleinerte Kopie (nur die Form zählt)
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw * K)); c.height = Math.max(1, Math.round(ch * K));
+    try { c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); } catch (e) {}
+    return c;
+  }
+  function godPrep(G) {   // einmal, beim ersten Aufleuchten: alles, was Schatten wirft, verkleinert
+    var K = G.K, occ = { st: [], sp: [], fl: [] };
+    strips.forEach(function (L, i) {
+      if (i < 5) return;   // Himmel, Berge, Hügel und See stehen nicht zwischen Sonne und Dunst: nur Urwald hinten, Urwald und Pflanzen vorn
+      var parts = [];
+      [].forEach.call(L.el.children, function (el) {
+        var x = el.offsetLeft, y = el.offsetTop, cw = el.offsetWidth, ch = el.offsetHeight;
+        if (!cw || !ch || el.tagName !== 'CANVAS') return;   // einfarbige Flächen bis unten sind Boden, kein Schatten
+        parts.push([small(el, cw, ch, K), x, y, cw, ch]);
+      });
+      occ.st.push([L, parts]);
+    });
+    // Strahlenkranz: weiche Bahnen von der Sonne aus, verschieden breit und hell (eigener Zufall). Er wird ganz grob gemalt und
+    // vergrössert, so sind die Ränder weich. Er dreht sich kaum merklich hin und her.
+    var D = Math.ceil(Math.hypot(G.w, G.h) * .55 / 2), rc = document.createElement('canvas'), rx, P = rng(AK.seed * 977 + 5), an = 0, k;
+    rc.width = rc.height = D; rx = rc.getContext('2d'); rx.translate(D / 2, D / 2);
+    rx.fillStyle = 'rgba(0,0,0,' + AK.godBase + ')'; rx.fillRect(-D, -D, D * 2, D * 2);
+    for (k = 0; k < 26; k++) {
+      var wd = (.015 + P() * .06) * Math.PI, al = .3 + P() * .7;
+      rx.fillStyle = 'rgba(0,0,0,' + al.toFixed(3) + ')'; rx.beginPath(); rx.moveTo(0, 0); rx.arc(0, 0, D, an, an + wd); rx.closePath(); rx.fill();
+      an += wd + (.02 + P() * .08) * Math.PI;
+      if (an > Math.PI * 2) break;
+    }
+    G.rc = rc; G.D = D;
+    sprites.forEach(function (S) { occ.sp.push([S, small(S.el, S.w, S.h, K)]); });
+    fliers.forEach(function (F) { if (F.el.parentNode) occ.fl.push([F, small(F.el, F.w, F.h, K)]); });
+    G.occ = occ;
+  }
+  function godTick(now, lit, sx, sy) {
+    var G = GOD;
+    if (lit) G.off = 0; else { if (!G.on) return; if (!G.off) G.off = now; if (now - G.off > 3000) { G.on = 0; return; } }   // nach dem Ausblenden ruhen
+    if (G.on && (fN & 1) && !reduce) return;   // jedes zweite Bild genügt
+    if (G.on && (reduce || lv >= 3) && G.still) return;   // ruhig: einmal gemalt, dann stehen lassen
+    if (!G.occ) godPrep(G);
+    G.on = 1; G.still = reduce || lv >= 3;
+    var K = G.K, a = G.a, b = G.b, t = G.t, w = G.w, h = G.h, px = sx * K, py = sy * K, i, j;
+    // 1. freies Licht: warmer Schein um die Sonne, atmet ganz leicht
+    var br = .88 + .12 * Math.sin(now * .00042) * Math.sin(now * .00017 + 1);
+    a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h);
+    var g = a.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * .95);
+    g.addColorStop(0, 'rgba(255,236,180,' + br + ')'); g.addColorStop(.22, 'rgba(255,226,160,' + (.55 * br).toFixed(3) + ')'); g.addColorStop(.6, 'rgba(255,214,150,' + (.16 * br).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,0)');
+    a.fillStyle = g; a.fillRect(0, 0, w, h);
+    // Strahlenkranz: nur dort bleibt das Licht stark
+    a.globalCompositeOperation = 'destination-in';
+    var th = Math.sin(now * .00006) * .05 + Math.sin(now * .000023 + 2) * .04, DD = G.D * 4.2;
+    a.save(); a.translate(px, py); a.rotate(th); a.imageSmoothingEnabled = true; a.drawImage(G.rc, -DD / 2, -DD / 2, DD, DD); a.restore();
+    // 2. alles Verdeckende ausschneiden
+    a.globalCompositeOperation = 'destination-out'; a.fillStyle = '#000';
+    for (i = 0; i < G.occ.st.length; i++) {
+      var L = G.occ.st[i][0], P = G.occ.st[i][1], z = L._z || 1, ox = (L._x || 0) * K, oy = (L._y || 0) * K, zk = z * K;
+      for (j = 0; j < P.length; j++) {
+        var q = P[j], qx = ox + q[1] * zk, qy = oy + q[2] * zk, qw = q[3] * zk, qh = q[4] * zk;
+        if (qx > w || qy > h || qx + qw < 0 || qy + qh < 0) continue;
+        if (q[0]) a.drawImage(q[0], qx, qy, qw, qh); else a.fillRect(qx, qy, qw, qh);
+      }
+    }
+    for (i = 0; i < G.occ.sp.length; i++) {
+      var S = G.occ.sp[i][0]; if (S._x == null) continue;
+      a.save(); a.translate((S._x + S.w * S.ax) * K, (S._y + S.h * S.ay) * K); a.rotate((S._r || 0) * Math.PI / 180);
+      a.drawImage(G.occ.sp[i][1], -S.w * S.ax * K, -S.h * S.ay * K, S.w * K, S.h * K); a.restore();
+    }
+    for (i = 0; i < G.occ.fl.length; i++) {
+      var F = G.occ.fl[i][0]; if (!F.on || F._x == null) continue;
+      a.globalAlpha = .75; a.drawImage(G.occ.fl[i][1], F._x * K, F._y * K, F.w * K, F.h * K); a.globalAlpha = 1;   // Wolken lassen etwas Licht durch
+    }
+    a.globalCompositeOperation = 'source-over';
+    // 3. von der Sonne aus strecken: jeder Durchgang verdoppelt die Länge der Strahlen
+    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, w, h); b.drawImage(G.A, 0, 0);
+    var sc = [1.06, 1.12, 1.25, 1.5, 2];
+    for (i = 0; i < sc.length; i++) {
+      t.clearRect(0, 0, w, h); t.drawImage(G.B, 0, 0);
+      b.globalCompositeOperation = 'source-over'; b.globalAlpha = .5;   // gemittelt: wird nie heller als das Licht selbst
+      b.save(); b.translate(px, py); b.scale(sc[i], sc[i]); b.translate(-px, -py); b.drawImage(G.T, 0, 0); b.restore();
+    }
+    // 4. wo der Himmel ohnehin frei ist, zählt der Schein wenig – sichtbar sollen die Strahlen und ihre Schatten sein
+    b.globalCompositeOperation = 'destination-out'; b.globalAlpha = AK.godFree; b.drawImage(G.A, 0, 0);
+    b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1;
+  }
+
   function frame(now) {
     raf = requestAnimationFrame(frame);
     var t = now - tBoot, raw = now - lastT, dt = Math.min(64, raw), vel = 0, i; lastT = now; fN++;
@@ -2435,6 +2542,7 @@
       if (L.path && !reduce) { lx += Math.sin(td * .00052) * L.path; ly += Math.sin(td * .00037 + 1.3) * L.path * .75; }   // Bänder und Lianen: immer leicht unterwegs auf einer kleinen Bahn
       var tr = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0) scale(' + z.toFixed(4) + ')';
       if (tr !== L.tr) { L.tr = tr; L.el.style.transform = tr; }   // nur schreiben, wenn sich etwas geändert hat
+      L._x = lx; L._y = ly; L._z = z;   // für das Licht (godTick)
     }
     for (i = 0; i < fliers.length; i++) {
       var F = fliers[i], fy = F.y + cam * F.f, on = fy > -F.h && fy < H ? 1 : 0;
@@ -2443,6 +2551,7 @@
         if (F.vx) { var spn = W + F.w + XR * F.f * 2 + 40, off = F.w + XR * F.f + 20; fxp = ((F.x + off + td * F.vx) % spn + spn) % spn - off; }   // zieht langsam und kommt auf der anderen Seite wieder
         var ft = 'translate3d(' + (fxp + dx * F.f * .6).toFixed(1) + 'px,' + fy.toFixed(1) + 'px,0)';
         if (ft !== F.tr) { F.tr = ft; F.el.style.transform = ft; }
+        F._x = fxp + dx * F.f * .6; F._y = fy;
       }
       if (on !== F.on) { F.on = on; F.el.style.visibility = on ? 'visible' : 'hidden'; }
     }
@@ -2453,12 +2562,14 @@
       var sx = S.x + dx * 1.35, sy = S.y + cam * 1.25 + dy * 1.35 - pan * H * AK.scrollPan * .13 + (1 - ie) * 90;
       var piv = 'translate(' + (S.w * S.ax) + 'px,' + (S.h * S.ay) + 'px) rotate(', back = ' translate(' + (-S.w * S.ax) + 'px,' + (-S.h * S.ay) + 'px)';
       S.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) ' + piv + rot.toFixed(2) + 'deg)' + back;
+      S._x = sx; S._y = sy; S._r = rot;
       // Schatten: die Sonne steht hinten in der Mitte, also fällt er nach vorn und etwas nach aussen
       S.sh.style.transform = 'translate3d(' + (sx + (S.ax ? 1 : -1) * W * .02 - dx * .4).toFixed(1) + 'px,' + (sy + H * .028 - dy * .4).toFixed(1) + 'px,0) ' + piv + (rot * 1.3).toFixed(2) + 'deg) scale(1.04)' + back;
     }
     // Glanz und Strahlen bleiben bei der Sonne, die Lichtflecken auf der Wiese
     var L0 = strips[0], sdx = L0 ? dx * L0.d : 0, sdy = L0 ? cam * L0.f + dy * L0.d - pan * 2 * L0.pan : 0, sunT = 'translate3d(' + sdx.toFixed(1) + 'px,' + sdy.toFixed(1) + 'px,0)';
     if (sunT !== sunT0) { sunT0 = sunT; if (glow) glow.style.transform = sunT; if (rays) rays.style.transform = sunT; }
+    if (GOD) godTick(now, lit, W * SUN[0] + sdx, H * SUN[1] + sdy);
     if (dapple) dapple.style.transform = 'translate3d(0,' + cam.toFixed(1) + 'px,0)';
     if (lit && flare) {
       var fx0 = W * SUN[0] + sdx, fy0 = H * SUN[1] + sdy, fcx = W * .28 - dx * 1.2, fcy = H * .88 - dy * 1.2;
