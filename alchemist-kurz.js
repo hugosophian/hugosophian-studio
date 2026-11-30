@@ -45,7 +45,7 @@
     rays: 1.7,            // Stärke der Sonnenstrahlen (1 = wie bis 27.11., 20:49)
     glassAdapt: 1,        // Glas von Bubble und Kasten passt sich der Helligkeit dahinter an (Hugo 30.11., 14:51)
     gl: !/[?&]ak-gl=0/.test(location.search),         // Computer: die ganze Szene wird auf EINER Grafikfläche zusammengesetzt (glBuild/glDraw). Prüfhilfe: ?ak-gl=0 schaltet es aus
-    fx: /[?&]ak-fx=1/.test(location.search),           // Glühwürmchen, Glitzer, Fahrtwind: fehlen seit dem 27.11. durch ein Versehen (siehe paintScene). Mit ?ak-fx=1 zum Anschauen wieder da
+    fx: /[?&]ak-fx=1/.test(location.search),           // Glühwürmchen und Glitzer in der Lichtung: aus (Hugo 30.11., 21:28: nur die Streifen im Flug). Mit ?ak-fx=1 zum Anschauen
     glTouch: /[?&]ak-gl=1/.test(location.search),      // Versuch (Hugo 30.11., 20:00: «auch so smooth auf Handy?»): mit ?ak-gl=1 läuft die Grafikfläche auch am Handy. Ohne den Schalter bleibt das Handy, wie es ist
     glKeep: /[?&]ak-glkeep=1/.test(location.search),   // Prüfhilfe: die Leinwände nach dem Laden behalten (sonst gibt glBuild ihren Speicher frei), zum Vergleichen beider Aufbauten
     glQ: +(/[?&]ak-glq=([\d.]+)/.exec(location.search) || [])[1] || 2,     // Schärfe dieser Fläche in Bildpunkten je Punkt, höchstens so viele wie der Bildschirm hat (2 = wie bisher). Prüfhilfe: ?ak-glq=1.5
@@ -1962,10 +1962,12 @@
 
     // Glühwürmchen, Glitzer, Fahrtwind
     // Gefunden am 30.11., 20:15: Seit dem 27.11., 16:49 (Commit c9fe1da) stand der Rest dieser Zeile versehentlich hinter dem Kommentar – die
-    // Leinwand für Glühwürmchen, Glitzer und Fahrtwind wurde nie eingesetzt, sie fehlen seither auf allen Geräten. Hugo hat die Seite in den
-    // drei Tagen so abgenommen; darum bleibt es ohne, bis er entscheidet. Mit ?ak-fx=1 sind sie zum Anschauen wieder da.
-    fxC = fxX = null;
-    if (AK.fx) { var fxc = canvas(W, H, 1); fxC = fxc.c; fxX = fxc.x; fxC.className = 'ak-fx'; fxC.style.width = W + 'px'; fxC.style.height = H + 'px'; world.appendChild(fxC); }   // weiche Lichtpunkte: gröber genügt, und das Bild wird laufend neu gemalt
+    // Leinwand für Glühwürmchen, Glitzer und Fahrtwind wurde nie eingesetzt, sie fehlten seither auf allen Geräten.
+    // Hugo 30.11., 21:28 (nach dem Anschauen mit ?ak-fx=1): «gerne nur mit Flugstreifen ab jetzt». Darum: die Leinwand ist wieder da, gemalt
+    // werden nur die Streifen im Flug (Fahrtwind). Glühwürmchen und Glitzer bleiben weg (AK.fx, mit ?ak-fx=1 zum Anschauen).
+    // Solange nichts darauf ist, ist die Leinwand unsichtbar geschaltet: so muss der Browser sie nicht mit ins Bild mischen.
+    var fxc = canvas(W, H, 1);   // gröber genügt, und das Bild wird laufend neu gemalt
+    fxC = fxc.c; fxX = fxc.x; fxC.className = 'ak-fx'; fxC.style.width = W + 'px'; fxC.style.height = H + 'px'; fxC.style.visibility = 'hidden'; fxC._ge = 1; fxClean = 1; world.appendChild(fxC);
     // Linsen-Glanz und Perlmutt-Schimmer (erst unten in der Lichtung)
     flare = document.createElement('div'); flare.className = 'ak-flare';
     [[.22, .1, '#fae4b4', .35], [.45, .05, '#c3b2fa', .3], [.62, .16, '#96dcf5', .18], [.8, .07, '#f8bed7', .28]].forEach(function (f) {
@@ -2397,7 +2399,7 @@
   }
 
   // ---------- Takt ----------
-  var ptr = { x: 0, y: 0, tx: 0, ty: 0 }, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
+  var ptr = { x: 0, y: 0, tx: 0, ty: 0, sx: 0, sy: 0 }, flk = 0, pan = 0, run = false, raf = 0, tBoot = 0, lastT = 0, shown = false, flown = false, fl = null, cover = null, litOn = null, fxClean = 0, wind = [],
       drag = null, dragged = 0, tgY = 0, XR = 0, sunT0 = '', tFz = -1, sways = [], farOn = null, reOn = 0, covT = 0, dn = [0, 0, 0];
   // Maus und Finger schieben die Ebenen leicht, je nachdem, wo sie gerade sind – genau wie in der allerersten Fassung («das war top»).
   // Am Computer folgt das Bild der Maus, am Handy dem Finger, solange er aufliegt; danach gleitet es zurück in die Mitte.
@@ -2416,7 +2418,7 @@
     if (e.pointerType !== 'mouse') aim(e);   // Finger: schon beim Auflegen, nicht erst beim Bewegen
     if (fl) { fl.rate = 9; return; }   // Antippen während des Flugs: schnell zu Ende fliegen
     if (!AK.freePan || !shown || reOn || e.button > 0 || inWheel(e)) return;
-    drag = { id: e.pointerId, y: e.clientY, cy: tgY, on: 0, py: e.clientY, pt: e.timeStamp, vy: 0 };
+    flk = 0; drag = { id: e.pointerId, y: e.clientY, cy: tgY, on: 0, py: e.clientY, pt: e.timeStamp, vy: 0 };
   }, true);
   window.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -2432,7 +2434,9 @@
   function endDrag(e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.on) {   // beim Loslassen gleitet die Kamera noch ein Stück weiter
-      if (e.type === 'pointerup' && e.timeStamp - drag.pt < 90) tgY = clamp(tgY + drag.vy * 380, 0, camT);
+      // Mit dem Finger (Hugo 30.11., 21:28): Der Schwung kam bisher im Augenblick des Loslassens dazu – das Bild wurde auf einen Schlag
+      // schneller (nachgerechnet: von 9 auf 14 px je Bild). Jetzt kommt derselbe Weg weich über rund 0.3 s dazu (flk, im Takt): kein Sprung im Tempo.
+      if (e.type === 'pointerup' && e.timeStamp - drag.pt < 90) { if (e.pointerType === 'mouse') tgY = clamp(tgY + drag.vy * 380, 0, camT); else flk = drag.vy * 380; }
       dragged = 1; setTimeout(function () { dragged = 0; }, 80); root.classList.remove('ak-drag');
     }
     drag = null;
@@ -2572,6 +2576,7 @@
       }
     } else if (AK.freePan) {   // von Hand: die Kamera zieht gemütlich nach
       var kk = 1 - Math.exp(-dt / AK.panSoft);
+      if (flk) { var fd = flk * (1 - Math.exp(-dt / 140)); if (Math.abs(flk - fd) < .5) fd = flk; flk -= fd; tgY = clamp(tgY + fd, 0, camT); }   // Schwung nach dem Loslassen: kommt über rund 0.3 s dazu (siehe endDrag)
       cam += (tgY - cam) * kk;
       if (Math.abs(tgY - cam) < .05) cam = tgY;
     }
@@ -2580,8 +2585,12 @@
     var p = drawWheel(); settle(now); capTick(now);
     var pn = items.length > 1 ? p / (items.length - 1) - .5 : 0;
     pan += (pn - pan) * .06;
-    var pk = touch ? .035 : .06;   // am Handy folgt das Bild dem Finger noch etwas weicher (wie am Anfang)
-    ptr.x += (ptr.tx - ptr.x) * pk; ptr.y += (ptr.ty - ptr.y) * pk;
+    // Am Handy folgt das Bild dem Finger noch etwas weicher (wie am Anfang). Hugo 30.11., 21:28 (iPhone): «das Ruckeln, wenn ich beim Swipen
+    // loslasse und ansetze». Bild für Bild nachgerechnet: Beim Ansetzen sprang das Ziel zum Finger, beim Loslassen zurück in die Mitte, und das
+    // Bild fuhr jedes Mal sofort mit vollem Tempo los (bis 0.6 px je Bild aus dem Stand, beim Loslassen in die Gegenrichtung). Jetzt in zwei
+    // Stufen: es fährt aus dem Stand weich an und kehrt weich um. Weg und Dauer bleiben gleich (2 × .07 statt 1 × .035).
+    if (touch) { ptr.sx += (ptr.tx - ptr.sx) * .07; ptr.sy += (ptr.ty - ptr.sy) * .07; ptr.x += (ptr.sx - ptr.x) * .07; ptr.y += (ptr.sy - ptr.y) * .07; }
+    else { ptr.x += (ptr.tx - ptr.x) * .06; ptr.y += (ptr.ty - ptr.y) * .06; }
     if (lv >= 3 && tFz < 0) tFz = t;
     var td = tFz < 0 ? t : tFz;   // Stufe 3: Schweben, Wolken und Bänder bleiben stehen, wo sie gerade sind (nur Finger, Maus und Rad bewegen das Bild noch)
     var dr = reduce ? 0 : AK.drift;   // der Blick schwebt leicht von selbst, genau wie am Anfang
@@ -2648,11 +2657,12 @@
 
   function drawFx(now, vel) {
     if (!fxX) return;
-    var t = now - tStart, i, sp = Math.abs(vel), near = shown && cam < H * 1.25; nowT = t;
+    var t = now - tStart, i, sp = Math.abs(vel), near = AK.fx && shown && cam < H * 1.25; nowT = t;
     if (lv >= 3) return;
     var wnd = sp > 1.5 && lv < 1;
-    if (!wnd && !near) { if (!fxClean) { fxX.clearRect(0, 0, W, H); fxClean = 1; fxC._gd = fxC._ge = 1; } return; }   // weit oben und ohne Fahrtwind gibt es nichts zu malen
+    if (!wnd && !near) { if (!fxClean) { fxX.clearRect(0, 0, W, H); fxClean = 1; fxC._gd = fxC._ge = 1; fxC.style.visibility = 'hidden'; } return; }   // weit oben und ohne Fahrtwind gibt es nichts zu malen
     if (!wnd && sp < .3 && fN % (lv ? 3 : 2)) return;   // steht die Kamera, genügt jedes zweite Bild: die Glühwürmchen schweben langsam
+    if (fxClean) fxC.style.visibility = 'visible';
     fxClean = 0; fxC._gd = 1; fxC._ge = 0;
     fxX.clearRect(0, 0, W, H);
     fxX.globalCompositeOperation = 'lighter';
