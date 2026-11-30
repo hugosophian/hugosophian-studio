@@ -388,15 +388,16 @@
         goIn(a, rest > 0 ? rest : CONFIG.goScrollDelay);   // Hugo 11:09: kommt er erst beim Scrollen ins Bild, kurz danach
       });
     }, { threshold: 1 }) : null;   // ganz im Bild
+    var noGo = /[?&]hp-schrift=0/.test(location.search);   // Prüfhilfe: ?hp-schrift=0 – «Galerie öffnen» steht sofort da, ohne Einschreiben (zum Vergleichen)
     function goArm(a, wait) {
       if (!a) return;
-      if (!CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
+      if (noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
       a.__goT = performance.now() + wait; a.classList.add('hp-go-wait');
       goIO.unobserve(a); goIO.observe(a);   // neu beobachten: ist er schon sichtbar, meldet sich der Beobachter sofort
     }
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
-      if (!CONFIG.goAnim || reduce || !a || !a.animate) return;
+      if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe
@@ -1462,6 +1463,7 @@
       }
       // Computer (Hugo 24.11.): die Maus zieht immer eine Welle wie der Finger am Handy und wischt den Andock-Effekt weg
       var mWave = 0, mAcc = 0, mLast = 0;
+      var noMW = /[?&]hp-welle=0/.test(location.search);   // Prüfhilfe: ?hp-welle=0 – am Computer löst die Maus keine Welle aus (zum Vergleichen)
       var lmx = -1, lmy = -1;
       stage.addEventListener('mousemove', function (e) {
         // nur echte Mausbewegung (der Browser meldet auch «Bewegung», wenn sich unter der ruhenden Maus etwas verschiebt)
@@ -1470,7 +1472,7 @@
         if (mdd < 3) return;
         lmx = e.clientX; lmy = e.clientY;
         // Hugo 24.11.: die Maus zieht am Computer immer eine Welle wie der Finger am Handy (Text liegt darüber, bleibt ruhig)
-        if (!desk || busy() || root.classList.contains('is-info') || dsunOn) return;   // bei der Sonne keine neuen Wellen (die laufende läuft zu Ende)
+        if (!desk || busy() || root.classList.contains('is-info') || dsunOn || noMW) return;   // bei der Sonne keine neuen Wellen (die laufende läuft zu Ende)
         var now = performance.now(), wv = waves[waves.length - 1];
         // Hugo 25.11. (19:10): ganz kleine Mausbewegungen lösen keine Welle aus – eine neue Welle beginnt erst, wenn die Maus
         // in einem Zug mindestens CONFIG.mouseMin px zurückgelegt hat (Pause über 350 ms = neuer Zug)

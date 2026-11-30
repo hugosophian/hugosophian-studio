@@ -24,15 +24,16 @@
         goIn(a, rest > 0 ? rest : CONFIG.goScrollDelay);   // Hugo 11:09: kommt er erst beim Scrollen ins Bild, kurz danach
       });
     }, { threshold: 1 }) : null;   // ganz im Bild
+    var noGo = /[?&]hp-schrift=0/.test(location.search);   // Prüfhilfe: ?hp-schrift=0 – «Galerie öffnen» steht sofort da, ohne Einschreiben (zum Vergleichen)
     function goArm(a, wait) {
       if (!a) return;
-      if (!CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
+      if (noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
       a.__goT = performance.now() + wait; a.classList.add('hp-go-wait');
       goIO.unobserve(a); goIO.observe(a);   // neu beobachten: ist er schon sichtbar, meldet sich der Beobachter sofort
     }
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
-      if (!CONFIG.goAnim || reduce || !a || !a.animate) return;
+      if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe

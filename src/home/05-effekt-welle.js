@@ -916,6 +916,7 @@
       }
       // Computer (Hugo 24.11.): die Maus zieht immer eine Welle wie der Finger am Handy und wischt den Andock-Effekt weg
       var mWave = 0, mAcc = 0, mLast = 0;
+      var noMW = /[?&]hp-welle=0/.test(location.search);   // Prüfhilfe: ?hp-welle=0 – am Computer löst die Maus keine Welle aus (zum Vergleichen)
       var lmx = -1, lmy = -1;
       stage.addEventListener('mousemove', function (e) {
         // nur echte Mausbewegung (der Browser meldet auch «Bewegung», wenn sich unter der ruhenden Maus etwas verschiebt)
@@ -924,7 +925,7 @@
         if (mdd < 3) return;
         lmx = e.clientX; lmy = e.clientY;
         // Hugo 24.11.: die Maus zieht am Computer immer eine Welle wie der Finger am Handy (Text liegt darüber, bleibt ruhig)
-        if (!desk || busy() || root.classList.contains('is-info') || dsunOn) return;   // bei der Sonne keine neuen Wellen (die laufende läuft zu Ende)
+        if (!desk || busy() || root.classList.contains('is-info') || dsunOn || noMW) return;   // bei der Sonne keine neuen Wellen (die laufende läuft zu Ende)
         var now = performance.now(), wv = waves[waves.length - 1];
         // Hugo 25.11. (19:10): ganz kleine Mausbewegungen lösen keine Welle aus – eine neue Welle beginnt erst, wenn die Maus
         // in einem Zug mindestens CONFIG.mouseMin px zurückgelegt hat (Pause über 350 ms = neuer Zug)
