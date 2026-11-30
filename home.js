@@ -75,8 +75,11 @@
     desk:       992,    // ab dieser Breite (px) und mit Maus: Bilder nebeneinander
     deskOpen:   0.52,   // Breite des geöffneten Bildes samt Text (Anteil)
     deskSide:   0.2,    // Breite der Textspalte (Anteil)
-    deskStiff:  150,    // Feder beim Aufschieben
-    deskDamp:   0.6,    // kleiner = mehr Nachwippen
+    // Hugo 30.11., 17:36 (Video am MacBook): «es ruckelt wie zwei mal, wenn es aufgeht, anstatt smooth aufzugehen». Das war die Feder: Sie schoss
+    // übers Ziel (rund 50 px) und kam zurück – zwei Bewegungen von je 0.3 s. Jetzt ohne Nachwippen (deskDamp 1) und etwas ruhiger (150 → 95):
+    // eine einzige weiche Bewegung, 90 % nach 0.4 s. Vorher: deskStiff 150, deskDamp 0.6.
+    deskStiff:  95,     // Feder beim Aufschieben (grösser = schneller)
+    deskDamp:   1,      // 1 = ohne Nachwippen; kleiner = mehr Nachwippen
     deskTitle:  0.9,    // der längste Titel füllt so viel der Bildbreite
     deskTextFrom: 0.25, // Computer: Text der Spalte blendet ein, sobald sie so weit offen ist …
     deskTextSpan: 0.25, // … und ist nach diesem Stück ganz da
