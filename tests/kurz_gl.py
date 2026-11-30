@@ -36,7 +36,7 @@ async def main():
         check('Computer: Grafikfläche da, Aufbau unsichtbar', st[0] == '0' and st[1] == 1 and st[2] > 0 and info is not None, str(st) + ' ' + str(info))
         for name, call in [('Ruhe', '__akSeek(1)'), ('Flug 60 %', '__akSeek(.6)'), ('Flug 20 %', '__akSeek(.2)')]:
             await pg.evaluate(call); await pg.wait_for_timeout(2600 if name == 'Ruhe' else 300)
-            await pg.evaluate("document.getAnimations().forEach(a=>{try{if(a instanceof CSSAnimation)a.pause()}catch(e){}})")   # sonst läuft z. B. der Flügelschlag zwischen Malen und Nachmessen weiter
+            await pg.evaluate("document.getAnimations().forEach(a=>{try{if(a instanceof CSSAnimation){a.pause();a.currentTime=a.currentTime}}catch(e){}})")   # sonst läuft z. B. der Flügelschlag zwischen Malen und Nachmessen weiter
             await pg.evaluate(call)
             n = 0; worst = 0
             for l in await pg.evaluate('__akGLL()'):
