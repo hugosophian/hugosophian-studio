@@ -11,7 +11,8 @@
     //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
     //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
     var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
-    var PV = {};   // Varianten der Selbst-Messung (?hp-probe=1, siehe 18z-probe.js); sonst immer leer
+    var PV = {};   // Varianten der Selbst-Messung (?hp-probe=1, siehe 18z-probe.js); sonst leer
+    try { var gMo = /[?&]hp-go=(\w+)/.exec(location.search); if (gMo) PV.go = gMo[1]; } catch (er) {}   // Prüfhilfe: ?hp-go=pre zeigt eine Variante des Einschreibens zum Anschauen
     function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
     if (MS) (function () {
       var el = document.createElement('pre'), lastT = 0;
@@ -59,19 +60,42 @@
       if (a) a.classList.remove('hp-go-wait');
       if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       msMark('schrift');
+      var last = 0, els = [];
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe
         // von unten (0.42 s, .22,1,.36,1, 18 ms versetzt) und schimmert dabei 1 s in Hirsch-Perlmutt mit Schein (.6em → .4em).
         // Die Unschärfe ist ein Schein der Buchstabenfarbe statt filter: blur (filter auf jedem Buchstaben liess das About am
         // Handy ruckeln, 25.11. 18:19). Vorher: ohne Unschärfe, 0.9 s, Schein .5em.
-        var pc = HP_PEARL[i % HP_PEARL.length], d = base + i * 18, fin = getComputedStyle(c).color;
-        try { c.animate([{ opacity: 0, transform: 'translateY(.35em)' }, { opacity: 1, transform: 'translateY(0)' }],
+        var pc = HP_PEARL[i % HP_PEARL.length], d = base + i * 18, fin = getComputedStyle(c).color, gm = PV.go || '';
+        last = Math.max(last, d + 1000); els.push(c);
+        // (gm: Varianten der Selbst-Messung ?hp-probe=1 – '' = wie immer)
+        if (gm !== 'glow') try { c.animate([{ opacity: 0, transform: 'translateY(.35em)' }, { opacity: 1, transform: 'translateY(0)' }],
           { duration: 420, delay: d, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); } catch (er) {}
-        try { c.animate([{ color: 'rgba(255,255,255,0)', textShadow: '0 0 4px ' + pc }, { color: pc, textShadow: '0 0 .6em ' + pc, offset: 0.25 },
+        if (gm === 'rise') return;
+        if (gm === 'keep') c.style.willChange = 'transform, opacity';
+        if (gm === 'pre') {
+          // Schein vorgemalt: zwei Kopien des Buchstabens (Perlmutt mit Schein, Endfarbe) liegen über ihm, nur ihre Deckkraft läuft
+          var txt = c.textContent;
+          var mk = function (css) { var e = document.createElement('i'); e.setAttribute('aria-hidden', 'true'); e.textContent = txt; e.style.cssText = 'position:absolute;left:0;top:0;font-style:normal;pointer-events:none;' + css; c.appendChild(e); return e; };
+          c.style.position = 'relative'; c.style.color = 'transparent';
+          var g = mk('color:' + pc + ';text-shadow:0 0 .5em ' + pc), f = mk('color:' + fin);
+          try {
+            g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, delay: d, easing: 'ease-out', fill: 'both' });
+            f.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 1000, delay: d, easing: 'ease-out', fill: 'both' });
+          } catch (er) {}
+          return;
+        }
+        try { c.animate(gm === 'nosh' ? [{ color: 'rgba(255,255,255,0)' }, { color: pc, offset: 0.25 }, { color: pc, offset: 0.4 }, { color: fin }] :
+            [{ color: 'rgba(255,255,255,0)', textShadow: '0 0 4px ' + pc }, { color: pc, textShadow: '0 0 .6em ' + pc, offset: 0.25 },
             { color: pc, textShadow: '0 0 .4em ' + pc, offset: 0.4 }, { color: fin, textShadow: '0 0 0 transparent' }],
           { duration: 1000, delay: d, easing: 'ease-out', fill: 'backwards' }); } catch (er) {}
       });
+      // nach dem letzten Buchstaben alles auf einmal zurücksetzen (Varianten 'keep' und 'pre')
+      if (PV.go === 'keep' || PV.go === 'pre') { var pg = PV.go; setTimeout(function () { els.forEach(function (c) {
+        if (pg === 'keep') c.style.willChange = '';
+        else { [].slice.call(c.querySelectorAll('i')).forEach(function (e) { e.remove(); }); c.style.color = ''; c.style.position = ''; }
+      }); }, last + 60); }
     }
     var deskMQ = window.matchMedia('(min-width: ' + CONFIG.desk + 'px) and (hover: hover) and (pointer: fine)');
     var links = {};
