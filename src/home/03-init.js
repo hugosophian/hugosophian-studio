@@ -60,6 +60,8 @@
       if (a) a.classList.remove('hp-go-wait');
       if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       msMark('schrift');
+      // Variante 'fade' (Hugo 1.12., 12:08: «einfach mit einem div und fade»): der ganze Link blendet als ein Stück ein
+      if (PV.go === 'fade') { try { a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: base, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); } catch (er) {} return; }
       var last = 0, els = [];
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
