@@ -16,7 +16,7 @@
       // „Hugo Sophian Studio“ fahren. Der Text steht ebenfalls rechts davon, unter dem Schriftzug bleibt es leer.
       var rr = root.getBoundingClientRect();
       var top = Math.max(12, W * 0.03), left = W * 0.05, gap = Math.max(14, W * 0.045), right = W * 0.05;
-      if (brand) { var br = brand.getBoundingClientRect(); top = br.top - rr.top; left = br.right - rr.left + gap; }
+      if (brand) { var br = brand.getBoundingClientRect(); top = br.top - rr.top; left = br.right - rr.left + gap; brandL = br.left - rr.left; }
       root.style.setProperty('--hp-info-left', left.toFixed(0) + 'px');
       root.style.setProperty('--hp-info-top', (top + H * 0.12).toFixed(0) + 'px');
       if (s.title) {

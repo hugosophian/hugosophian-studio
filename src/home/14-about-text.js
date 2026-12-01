@@ -1,4 +1,5 @@
     // ---------- About (Bereichs-Text) wie bei Mario ----------
+    var brandL = -1;   // linke Kante des Schriftzugs in der Bühne (−1 = neu messen)
     function setDialog(el, on) { if (!el) return; el.setAttribute('aria-hidden', on ? 'false' : 'true'); if ('inert' in el) el.inert = !on; }
     var info = document.createElement('div'); info.className = 'hp-info';
     info.setAttribute('role', 'dialog'); info.setAttribute('aria-modal', 'true');
@@ -141,7 +142,8 @@
       // 30.11. (nachts, Hugos Aufnahmen): Umgeschaltet wurde schon in seiner Mitte. Die linke Hälfte stand dann für rund 0.15 s schwarz über dem
       // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
       // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
-      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brand.offsetLeft);
+      // (brandL: linke Kante des Schriftzugs, einmal beim Öffnen gemessen – nicht in jedem Bild abfragen, siehe render)
+      else if (brand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }

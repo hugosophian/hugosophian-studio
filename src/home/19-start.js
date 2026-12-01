@@ -85,10 +85,10 @@
     function fitSidesSoon() { clearTimeout(fitSidesT); fitSidesT = setTimeout(fitSides, 150); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSidesSoon); else fitSidesSoon();
     window.addEventListener('load', fitSidesSoon);
-    window.addEventListener('resize', function () { sizeDirty = true; fitTitles(); render(); fitSidesSoon(); });
+    window.addEventListener('resize', function () { sizeDirty = mobDirty = true; brandL = -1; fitTitles(); render(); fitSidesSoon(); });
     window.addEventListener('scroll', function () { stageBox = null; }, { passive: true });
-    if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = true; }).observe(stage); } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
-    window.addEventListener('pageshow', function (e) { if (e.persisted) { render(); if (!introOn) mbShow(); } });
+    if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = mobDirty = true; brandL = -1; }).observe(stage); sizeRO = true; } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { mobDirty = true; brandL = -1; render(); if (!introOn) mbShow(); } });
     fitViewport();
   }
 

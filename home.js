@@ -521,7 +521,7 @@
     // abgefragt, gleich nachdem Breiten geschrieben waren. Jede Abfrage zwang den Browser, das Layout sofort neu zu rechnen: im Mittel
     // 4 ms pro Bild, in Spitzen 20 bis 37 ms – das war das Ruckeln. Jetzt wird am Computer nur noch nach einer Grössenänderung gemessen
     // (sizeDirty); im Takt rechnet alles mit den Zahlen, die renderDesk selbst gesetzt hat (s.g).
-    var sizeDirty = true, stageBox = null;   // F = angezeigt, C = Ziel (in Bildern)
+    var sizeDirty = true, mobDirty = true, sizeRO = false, stageBox = null;   // F = angezeigt, C = Ziel (in Bildern)
     // Hugo 24.11.: Start-Karte über den Link wählen – z. B. hugosophian.studio/?model oder /?creator (auch ?start=model
     // oder #model). Passt auf den CMS-Namen (mechanic, kunst, musik, persona) oder den Titel (Alchemist, Creator, Singer, Model).
     // Diese Karte fliegt in der Mitte ein und ist danach das erste Bild; ohne Angabe wie bisher die erste Karte.
@@ -1482,12 +1482,14 @@
         // Gemessen am MacBook: jede laufende Welle kostet Rechenzeit – mit 5 Wellen fiel die Seite auf 35 Bilder pro Sekunde (wavePxDesk).
         if (desk) for (var gd = 0; gd < NW; gd++) {
           var live = 0; for (var q2 = 0; q2 < waves.length; q2++) if (!waves[q2].fade0 && !(waves[q2].sp2 < 0)) live++;
-          if (live <= CONFIG.waveMaxDesk) break;
+          if (live <= wMaxDesk) break;
           var iG = weakest(now, wv, true); if (iG < 0) break; waves[iG].fade0 = now;
         }
       }
       // Computer (Hugo 24.11.): die Maus zieht immer eine Welle wie der Finger am Handy und wischt den Andock-Effekt weg
       var mWave = 0, mAcc = 0, mLast = 0;
+      // Prüfhilfe: ?hp-wmax=4 – so viele Wellen laufen am Computer voll (statt CONFIG.waveMaxDesk), zum Messen auf einem Gerät
+      var wMaxDesk = CONFIG.waveMaxDesk; try { var wMx = /[?&]hp-wmax=(\d)/.exec(location.search); if (wMx) wMaxDesk = Math.max(1, Math.min(NW - 1, +wMx[1])); } catch (er) {}
       var noMW = /[?&]hp-welle=0/.test(location.search);   // Prüfhilfe: ?hp-welle=0 – am Computer löst die Maus keine Welle aus (zum Vergleichen)
       var lmx = -1, lmy = -1;
       stage.addEventListener('mousemove', function (e) {
@@ -1610,10 +1612,15 @@
 
     // ---------- Zeichnen ----------
     function render(dt) {
-      if (!desk || sizeDirty || introOn || W < 2) {
+      // Grösse der Bühne nur messen, wenn sie sich geändert haben kann. Seit 1.12. auch am Handy (mobDirty; gesetzt von resize und vom
+      // ResizeObserver der Bühne): Vorher fragte jedes Bild die Grösse ab. Solange der Close-Knopf hochspringt und «Galerie öffnen» sich
+      // schreibt, ist das Layout in jedem Bild offen – die Abfrage zwang den Browser dann mitten im Takt zu Stil und Layout (in Hugos
+      // Messung vom iPhone kamen genau dort Bilder verspätet). Ohne ResizeObserver (alte Browser) wie bisher in jedem Bild.
+      if ((desk ? sizeDirty : (mobDirty || !sizeRO)) || introOn || W < 2) {
         W = stage.clientWidth || window.innerWidth;
         H = stage.clientHeight || window.innerHeight;
         if (desk) { sizeDirty = false; stageBox = null; slides.forEach(function (q) { q.bh = 0; }); }
+        else mobDirty = false;
       }
       if (introOn) renderIntro();
       else if (desk) renderDesk();
@@ -2391,6 +2398,7 @@
     });
 
     // ---------- About (Bereichs-Text) wie bei Mario ----------
+    var brandL = -1;   // linke Kante des Schriftzugs in der Bühne (−1 = neu messen)
     function setDialog(el, on) { if (!el) return; el.setAttribute('aria-hidden', on ? 'false' : 'true'); if ('inert' in el) el.inert = !on; }
     var info = document.createElement('div'); info.className = 'hp-info';
     info.setAttribute('role', 'dialog'); info.setAttribute('aria-modal', 'true');
@@ -2533,7 +2541,8 @@
       // 30.11. (nachts, Hugos Aufnahmen): Umgeschaltet wurde schon in seiner Mitte. Die linke Hälfte stand dann für rund 0.15 s schwarz über dem
       // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
       // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
-      else if (brand) brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brand.offsetLeft);
+      // (brandL: linke Kante des Schriftzugs, einmal beim Öffnen gemessen – nicht in jedem Bild abfragen, siehe render)
+      else if (brand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }
@@ -2668,7 +2677,7 @@
       // „Hugo Sophian Studio“ fahren. Der Text steht ebenfalls rechts davon, unter dem Schriftzug bleibt es leer.
       var rr = root.getBoundingClientRect();
       var top = Math.max(12, W * 0.03), left = W * 0.05, gap = Math.max(14, W * 0.045), right = W * 0.05;
-      if (brand) { var br = brand.getBoundingClientRect(); top = br.top - rr.top; left = br.right - rr.left + gap; }
+      if (brand) { var br = brand.getBoundingClientRect(); top = br.top - rr.top; left = br.right - rr.left + gap; brandL = br.left - rr.left; }
       root.style.setProperty('--hp-info-left', left.toFixed(0) + 'px');
       root.style.setProperty('--hp-info-top', (top + H * 0.12).toFixed(0) + 'px');
       if (s.title) {
@@ -2986,7 +2995,7 @@
       root.classList.toggle('is-desk', desk);
       closeInfo(); setHov(-1); dsunStop(); sunHome(); dsunWall();
       slides.forEach(function (s) { s.o = 0; s.ov = 0; });
-      F = C = Math.round(F); Cg = null;
+      F = C = Math.round(F); Cg = null; mobDirty = true;
       clearInline();
       slides.forEach(function (s) { if (s.title) s.title.style.fontSize = ''; });
       fitTitles(); render();
@@ -3110,10 +3119,10 @@
     function fitSidesSoon() { clearTimeout(fitSidesT); fitSidesT = setTimeout(fitSides, 150); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSidesSoon); else fitSidesSoon();
     window.addEventListener('load', fitSidesSoon);
-    window.addEventListener('resize', function () { sizeDirty = true; fitTitles(); render(); fitSidesSoon(); });
+    window.addEventListener('resize', function () { sizeDirty = mobDirty = true; brandL = -1; fitTitles(); render(); fitSidesSoon(); });
     window.addEventListener('scroll', function () { stageBox = null; }, { passive: true });
-    if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = true; }).observe(stage); } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
-    window.addEventListener('pageshow', function (e) { if (e.persisted) { render(); if (!introOn) mbShow(); } });
+    if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = mobDirty = true; brandL = -1; }).observe(stage); sizeRO = true; } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { mobDirty = true; brandL = -1; render(); if (!introOn) mbShow(); } });
     fitViewport();
   }
 

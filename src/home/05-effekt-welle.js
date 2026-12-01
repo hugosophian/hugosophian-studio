@@ -910,12 +910,14 @@
         // Gemessen am MacBook: jede laufende Welle kostet Rechenzeit – mit 5 Wellen fiel die Seite auf 35 Bilder pro Sekunde (wavePxDesk).
         if (desk) for (var gd = 0; gd < NW; gd++) {
           var live = 0; for (var q2 = 0; q2 < waves.length; q2++) if (!waves[q2].fade0 && !(waves[q2].sp2 < 0)) live++;
-          if (live <= CONFIG.waveMaxDesk) break;
+          if (live <= wMaxDesk) break;
           var iG = weakest(now, wv, true); if (iG < 0) break; waves[iG].fade0 = now;
         }
       }
       // Computer (Hugo 24.11.): die Maus zieht immer eine Welle wie der Finger am Handy und wischt den Andock-Effekt weg
       var mWave = 0, mAcc = 0, mLast = 0;
+      // Prüfhilfe: ?hp-wmax=4 – so viele Wellen laufen am Computer voll (statt CONFIG.waveMaxDesk), zum Messen auf einem Gerät
+      var wMaxDesk = CONFIG.waveMaxDesk; try { var wMx = /[?&]hp-wmax=(\d)/.exec(location.search); if (wMx) wMaxDesk = Math.max(1, Math.min(NW - 1, +wMx[1])); } catch (er) {}
       var noMW = /[?&]hp-welle=0/.test(location.search);   // Prüfhilfe: ?hp-welle=0 – am Computer löst die Maus keine Welle aus (zum Vergleichen)
       var lmx = -1, lmy = -1;
       stage.addEventListener('mousemove', function (e) {

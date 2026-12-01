@@ -29,7 +29,7 @@
     // abgefragt, gleich nachdem Breiten geschrieben waren. Jede Abfrage zwang den Browser, das Layout sofort neu zu rechnen: im Mittel
     // 4 ms pro Bild, in Spitzen 20 bis 37 ms – das war das Ruckeln. Jetzt wird am Computer nur noch nach einer Grössenänderung gemessen
     // (sizeDirty); im Takt rechnet alles mit den Zahlen, die renderDesk selbst gesetzt hat (s.g).
-    var sizeDirty = true, stageBox = null;   // F = angezeigt, C = Ziel (in Bildern)
+    var sizeDirty = true, mobDirty = true, sizeRO = false, stageBox = null;   // F = angezeigt, C = Ziel (in Bildern)
     // Hugo 24.11.: Start-Karte über den Link wählen – z. B. hugosophian.studio/?model oder /?creator (auch ?start=model
     // oder #model). Passt auf den CMS-Namen (mechanic, kunst, musik, persona) oder den Titel (Alchemist, Creator, Singer, Model).
     // Diese Karte fliegt in der Mitte ein und ist danach das erste Bild; ohne Angabe wie bisher die erste Karte.

@@ -1,9 +1,14 @@
     // ---------- Zeichnen ----------
     function render(dt) {
-      if (!desk || sizeDirty || introOn || W < 2) {
+      // Grösse der Bühne nur messen, wenn sie sich geändert haben kann. Seit 1.12. auch am Handy (mobDirty; gesetzt von resize und vom
+      // ResizeObserver der Bühne): Vorher fragte jedes Bild die Grösse ab. Solange der Close-Knopf hochspringt und «Galerie öffnen» sich
+      // schreibt, ist das Layout in jedem Bild offen – die Abfrage zwang den Browser dann mitten im Takt zu Stil und Layout (in Hugos
+      // Messung vom iPhone kamen genau dort Bilder verspätet). Ohne ResizeObserver (alte Browser) wie bisher in jedem Bild.
+      if ((desk ? sizeDirty : (mobDirty || !sizeRO)) || introOn || W < 2) {
         W = stage.clientWidth || window.innerWidth;
         H = stage.clientHeight || window.innerHeight;
         if (desk) { sizeDirty = false; stageBox = null; slides.forEach(function (q) { q.bh = 0; }); }
+        else mobDirty = false;
       }
       if (introOn) renderIntro();
       else if (desk) renderDesk();

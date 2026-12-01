@@ -130,6 +130,8 @@ async def main():
         await pg.add_init_script(INIT)
         await pg.add_init_script("""try{delete window.requestIdleCallback}catch(e){};window.requestIdleCallback=undefined;window.__parse=[];
           (function(){var P=DOMParser.prototype.parseFromString;DOMParser.prototype.parseFromString=function(){window.__parse.push(performance.now());return P.apply(this,arguments)};})();
+          window.__lq=0;(function(){function g(proto,p){var d=Object.getOwnPropertyDescriptor(proto,p);if(!d||!d.get)return;Object.defineProperty(proto,p,{get:function(){window.__lq++;return d.get.call(this)},set:d.set,configurable:true});}
+            ['offsetLeft','offsetWidth','offsetHeight'].forEach(function(p){g(HTMLElement.prototype,p)});['clientWidth','clientHeight'].forEach(function(p){g(Element.prototype,p)});})();
           window.__p=function(k,x,y,win){var el=win?window:(document.elementFromPoint(x,y)||document.body);
             el.dispatchEvent(new PointerEvent(k,{bubbles:true,cancelable:true,composed:true,pointerId:7,pointerType:'touch',isPrimary:true,button:0,buttons:k==='pointerup'?0:1,clientX:x,clientY:y}));};
           window.__s=function(){var r=document.querySelector('[data-hp]'),v=[].filter.call(r.querySelectorAll('.hp-slide'),function(s){return s.classList.contains('is-vis')});
@@ -146,7 +148,7 @@ async def main():
         await pg.evaluate("__p('pointerdown',200,520)"); await fr(2)
         for i in range(1, 11):
             await pg.evaluate("__p('pointermove',200,%d,1)" % (520 - 17 * i)); await fr(1)
-        await pg.evaluate("__p('pointerup',200,350,1)"); k0 = len(seq); await fr(110)
+        await pg.evaluate("__p('pointerup',200,350,1)"); k0 = len(seq); await pg.evaluate('__lq=0'); await fr(110); lq1 = await pg.evaluate('__lq')
         pos = [q[0] for q in seq]; vel = [pos[i] - pos[i - 1] for i in range(1, len(pos))]
         # nur bis das obere Bild verschwindet (danach misst top das nächste Bild)
         end = next((i for i in range(k0, len(vel)) if abs(vel[i]) > 300), len(vel))
@@ -157,12 +159,14 @@ async def main():
         # Textfläche auf dem zweiten Bild (Galerie-Bereich) öffnen
         await frames(pg, 1500)
         seq = []; t_open = (await pg.evaluate('performance.now()'))
-        await pg.evaluate("__p('pointerdown',200,380)"); await fr(2); await pg.evaluate("__p('pointerup',200,380,1)"); await fr(260)
+        await pg.evaluate("__p('pointerdown',200,380)"); await fr(2); await pg.evaluate("__p('pointerup',200,380,1)"); await fr(3); await pg.evaluate('__lq=0'); await fr(257); lq2 = await pg.evaluate('__lq')
         isinfo = await pg.evaluate("document.querySelector('[data-hp]').classList.contains('is-info')")
         early = [q for q in seq if q[2] and q[4] > q[3] + 0.5]
         check('Handy: Schriftzug nie schwarz über dem Foto', isinfo and not early and seq[-1][2] == 1, 'offen %s, zu früh dunkel in %d Bildern, am Ende dunkel %s' % (isinfo, len(early), seq[-1][2] == 1))
         ps = [x - t_open for x in (await pg.evaluate('__parse')) if x >= t_open]
         check('Handy: Galerie wird erst in Ruhe vorgeladen', len(ps) >= 1 and min(ps) >= 1500, 'gelesen %s ms nach dem Tippen (Seite geht 1500 ms auf; früher nach rund 100 ms)' % ', '.join('%d' % x for x in ps))
+        # 1.12.: Im Takt fragt die Seite am Handy keine Grössen mehr ab (früher in jedem Bild Breite und Höhe der Bühne, beim Öffnen dazu die Lage des Schriftzugs)
+        check('Handy: im Takt keine Abfrage der Grösse', lq1 <= 20 and lq2 <= 50, 'nach dem Loslassen %d Abfragen in 110 Bildern (Grenze 20), beim Öffnen %d in 257 Bildern (Grenze 50)' % (lq1, lq2))
         check('Handy (Bewegung): keine JavaScript-Fehler', not herr, '; '.join(herr)[:300])
         await b.close()
 
