@@ -89,7 +89,11 @@
     goScrollDelay: 280, // Hugo 11:09: beim Hineinscrollen schreibt sich der Knopf so viel später ein (ms)
     goDelay:    0,      // zusätzliche Verzögerung (ms). Hugo 11:06: zeitlich wieder wie ursprünglich, dafür erst wenn sichtbar (vorher 200, 350)
     mouseMin:   24,     // Computer: so viele px muss die Maus in einem Zug machen, bevor eine Welle beginnt (Hugo 19:10: kleine Bewegungen ohne Welle)
-    goAnim:     true,   // Hugo 26.11. (23:37): wieder an, jetzt wie der Hinweis in der Galerie (Unschärfe + Perlmutt, goIn). 25.11. (18:25): aus
+    // Hugo 1.12.2026 (12:20): «Lass uns diese Animation komplett entfernen. Dass der Link einfach da steht.» Gemessen auf seinem iPhone
+    // (Selbst-Messung, archiv/selbst-messung-startseite.js): mit Einschreiben 6 bis 7 verspätete Bilder je Öffnen (genau wenn der
+    // Close-Knopf hochspringt), ohne 0. Teuer war die Kombination: Schein (text-shadow) je Bild neu gemalt, während jeder Buchstabe als
+    // eigene Ebene aufsteigt. Der Code des Einschreibens (goIn) bleibt, falls es je wieder gebraucht wird – dann besser ohne Schein.
+    goAnim:     false,  // vorher true (Hugo 26.11., 23:37: wie der Hinweis in der Galerie)
     infoMs:     MOTION.pageMs,   // About: Dauer (Mario: 1.5 s, Kurve 0.6, 0, 0.1, 1)
     // Hugo 25.11.: About wieder wie am 21.11. (Mario pur: weisse Seite von rechts, Bild zoomt hinein, kein Licht), Handy und Computer.
     // true = Sonne mit Welle (Stand 24.11., siehe effekt-bibliothek/06-sonne-welle.md). Die Sonnenstrahlen sollen später woanders hin.
@@ -376,8 +380,6 @@
     //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
     //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
     var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
-    var PV = {};   // Varianten der Selbst-Messung (?hp-probe=1, siehe 18z-probe.js); sonst leer
-    try { var gMo = /[?&]hp-go=(\w+)/.exec(location.search); if (gMo) PV.go = gMo[1]; } catch (er) {}   // Prüfhilfe: ?hp-go=pre zeigt eine Variante des Einschreibens zum Anschauen
     function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
     if (MS) (function () {
       var el = document.createElement('pre'), lastT = 0;
@@ -417,52 +419,27 @@
     var noGo = /[?&]hp-schrift=0/.test(location.search);   // Prüfhilfe: ?hp-schrift=0 – «Galerie öffnen» steht sofort da, ohne Einschreiben (zum Vergleichen)
     function goArm(a, wait) {
       if (!a) return;
-      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
+      if (noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
       a.__goT = performance.now() + wait; a.classList.add('hp-go-wait');
       goIO.unobserve(a); goIO.observe(a);   // neu beobachten: ist er schon sichtbar, meldet sich der Beobachter sofort
     }
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
-      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
+      if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       msMark('schrift');
-      // Variante 'fade' (Hugo 1.12., 12:08: «einfach mit einem div und fade»): der ganze Link blendet als ein Stück ein
-      if (PV.go === 'fade') { try { a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: base, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); } catch (er) {} return; }
-      var last = 0, els = [];
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
         // Hugo 26.11. (23:37): wie der Hinweis in der Galerie (galerie.js setHint) – jeder Buchstabe kommt aus der Unschärfe
         // von unten (0.42 s, .22,1,.36,1, 18 ms versetzt) und schimmert dabei 1 s in Hirsch-Perlmutt mit Schein (.6em → .4em).
         // Die Unschärfe ist ein Schein der Buchstabenfarbe statt filter: blur (filter auf jedem Buchstaben liess das About am
         // Handy ruckeln, 25.11. 18:19). Vorher: ohne Unschärfe, 0.9 s, Schein .5em.
-        var pc = HP_PEARL[i % HP_PEARL.length], d = base + i * 18, fin = getComputedStyle(c).color, gm = PV.go || '';
-        last = Math.max(last, d + 1000); els.push(c);
-        // (gm: Varianten der Selbst-Messung ?hp-probe=1 – '' = wie immer)
-        if (gm !== 'glow') try { c.animate([{ opacity: 0, transform: 'translateY(.35em)' }, { opacity: 1, transform: 'translateY(0)' }],
+        var pc = HP_PEARL[i % HP_PEARL.length], d = base + i * 18, fin = getComputedStyle(c).color;
+        try { c.animate([{ opacity: 0, transform: 'translateY(.35em)' }, { opacity: 1, transform: 'translateY(0)' }],
           { duration: 420, delay: d, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); } catch (er) {}
-        if (gm === 'rise') return;
-        if (gm === 'keep') c.style.willChange = 'transform, opacity';
-        if (gm === 'pre') {
-          // Schein vorgemalt: zwei Kopien des Buchstabens (Perlmutt mit Schein, Endfarbe) liegen über ihm, nur ihre Deckkraft läuft
-          var txt = c.textContent;
-          var mk = function (css) { var e = document.createElement('i'); e.setAttribute('aria-hidden', 'true'); e.textContent = txt; e.style.cssText = 'position:absolute;left:0;top:0;font-style:normal;pointer-events:none;' + css; c.appendChild(e); return e; };
-          c.style.position = 'relative'; c.style.color = 'transparent';
-          var g = mk('color:' + pc + ';text-shadow:0 0 .5em ' + pc), f = mk('color:' + fin);
-          try {
-            g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, delay: d, easing: 'ease-out', fill: 'both' });
-            f.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 1000, delay: d, easing: 'ease-out', fill: 'both' });
-          } catch (er) {}
-          return;
-        }
-        try { c.animate(gm === 'nosh' ? [{ color: 'rgba(255,255,255,0)' }, { color: pc, offset: 0.25 }, { color: pc, offset: 0.4 }, { color: fin }] :
-            [{ color: 'rgba(255,255,255,0)', textShadow: '0 0 4px ' + pc }, { color: pc, textShadow: '0 0 .6em ' + pc, offset: 0.25 },
+        try { c.animate([{ color: 'rgba(255,255,255,0)', textShadow: '0 0 4px ' + pc }, { color: pc, textShadow: '0 0 .6em ' + pc, offset: 0.25 },
             { color: pc, textShadow: '0 0 .4em ' + pc, offset: 0.4 }, { color: fin, textShadow: '0 0 0 transparent' }],
           { duration: 1000, delay: d, easing: 'ease-out', fill: 'backwards' }); } catch (er) {}
       });
-      // nach dem letzten Buchstaben alles auf einmal zurücksetzen (Varianten 'keep' und 'pre')
-      if (PV.go === 'keep' || PV.go === 'pre') { var pg = PV.go; setTimeout(function () { els.forEach(function (c) {
-        if (pg === 'keep') c.style.willChange = '';
-        else { [].slice.call(c.querySelectorAll('i')).forEach(function (e) { e.remove(); }); c.style.color = ''; c.style.position = ''; }
-      }); }, last + 60); }
     }
     var deskMQ = window.matchMedia('(min-width: ' + CONFIG.desk + 'px) and (hover: hover) and (pointer: fine)');
     var links = {};
@@ -2569,7 +2546,7 @@
       // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
       // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
       // (brandL: linke Kante des Schriftzugs, einmal beim Öffnen gemessen – nicht in jedem Bild abfragen, siehe render)
-      else if (brand && !PV.noBrand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
+      else if (brand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }
@@ -2984,9 +2961,8 @@
       if (on) {
         b.textContent = mbClose;
         b.setAttribute('aria-label', 'Bereich schliessen');
-        if (!w.classList.contains('lib-mb') && !PV.noScale) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
-        w.style.transitionTimingFunction = PV.bez ? 'cubic-bezier(.3,1.9,.5,1)' : '';
-        mbT = setTimeout(function () { msMark('knopf'); PV.popT = performance.now(); if (PV.noPop) return; w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
+        if (!w.classList.contains('lib-mb')) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
+        mbT = setTimeout(function () { msMark('knopf'); w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
       } else {
         w.classList.remove('lib-mb');
         mbT = setTimeout(function () {
@@ -3060,47 +3036,6 @@
       };
     })();
 
-    // ---------- Selbst-Messung ?hp-probe=1 (1.12.2026, nur Handy): was bremst, wenn der Close-Knopf hochspringt? ----------
-    // Hugos Aufnahmen mit Messanzeige: Bei jedem Öffnen kommen zwei bis drei Bilder verspätet, sobald der Knopf hochspringt – die Seite
-    // rechnet dabei unter 1 ms je Bild. Im Test-Browser lässt sich das nicht nachstellen. Mit dem Schalter öffnet und schliesst die Seite
-    // die Textfläche von allein, reihum in Varianten (PV), und zählt je Lauf die verspäteten Bilder in den 0.3 s ab dem Hochspringen.
-    // Am Ende steht eine Tabelle zum Abfotografieren. Ohne den Schalter passiert hier nichts.
-    if (/[?&]hp-probe=1/.test(location.search)) (function () {
-      // Runde 1 (11:36, iPhone): nur «ohne Schrift» war glatt (1 0 0 verspätete Bilder; normal 3 4 3, ohne Knopf 4 3 2, Knopf-Varianten und
-      // Schriftzug 3 bis 5) – es ist das Einschreiben von «Galerie öffnen», nicht der Knopf. Runde 2: welcher Teil des Einschreibens?
-      var V = [['A normal', {}], ['B ohne Schrift', { noGo: 1 }], ['G nur Aufsteigen', { go: 'rise' }], ['H nur Farbe+Schein', { go: 'glow' }], ['I ohne Schein', { go: 'nosh' }], ['J Ebenen bleiben', { go: 'keep' }], ['K Schein vorgemalt', { go: 'pre' }]];
-      var ROUNDS = 3, res = V.map(function () { return { late: [], max: [], auf: [] }; });
-      var el = document.createElement('pre');
-      el.style.cssText = 'position:fixed;left:4px;right:4px;top:34%;z-index:99999;margin:0;padding:6px 8px;font:11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:0;text-transform:none;color:#3f6;background:#000;pointer-events:none;white-space:pre';
-      document.body.appendChild(el);
-      var fr = [], lastT = 0, rec = false;
-      (function loop() { requestAnimationFrame(function (t) { if (rec && lastT) fr.push([t, t - lastT]); lastT = t; loop(); }); })();
-      function pad(s, n) { return (s + '                        ').slice(0, n); }
-      function show(head) {
-        el.textContent = head + '\n' + pad('Variante', 21) + pad('spaet', 9) + pad('groesstes', 10) + 'Knopf' + V.map(function (v, i) {
-          var r = res[i]; return '\n' + pad(v[0], 21) + pad(r.late.join(' '), 9) + pad(r.max.join(' '), 10) + r.auf.join(' ');
-        }).join('');
-      }
-      var n = -1, total = V.length * ROUNDS;
-      function run() {
-        if (n >= total) { PV = {}; show('FERTIG - bitte Bildschirmfoto'); return; }
-        if (desk || introOn || busy() || down || Math.abs(tgt() - F) > 0.02) { setTimeout(run, 500); return; }
-        var i = n < 0 ? 0 : n % V.length, o = {}, src = V[i][1]; for (var k in src) o[k] = src[k];
-        PV = o; fr = []; rec = true; show('Lauf ' + (n + 2) + ' von ' + (total + 1) + ' - bitte nicht beruehren');
-        var t0 = performance.now(); openInfo();
-        setTimeout(function () {
-          // spaet/groesstes: ganze Zeit des Einschreibens (0.65 bis 2.2 s nach dem Öffnen); Knopf: die 0.3 s ab dem Hochspringen (wie Runde 1)
-          rec = false; var pop = PV.popT || t0 + CONFIG.infoMs * 0.72, a = 0, m = 0, s = 0;
-          fr.forEach(function (f) {
-            if (f[0] > t0 + 650 && f[0] <= t0 + 2200) { if (f[1] > 20) a++; if (f[1] > m) m = f[1]; }
-            if (f[0] > pop && f[0] <= pop + 300 && f[1] > 20) s++;
-          });
-          if (n >= 0) { res[i].late.push(a); res[i].max.push(Math.round(m)); res[i].auf.push(s); }
-          closeInfo(); PV = {}; n++; setTimeout(run, 2100);
-        }, CONFIG.infoMs + 900);
-      }
-      setTimeout(run, 5000);
-    })();
     // ---------- Start ----------
     // Barrierefreiheit (Lighthouse 21.11.): Webflow-Listenrollen passen nicht mehr, weil die Einträge umgebaut werden
     [].forEach.call(root.querySelectorAll('[role="list"],[role="listitem"]'), function (e) { e.removeAttribute('role'); });

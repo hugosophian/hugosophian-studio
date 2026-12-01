@@ -143,7 +143,7 @@
       // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
       // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
       // (brandL: linke Kante des Schriftzugs, einmal beim Öffnen gemessen – nicht in jedem Bild abfragen, siehe render)
-      else if (brand && !PV.noBrand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
+      else if (brand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }

@@ -1,3 +1,12 @@
+// ARCHIV (1.12.2026) – Selbst-Messung der Startseite auf dem echten Gerät. Nicht Teil von home.js.
+// So wurde gefunden, dass das Einschreiben von «Galerie öffnen» die Bilder beim Hochspringen des Close-Knopfs verspätet (nicht der Knopf).
+// Wieder einsetzen: Datei als src/home/18z-probe.js ablegen (läuft innerhalb von init) und die Schalter an den Stellen einbauen, die
+// verglichen werden sollen – eine Variable `var PV = {};` in 03-init.js, dann z. B. `if (PV.noGo) …` in goArm/goIn, `PV.noPop`/`PV.noScale`/
+// `PV.bez` in mbPop (dort auch `PV.popT = performance.now()` beim Hochspringen), `PV.noBrand` in applyPanel. Stand mit allen Schaltern:
+// Commit a1fc8bdf01c9441f60bb70d7b7f587e73cbcb621. Aufruf: …/?hp-probe=1, rund 100 s nichts berühren, Bildschirmfoto der Tabelle.
+// Ergebnisse (iPhone, Chrome): Runde 1 (11:36) normal 3 4 3 · ohne Schrift 1 0 0 · Knopf ohne Grösse 3 4 5 · andere Kurve 4 5 4 · ohne Knopf 4 3 2 ·
+// Schriftzug fest 4 4 5 (verspätete Bilder in 0.3 s ab dem Hochspringen). Runde 2 (12:07, ganze Zeit des Einschreibens): normal 6 6 7 ·
+// ohne Schrift 0 0 0 · nur Aufsteigen 0 0 0 · nur Farbe+Schein 0 0 0 · ohne Schein 0 0 0 · Ebenen bleiben 10 10 14 · Schein vorgemalt 1 1 1.
     // ---------- Selbst-Messung ?hp-probe=1 (1.12.2026, nur Handy): was bremst, wenn der Close-Knopf hochspringt? ----------
     // Hugos Aufnahmen mit Messanzeige: Bei jedem Öffnen kommen zwei bis drei Bilder verspätet, sobald der Knopf hochspringt – die Seite
     // rechnet dabei unter 1 ms je Bild. Im Test-Browser lässt sich das nicht nachstellen. Mit dem Schalter öffnet und schliesst die Seite
