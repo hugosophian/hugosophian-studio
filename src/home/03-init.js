@@ -11,6 +11,7 @@
     //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
     //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
     var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
+    var PV = {};   // Varianten der Selbst-Messung (?hp-probe=1, siehe 18z-probe.js); sonst immer leer
     function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
     if (MS) (function () {
       var el = document.createElement('pre'), lastT = 0;
@@ -50,13 +51,13 @@
     var noGo = /[?&]hp-schrift=0/.test(location.search);   // Prüfhilfe: ?hp-schrift=0 – «Galerie öffnen» steht sofort da, ohne Einschreiben (zum Vergleichen)
     function goArm(a, wait) {
       if (!a) return;
-      if (noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
+      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
       a.__goT = performance.now() + wait; a.classList.add('hp-go-wait');
       goIO.unobserve(a); goIO.observe(a);   // neu beobachten: ist er schon sichtbar, meldet sich der Beobachter sofort
     }
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
-      if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
+      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       msMark('schrift');
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;

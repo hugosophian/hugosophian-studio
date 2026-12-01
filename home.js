@@ -376,6 +376,7 @@
     //   dann die letzten Ereignisse mit den Abständen der 10 Bilder danach: ab = Finger setzt auf, los = losgelassen (nach Wischen),
     //   auf / zu = Textfläche, knopf = Close-Knopf springt hoch, schrift = «Galerie öffnen» schreibt sich, vorl = Galerie wird vorgeladen
     var MS = /[?&]hp-ms=1/.test(location.search) ? { d: [], j: [], ev: [], n: 0 } : null;
+    var PV = {};   // Varianten der Selbst-Messung (?hp-probe=1, siehe 18z-probe.js); sonst immer leer
     function msMark(name) { if (!MS) return; MS.ev.push({ n: name, d: [] }); if (MS.ev.length > 7) MS.ev.shift(); }
     if (MS) (function () {
       var el = document.createElement('pre'), lastT = 0;
@@ -415,13 +416,13 @@
     var noGo = /[?&]hp-schrift=0/.test(location.search);   // Prüfhilfe: ?hp-schrift=0 – «Galerie öffnen» steht sofort da, ohne Einschreiben (zum Vergleichen)
     function goArm(a, wait) {
       if (!a) return;
-      if (noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
+      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !goIO || !a.animate) { a.classList.remove('hp-go-wait'); return; }
       a.__goT = performance.now() + wait; a.classList.add('hp-go-wait');
       goIO.unobserve(a); goIO.observe(a);   // neu beobachten: ist er schon sichtbar, meldet sich der Beobachter sofort
     }
     function goIn(a, base) {
       if (a) a.classList.remove('hp-go-wait');
-      if (noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
+      if (noGo || PV.noGo || !CONFIG.goAnim || reduce || !a || !a.animate) return;
       msMark('schrift');
       [].forEach.call(a.querySelectorAll('.lib-sort-label .hp-ch, .lib-sort-arrow'), function (c, i) {
         if (c.closest('.hp-go-sh')) return;
@@ -2542,7 +2543,7 @@
       // Foto (auf dunklen Fotos unsichtbar – der Schriftzug schien kurz zu verschwinden). Bis er ganz auf Weiss liegt, bleibt er jetzt wie in
       // Ruhe (weiss mit Differenz: über dem Foto hell, über dem Weiss von selbst schwarz) – in jedem Bild überall lesbar wie sonst auch.
       // (brandL: linke Kante des Schriftzugs, einmal beim Öffnen gemessen – nicht in jedem Bild abfragen, siehe render)
-      else if (brand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
+      else if (brand && !PV.noBrand) { if (ip.v < 1 && brandL < 0) brandL = brand.offsetLeft; brand.classList.toggle('hp-on-white', ip.v < 1 && ip.v * W <= brandL); }
     }
     function zoomOpen(t) { return 0.9 * easeDock(Math.min(1, t * CONFIG.infoMs / 1000)) + 0.1 * easeInfo(t); }
     function tween(o, to, ms, ease, from) { o.a = { from: from === undefined ? o.v : from, to: to, t0: performance.now(), ms: ms, ease: ease }; if (from !== undefined) o.v = from; kick(); }
@@ -2957,8 +2958,9 @@
       if (on) {
         b.textContent = mbClose;
         b.setAttribute('aria-label', 'Bereich schliessen');
-        if (!w.classList.contains('lib-mb')) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
-        mbT = setTimeout(function () { msMark('knopf'); w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
+        if (!w.classList.contains('lib-mb') && !PV.noScale) { w.classList.add('mh-now', 'hp-mb-small'); void w.offsetWidth; w.classList.remove('mh-now'); }
+        w.style.transitionTimingFunction = PV.bez ? 'cubic-bezier(.3,1.9,.5,1)' : '';
+        mbT = setTimeout(function () { msMark('knopf'); PV.popT = performance.now(); if (PV.noPop) return; w.classList.remove('hp-mb-small'); w.classList.add('lib-mb'); }, CONFIG.infoMs * 0.72);
       } else {
         w.classList.remove('lib-mb');
         mbT = setTimeout(function () {
@@ -3032,6 +3034,44 @@
       };
     })();
 
+    // ---------- Selbst-Messung ?hp-probe=1 (1.12.2026, nur Handy): was bremst, wenn der Close-Knopf hochspringt? ----------
+    // Hugos Aufnahmen mit Messanzeige: Bei jedem Öffnen kommen zwei bis drei Bilder verspätet, sobald der Knopf hochspringt – die Seite
+    // rechnet dabei unter 1 ms je Bild. Im Test-Browser lässt sich das nicht nachstellen. Mit dem Schalter öffnet und schliesst die Seite
+    // die Textfläche von allein, reihum in Varianten (PV), und zählt je Lauf die verspäteten Bilder in den 0.3 s ab dem Hochspringen.
+    // Am Ende steht eine Tabelle zum Abfotografieren. Ohne den Schalter passiert hier nichts.
+    if (/[?&]hp-probe=1/.test(location.search)) (function () {
+      var V = [['A normal', {}], ['B ohne Schrift', { noGo: 1 }], ['C Knopf ohne Groesse', { noScale: 1 }], ['D Knopf andere Kurve', { bez: 1 }], ['E ohne Knopf', { noPop: 1 }], ['F Schriftzug fest', { noBrand: 1 }]];
+      var ROUNDS = 3, res = V.map(function () { return { late: [], max: [], auf: [] }; });
+      var el = document.createElement('pre');
+      el.style.cssText = 'position:fixed;left:4px;right:4px;top:34%;z-index:99999;margin:0;padding:6px 8px;font:11px/1.4 ui-monospace,Menlo,monospace;letter-spacing:0;text-transform:none;color:#3f6;background:#000;pointer-events:none;white-space:pre';
+      document.body.appendChild(el);
+      var fr = [], lastT = 0, rec = false;
+      (function loop() { requestAnimationFrame(function (t) { if (rec && lastT) fr.push([t, t - lastT]); lastT = t; loop(); }); })();
+      function pad(s, n) { return (s + '                        ').slice(0, n); }
+      function show(head) {
+        el.textContent = head + '\n' + pad('Variante', 21) + pad('spaet', 9) + pad('groesstes', 10) + 'Start' + V.map(function (v, i) {
+          var r = res[i]; return '\n' + pad(v[0], 21) + pad(r.late.join(' '), 9) + pad(r.max.join(' '), 10) + r.auf.join(' ');
+        }).join('');
+      }
+      var n = -1, total = V.length * ROUNDS;
+      function run() {
+        if (n >= total) { PV = {}; show('FERTIG - bitte Bildschirmfoto'); return; }
+        if (desk || introOn || busy() || down || Math.abs(tgt() - F) > 0.02) { setTimeout(run, 500); return; }
+        var i = n < 0 ? 0 : n % V.length, o = {}, src = V[i][1]; for (var k in src) o[k] = src[k];
+        PV = o; fr = []; rec = true; show('Lauf ' + (n + 2) + ' von ' + (total + 1) + ' - bitte nicht beruehren');
+        var t0 = performance.now(); openInfo();
+        setTimeout(function () {
+          rec = false; var pop = PV.popT || t0 + CONFIG.infoMs * 0.72, a = 0, m = 0, s = 0;
+          fr.forEach(function (f) {
+            if (f[0] > pop && f[0] <= pop + 300) { if (f[1] > 20) a++; if (f[1] > m) m = f[1]; }
+            if (f[0] > t0 && f[0] <= t0 + 200 && f[1] > 20) s++;
+          });
+          if (n >= 0) { res[i].late.push(a); res[i].max.push(Math.round(m)); res[i].auf.push(s); }
+          closeInfo(); PV = {}; n++; setTimeout(run, 2100);
+        }, CONFIG.infoMs + 900);
+      }
+      setTimeout(run, 5000);
+    })();
     // ---------- Start ----------
     // Barrierefreiheit (Lighthouse 21.11.): Webflow-Listenrollen passen nicht mehr, weil die Einträge umgebaut werden
     [].forEach.call(root.querySelectorAll('[role="list"],[role="listitem"]'), function (e) { e.removeAttribute('role'); });
