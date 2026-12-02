@@ -103,6 +103,12 @@
        // Ladeanimation: Rand-Leuchten beim Andocken (Hugo 16:16: Perlmutt minimal sichtbarer, vorher 0.35)
     ldFlares:   0.6,    // Ladeanimation: Flares beim Andocken (Hugo 15:59: wieder an – ungleichmässig, macht auch die Wellen ungleich; vorher 0)
     ldColor:    0,      // Hugo 30.11. (15:50): Andocken ohne Farben (Licht, Rand, Flares) – nur das Bild wabbert (1 = Farben wie bisher)
+    // Hugo 2.12. (13:13, Aufnahme): «nur das Docking-Wobble lassen und die Wellen, die dabei entstehen, weg machen – das Bild soll nach dem
+    // Docking scharf sein und nicht die Animation abwarten». Solange die Andock-Welle lief (bis 5.6 s nach jedem Laden), wurde das Foto über
+    // die Effekt-Fläche gezeichnet und war weicher als das Foto selbst. Jetzt läuft beim Andocken nur noch der kurze Aufprall (das Bild
+    // federt 0.75 s, CSS hp-dock-hit); die Effekt-Fläche bleibt aus, das Foto steht sofort in voller Schärfe. Handy und Computer.
+    // Der Code der Andock-Welle bleibt liegen (dock in 05-effekt-welle.js, ldRim/ldFlares/ldColor). Vergleich: ?hp-dock=1 zeigt sie wieder.
+    ldWave:     false,  // true = Andock-Welle wie bis 2.12.
     // Computer (Hugo 24.11.): Maus ruht so lange auf dem geöffneten Bereich → alles ausser Text und «Galerie öffnen»
     // blendet aus und die Sonne vom Handy-About geht an. Maus ausserhalb des Bereichs → alles zurück, Sonne weg.
     deskSunIdle: 1000,  // ms ohne Mausbewegung

@@ -71,7 +71,8 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script(INIT)
         await pg.clock.install(time=0); await pg.clock.pause_at(1000)   # Uhr steht, bis die Prüfung sie vorstellt
-        await pg.goto(url); await pg.wait_for_timeout(3000)   # Bilder laden und entpacken (echte Zeit, Uhr steht)
+        # 2.12.2026: Die Andock-Welle ist beim Laden aus (CONFIG.ldWave, Hugo 13:13). Ihr Code bleibt; ?hp-dock=1 schaltet sie für diese Prüfungen ein.
+        await pg.goto(url + '?hp-dock=1'); await pg.wait_for_timeout(3000)   # Bilder laden und entpacken (echte Zeit, Uhr steht)
         await frames(pg, 1800)
         sh = await pg.evaluate('__sh'); check('Shader übersetzen', len(sh) >= 2 and all(sh), str(sh))
         # Andocken
@@ -187,6 +188,24 @@ async def main():
         off = await pg.evaluate("[document.documentElement.classList.contains('hp-crt-on'), getComputedStyle(document.body).opacity, location.pathname]")
         check('TV-Aus: Maske geht zu, Seite bleibt unberührt', ok_tv and off[0] and off[1] == '0' and off[2].endswith('homepage.html'),
               'Flächen %s, Höhen oben/unten bei 0/110/176/219 ms: %s, body währenddessen unverändert: %s, danach aus: %s' % (tv and tv['n'], tv and [(q[0], q[1]) for q in tv['s']], tv and all(q[2] == 'none' and q[3] == '1' for q in tv['s']), off))
+        # 2.12.2026 (Hugo 13:13): Beim Andocken nur noch der Aufprall (das Bild federt), keine Welle – die Effekt-Fläche bleibt aus,
+        # das Foto steht sofort selbst da (scharf). Frische Seite ohne Schalter, in kleinen Schritten bis zum Andocken.
+        pg2 = await ctx.new_page(); err2 = []
+        pg2.on('pageerror', lambda e: err2.append(str(e)))
+        await pg2.add_init_script(INIT)
+        await pg2.clock.install(time=0); await pg2.clock.pause_at(1000)
+        await pg2.goto(url); await pg2.wait_for_timeout(3000)
+        hit = None; fx_on = 0; steps = 0
+        for i in range(160):
+            await frames(pg2, 50); steps += 1
+            st2 = await pg2.evaluate("""(()=>{var R=document.documentElement,r=document.querySelector('[data-hp]'),c=document.querySelector('.hp-ripple'),f=document.querySelectorAll('.hp-fx').length;
+              return [R.classList.contains('hp-ldpre')?1:0, r&&r.classList.contains('hp-dock-hit')?1:0, (c&&c.parentNode&&/hp-slide/.test(c.parentNode.className)?1:0)+f]})()""")
+            if hit is None and st2[0] == 0: hit = (i, st2[1])
+            if hit is not None: fx_on += st2[2]
+            if hit is not None and i - hit[0] >= 30: break
+        check('Laden: nach dem Andocken nur der Aufprall, keine Effekt-Fläche', hit is not None and hit[1] == 1 and fx_on == 0 and not err2,
+              'angedockt nach %s Schritten, Aufprall läuft: %s, Effekt-Fläche im Bild in den 1.5 s danach: %d-mal, Fehler %s' % (hit and hit[0], hit and hit[1], fx_on, err2[:1]))
+        await pg2.close()
         gleich = os.system('python3 "%s" --check > /dev/null' % os.path.join(ROOT, 'tools', 'crt-einsetzen.py')) == 0
         check('TV-Aus: die drei Kopien sind gleich', gleich, 'tools/crt-einsetzen.py --check')
         check('Handy (Bewegung): keine JavaScript-Fehler', not herr, '; '.join(herr)[:300])
