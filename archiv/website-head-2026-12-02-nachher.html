@@ -52,6 +52,10 @@
 [data-pg] .pg-list.is-placed { position: relative; display: block; }
 [data-pg] .pg-list.is-placed > .pg-item { position: absolute; margin: 0; }
 [data-pg] .pg-list.is-placed > .pg-item.is-far { display: none; }   /* weit weg: nicht zeichnen (spart Speicher am Handy) */
+/* Kacheln blenden weich ein, sobald sie in den Bildschirm kommen (Hugo 2.12.2026, 16:11: am iPhone sprang die ganze Kachel
+   erst im Bildschirm ins Bild). Kurve «out» aus dem Bewegungssystem. Draussen sind sie sofort wieder durchsichtig. */
+.pg-js [data-pg] .pg-list.is-placed > .pg-item { opacity: 0; }
+.pg-js [data-pg] .pg-list.is-placed > .pg-item.is-in { opacity: 1; transition: opacity .7s cubic-bezier(.22,1,.36,1); }
 [data-pg] .pg-shadow { will-change: transform; transform-origin: 50% 50%; }
 [data-pg] .pg-hero-media { cursor: zoom-in; }
 .pg-js [data-pg] .pg-list.is-pending { opacity: 0; }
@@ -69,6 +73,7 @@ html.pg-lb-open, html.pg-lb-open body { overflow: hidden; }
 html.pg-lb-open .menu-toggle-wrap { opacity: 0; visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .pg-js [data-pg] .pg-hero, .pg-lightbox, [data-pg] .pg-list { transition: none !important; }
+  .pg-js [data-pg] .pg-list.is-placed > .pg-item { opacity: 1 !important; transition: none !important; }
 }
 </style>
 <script>
@@ -324,7 +329,7 @@ html.pg-lb-open .menu-toggle-wrap { opacity: 0; visibility: hidden; }
     // ---------- Bewegung beim Scrollen ----------
     // In der Bildschirmmitte steht jedes Bild genau an seinem Platz. Darüber und darunter bewegt es
     // sich mit seinem eigenen Tempo; Schatten und Bild im Rahmen bewegen sich mit.
-    var listTop = 0, cache = [], isFar = [], heroTop = 0, heroH = 0, raf = 0, lastY = 0, up = false;
+    var listTop = 0, cache = [], isFar = [], inView = [], heroTop = 0, heroH = 0, raf = 0, lastY = 0, up = false;
     function measure() {
       var sy = window.pageYOffset;
       listTop = list.getBoundingClientRect().top + sy;
@@ -371,8 +376,12 @@ html.pg-lb-open .menu-toggle-wrap { opacity: 0; visibility: hidden; }
         if (far !== isFar[k]) {
           isFar[k] = far; items[k].classList.toggle('is-far', far); cache[k] = '';
           if (im) { if (far) im.classList.remove('is-loaded'); else reveal(k); }   // zurück in der Nähe: entpacken, dann weich einblenden
+          if (far && inView[k]) { inView[k] = false; items[k].classList.remove('is-in'); }
         }
         if (far) continue;
+        // im Bildschirm: Kachel weich einblenden. Wieder durchsichtig erst, wenn sie deutlich draussen ist (sonst flackert es am Rand).
+        var seen = top < vh && bot > 0;
+        if (seen !== !!inView[k] && (seen || top > 1.5 * vh || bot < -0.5 * vh)) { inView[k] = seen; items[k].classList.toggle('is-in', seen); }
         var c = still ? 0 : clamp(base + r.y + r.fh / 2 - vh / 2, -1.2 * vh, 1.2 * vh);
         var d = r.s * c;
         var t = c / vh;                                                         // -1 oben … 1 unten
