@@ -1382,6 +1382,8 @@
     function warmGallery(href) {
       var n = CONFIG.pvWarm, c = navigator.connection;
       if (!n || !window.fetch || !window.DOMParser || (c && c.saveData)) return;
+      // nur dieselbe Adresse: auf webflow.io zeigen die Projekt-Links aus dem CMS auf hugosophian.studio, das darf der Browser nicht lesen
+      try { if (new URL(href, location.href).origin !== location.origin) return; } catch (e) { return; }
       fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         if (!t) return;
         var d = new DOMParser().parseFromString(t, 'text/html');
