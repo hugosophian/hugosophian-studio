@@ -12,6 +12,7 @@ Was geprüft wird (Handy 390 × 780, doppelte Auflösung, fester Zufall, virtuel
   5. Bildvergleich mit Gitterbild (Andocken, Welle): Falten, Linien, Doppelkanten fallen als Abweichung auf
   6. Computer (1440 × 900, Maus): beim Wechsel der offenen Spalte läuft kein Foto kurz zurück, das Foto deckt seine Fläche
   7. Bildtakt mit 4-fach gebremster CPU (Hinweis, kein Abbruch)
+  8. TV-Aus: schwarze Maske geht zu, die Seite darunter bleibt unberührt; die drei Kopien des Codes sind gleich
 Braucht: pip install playwright pillow numpy  ·  Chrome unter /usr/bin/google-chrome (oder Umgebungsvariable CHROME)
 """
 import asyncio, functools, http.server, math, os, socketserver, sys, threading
@@ -167,6 +168,27 @@ async def main():
         check('Handy: Galerie wird erst in Ruhe vorgeladen', len(ps) >= 1 and min(ps) >= 1500, 'gelesen %s ms nach dem Tippen (Seite geht 1500 ms auf; früher nach rund 100 ms)' % ', '.join('%d' % x for x in ps))
         # 1.12.: Im Takt fragt die Seite am Handy keine Grössen mehr ab (früher in jedem Bild Breite und Höhe der Bühne, beim Öffnen dazu die Lage des Schriftzugs)
         check('Handy: im Takt keine Abfrage der Grösse', lq1 <= 20 and lq2 <= 50, 'nach dem Loslassen %d Abfragen in 110 Bildern (Grenze 20), beim Öffnen %d in 257 Bildern (Grenze 50)' % (lq1, lq2))
+        # 2.12.2026, TV-Aus als Maske (Hugo 10:29): Zwei schwarze Flächen gehen von oben und unten zu, die Seite darunter bleibt bis zum Schluss
+        # unberührt (kein Stauchen, kein Ausblenden) und geht erst auf «aus», wenn sie ganz verdeckt ist. Die Textfläche ist hier noch offen;
+        # «Galerie öffnen» löst das Abschalten aus. Die Animationen werden angehalten und von Hand auf einen Zeitpunkt gestellt.
+        tv = await pg.evaluate("""(function(){var R=document.documentElement,b=document.body,H=innerHeight,before=new Set(document.getAnimations());
+          var a=[].filter.call(document.querySelectorAll('[data-hp] .hp-info-go'),function(x){var r=x.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=H})[0];
+          if(!a)return null; a.click();
+          var as=document.getAnimations().filter(function(x){return !before.has(x)}); as.forEach(function(x){x.pause()}); window.__tv=as;
+          var bars=document.querySelectorAll('.hp-crt > .hp-crt-bar');
+          function st(t){as.forEach(function(x){x.currentTime=t});var cs=getComputedStyle(b);return [bars.length===2?Math.round(bars[0].getBoundingClientRect().height):-1,bars.length===2?Math.round(H-bars[1].getBoundingClientRect().top):-1,cs.transform,cs.opacity,R.classList.contains('hp-crt-on')?1:0];}
+          return {H:H,n:bars.length,s:[st(0),st(110),st(176),st(219)]};})()""")
+        ok_tv = bool(tv) and tv['n'] == 2
+        if ok_tv:
+            S = tv['s']; half = tv['H'] / 2
+            ok_tv = (S[0][0] == 0 and S[0][1] == 0 and S[0][0] < S[1][0] < S[2][0] < S[3][0] and S[0][1] < S[1][1] < S[2][1] < S[3][1] and S[3][0] >= half - 4 and S[3][1] >= half - 4
+                     and all(q[2] == 'none' and q[3] == '1' and q[4] == 0 for q in S))
+        await pg.evaluate("window.__tv && window.__tv.forEach(function(x){try{x.finish()}catch(e){}})"); await pg.wait_for_timeout(250)
+        off = await pg.evaluate("[document.documentElement.classList.contains('hp-crt-on'), getComputedStyle(document.body).opacity, location.pathname]")
+        check('TV-Aus: Maske geht zu, Seite bleibt unberührt', ok_tv and off[0] and off[1] == '0' and off[2].endswith('homepage.html'),
+              'Flächen %s, Höhen oben/unten bei 0/110/176/219 ms: %s, body währenddessen unverändert: %s, danach aus: %s' % (tv and tv['n'], tv and [(q[0], q[1]) for q in tv['s']], tv and all(q[2] == 'none' and q[3] == '1' for q in tv['s']), off))
+        gleich = os.system('python3 "%s" --check > /dev/null' % os.path.join(ROOT, 'tools', 'crt-einsetzen.py')) == 0
+        check('TV-Aus: die drei Kopien sind gleich', gleich, 'tools/crt-einsetzen.py --check')
         check('Handy (Bewegung): keine JavaScript-Fehler', not herr, '; '.join(herr)[:300])
         await b.close()
 
