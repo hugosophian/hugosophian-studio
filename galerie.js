@@ -103,7 +103,11 @@
     // Vorschau (wie library.js)
     pvMs:       1000,
     pvCloseMs:  850,
-    pvGap:      .05
+    pvGap:      .05,
+    // Hugo 2.12.2026 (14:22): die Bilder der Projektseite soll man nicht laden sehen – wie bei /alchemist, das die ersten Bilder
+    // der nächsten Seite vorher holt. Solange die Vorschau offen ist, werden die ersten Bilder der Projekt-Galerie schon geholt
+    // (gleich viele, wie die Projektseite sofort lädt: PG.firstImages im Website-Head). 0 = aus.
+    pvWarm:     4
   };
 
   var EASE = 'cubic-bezier(.7,0,.2,1)';
@@ -1370,6 +1374,21 @@
         pre.src = img.src;
         if (pre.decode) pre.decode().catch(function () {});
       }
+      warmGallery(href);
+    }
+    // Die ersten Bilder der Projekt-Galerie holen (nur laden, nicht entpacken: die Fotos sind gross, die Galerie braucht den Speicher).
+    // Adressen stehen nur auf der Projektseite, darum deren HTML lesen – dieselbe Reihenfolge, in der die Projektseite sie lädt.
+    var warmed = [];
+    function warmGallery(href) {
+      var n = CONFIG.pvWarm, c = navigator.connection;
+      if (!n || !window.fetch || !window.DOMParser || (c && c.saveData)) return;
+      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        if (!t) return;
+        var d = new DOMParser().parseFromString(t, 'text/html');
+        [].slice.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img[src]'), 0, n).forEach(function (i) {
+          var p = new Image(); p.decoding = 'async'; p.src = i.getAttribute('src'); warmed.push(p);
+        });
+      }).catch(function () {});
     }
     // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
     if (pvOpen) pvOpen.addEventListener('click', function (e) {
