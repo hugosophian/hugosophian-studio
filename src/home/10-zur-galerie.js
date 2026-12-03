@@ -161,7 +161,9 @@
           var p = new Image();
           p.sizes = '(max-width: 767px) 60vw, 30vw';   // gleiche Bildgrösse wie in galerie.js (SIZES), damit der Speicher trifft
           if (im.getAttribute('srcset')) p.srcset = im.getAttribute('srcset');
-          p.src = im.getAttribute('src');
+          var src = im.getAttribute('src'), sm = window.pgLib ? window.pgLib(src) : src;   // seit 3.12.2026 dieselbe kleinere Version, die die Galerie zeigt (Website-Head, Block «GALERIE-KARTEN»)
+          if (sm !== src) p.onerror = function () { p.onerror = null; p.src = src; };   // die Version fehlt → Original, wie in der Galerie
+          p.src = sm;
         });
       }); }).catch(function () {});
     }

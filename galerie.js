@@ -614,6 +614,32 @@
       } catch (e) { sl.bmp = null; }
     }
     function bitmaps() { slots.forEach(bitmap); }
+    // KLEIN ZUERST, DANN SCHARF (Hugo 3.12.2026: «Mache alles», Aufräum-Plan Schritt 3): Die Karten laden eine kleinere Version des
+    // Titelbilds, gerechnet für die grösste Karte. Der Website-Head setzt sie, bevor das Foto lädt, und merkt sich das Original in
+    // data-orig (Block «GALERIE-KARTEN»). Wird eine Karte grösser gezeigt, als ihre Datei Bildpunkte hat, holt sie die passende
+    // grössere Version (pgLib) und malt von da an aus ihr: die Vorschau beim Öffnen, das Reinzoomen, sobald der Zoom ruht, und nur
+    // für Karten, die im Bild sind. Ohne den Head-Block bleibt alles beim Original.
+    // sharp(sl) gibt das schärfste Bild, das schon da ist. sharp(sl, need) fragt dazu die Version an, wenn das Foto need Bildpunkte
+    // breit gezeigt wird und die Datei weniger hat.
+    function sharp(sl, need) {
+      var p = sl.p, o = sl.img && sl.img.getAttribute('data-orig'), have = p.big || sl.img;
+      if (o && sl.img.getAttribute('src') !== o && need > 1.05 * Math.max(have.naturalWidth, p.asked || 0)) {   // src = Original: es gibt nichts Grösseres
+        p.asked = need;
+        var t = new Image();
+        t.decoding = 'async'; t.alt = sl.img.alt || '';
+        t.onload = function () {
+          (t.decode ? t.decode() : Promise.resolve()).catch(function () {}).then(function () {
+            if (p.big && p.big.naturalWidth >= t.naturalWidth) return;
+            p.big = t;
+            if (pvSlot && pvSlot.p === p && pvMedia && pvMedia.firstChild && pvMedia.firstChild.tagName === 'IMG') pvMedia.firstChild.src = t.src;
+            redraw();
+          });
+        };
+        t.onerror = function () { if (t.getAttribute('src') !== o) t.src = o; };   // die Version fehlt → Original
+        t.src = window.pgLib ? window.pgLib(o, need) : o;
+      }
+      return have;
+    }
     // Unschärfe-Stufen einer Karte (erst beim ersten Reinzoomen gebaut): stark verkleinert, beim Malen wieder vergrössert –
     // das ergibt eine weiche Unschärfe mit weichen Rändern und kostet fast nichts. Stufe 1 leicht, Stufe 2 stark.
     function blurLv(sl, lv) {
@@ -658,8 +684,10 @@
             else { drawLv(q2, L, T, w, h, A); drawLv(q1, L, T, w, h, A * Math.max(0, 2 - bl)); ctx.globalAlpha = 1; return; }
           }
         }
-        // reingezoomt: direkt aus dem Originalbild malen, sonst würde das kleine Kartenbild unscharf vergrössert
-        if (sc > 1.12 && sl.crop && sl.img && sl.img.complete && sl.img.naturalWidth) { var q = sl.crop; ctx.drawImage(sl.img, q[0], q[1], q[2], q[3], L, T, w, h); }
+        // reingezoomt: direkt aus dem grossen Bild malen, sonst würde das kleine Kartenbild unscharf vergrössert.
+        // Seit 3.12.2026 ist das grosse Bild die schärfste Version, die da ist (sharp); angefragt wird die passende, sobald der Zoom
+        // ruht, und nur für Karten, die im Bild sind.
+        if (sc > 1.12 && sl.crop && sl.img && sl.img.complete && sl.img.naturalWidth) { var q = sl.crop, im = sharp(sl, mode === 'idle' && !pinch && Math.abs(Z - tZ) < .01 && L < cv.width && T < cv.height && L + w > 0 && T + h > 0 ? w * sl.img.naturalWidth / q[2] : 0), k = im.naturalWidth / sl.img.naturalWidth; ctx.drawImage(im, q[0] * k, q[1] * k, q[2] * k, q[3] * k, L, T, w, h); }
         else ctx.drawImage(b, L, T, w, h);
         ctx.globalAlpha = 1;
       } else {
@@ -1292,7 +1320,7 @@
       pvSlot = sl; lastFocus = document.activeElement; pvAt = performance.now();
       setOpen(false);
       clearTimeout(pvTimer2);
-      if (pvMedia) { pvMedia.innerHTML = ''; pvMedia.appendChild(cloneImg(sl.img)); }
+      if (pvMedia) { pvMedia.innerHTML = ''; pvMedia.appendChild(cloneImg(sharp(sl))); }   // das schärfste Bild, das schon da ist; die Version für die Vorschau wird unten angefragt
       if (pvName) pvName.textContent = p.name;
       if (pvYear) pvYear.textContent = p.year;
       if (pvText) pvText.innerHTML = p.html;
@@ -1305,6 +1333,7 @@
       var target = pvMedia && pvMedia.firstChild;
       if (!target) { pvFrame.style.transform = box(panelR); root.classList.add('is-pv', 'is-pv-dim', 'is-pv-in'); mode = 'pv'; return; }
       var b = mediaRect(sl);
+      sharp(sl, b.width * DPR);   // Vorschau grösser als die Datei der Karte → passende Version holen; sie ersetzt das Bild, sobald sie da ist
       var a = slotRect(sl), cardR = a;   // Karten ohne Rahmen: Bild = Karte
       var D = CONFIG.pvMs;
       target.style.width = b.width + 'px'; target.style.height = b.height + 'px'; target.style.maxWidth = 'none';
@@ -1317,7 +1346,7 @@
       frameTo([{ transform: box(cardR), easing: EASE }, { transform: box(panelR) }], D, function () {
         pvFrame.style.transform = box(panelR); if (pvState === 'opening') pvState = 'open';
       });
-      fly(sl.img, a, b, D, function () { target.classList.remove('is-wait'); });
+      fly(sharp(sl), a, b, D, function () { target.classList.remove('is-wait'); });
       pvTimer2 = setTimeout(function () {
         if (pvSlot !== sl || !root.classList.contains('is-pv')) return;
         root.classList.add('is-pv-in');
@@ -1350,7 +1379,7 @@
         requestAnimationFrame(finish);
       });
       target.classList.add('is-wait');
-      fly(sl.img, b, a, CONFIG.pvCloseMs);
+      fly(sharp(sl), b, a, CONFIG.pvCloseMs);
       if (lastFocus && lastFocus.focus && lastFocus !== document.body) lastFocus.focus({ preventScroll: true });
     }
     if (pvClose) {
@@ -1572,8 +1601,11 @@
     Promise.all(all.map(function (p) {
       var im = p.img;
       if (im.complete && im.naturalWidth) return im.decode ? im.decode().catch(function () {}) : Promise.resolve();
-      return new Promise(function (res) { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); })
-        .then(function () { return im.decode ? im.decode().catch(function () {}) : null; });
+      return new Promise(function (res) {
+        var first = !!im.getAttribute('data-orig');   // kleinere Version gesetzt (Website-Head): fehlt sie, lädt der Head das Original – darauf noch warten
+        im.addEventListener('load', res, { once: true });
+        im.addEventListener('error', function () { if (first) first = false; else res(); });
+      }).then(function () { return im.decode ? im.decode().catch(function () {}) : null; });
     })).then(start);
     setTimeout(start, CONFIG.waitMax);
 
