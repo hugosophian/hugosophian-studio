@@ -1,0 +1,672 @@
+<!-- Schrift Oswald Studio früh laden (die meistgenutzten Stärken), damit die Seite beim Laden nicht springt.
+     Lädst du die Schrift in Site settings → Fonts neu hoch, ändern sich die Adressen – dann hier anpassen oder diesen Block löschen. -->
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f19e963324b50f903b-Oswald-200.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f1f8390d985c5e36b7-Oswald-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f110a1780e1a10c437-Oswald-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f17c5fd15c7cbf5726-Oswald-700.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+/* Glas-Knöpfe (GREY): Rand verschwindet nur beim echten Drüberfahren mit der Maus.
+   Auf Touch-Geräten bleibt der Rand auch nach dem Antippen sichtbar.
+   (Das Aussehen selbst – Rand, Farbe, Hover – stellst du im Designer an der Klasse GREY ein.) */
+@media (hover: none) {
+  .grey:hover,
+  a.grey:hover { outline-width: 1px !important; outline-style: solid !important; }
+}
+</style>
+
+<!-- MENÜ-KNOPF START: Knopf ist beim Laden versteckt, bis der Block
+     „MENÜ-KNOPF BEIM SCROLLEN“ im Website-Footer ihn steuert. -->
+<style>html.mh-js .menu-toggle-wrap:not(.mh-on) { visibility: hidden; }</style>
+<script>document.documentElement.classList.add('mh-js');</script>
+
+<!-- ============================================================
+     PROJEKT-GALERIE  ·  läuft auf jeder Seite mit einer pg-section [data-pg]
+     Inhalt: CMS „Creator Projects“: Titelbild, Überschrift, Beschreibung,
+             Galerie, Galerie Teil 2, Videos (YouTube-Links, einer pro Zeile).
+     Aussehen (Schrift, Farben, Titelbild, Ränder, Schatten, Nummer): pg-Klassen im Designer.
+     Hier steht nur, was Webflow nicht kann:
+       – Anordnung: pro Projekt eine eigene, immer gleiche Collage
+         (Querformate grösser, Hochformate kleiner, Reihenfolge wie im CMS)
+       – Parallax: jedes Bild hat sein eigenes, sanftes Tempo und bewegt sich durchgehend;
+         die Bilder überdecken sich nie
+       – Schatten je nach Tiefe, der mit dem Scrollen mitwandert
+       – Bild im Rahmen: eigene Parallax, grosse Bilder zoomen heraus, kleine heran
+       – Nummer unter jedem Bild (wie in der Lightbox)
+       – Lightbox mit allen Bildern des Projekts, startet beim angeklickten Bild
+     Werte zum Anpassen stehen unten in PG.
+     Seit 2.12.2026 steht beim Scrollen alles still (Hugo: Parallax vorerst weg). Schalter: PG.parallax.
+     Seit 2.12.2026 zeigen Kacheln und Grossansicht Webflows kleinere Version des Fotos (Block «KLEINERE FOTOS»). Schalter: PG.small.
+     Seit 3.12.2026 sind die Kacheln beim Scrollen immer da: nichts wird mehr aus- und eingeblendet (Hugo: «sie sind halt da»).
+     Seit 3.12.2026, 09:07 laden die Fotos der Reihe nach von oben nach unten (Hugo: «der Reihenfolge nach»): Titelbild, Kacheln, zuletzt
+     die Cover von «More Projects» (Block «REIHENFOLGE»). Der alte Weg (weit weg ausblenden, beim Scrollen nachladen) ist entfernt;
+     er liegt im Repo unter archiv/website-head-2026-12-03-gleich-laden-messen.html.
+     Messen statt raten: ?messen an die Adresse hängen, dann zeigt die Seite oben, was wann geladen, ausgepackt und im Bild war (Block «MESSEN»).
+     ============================================================ -->
+<script>document.documentElement.classList.add('pg-js');</script>
+<style>
+.pg-js [data-pg] .pg-hero { opacity: 0; transform: translate3d(0, 9vh, 0); transition: opacity .8s ease .3s, transform 1.2s cubic-bezier(.455,.03,.515,.955) .1s; }
+.pg-js [data-pg].is-in .pg-hero { opacity: 1; transform: none; }
+[data-pg] { overflow-x: clip; }                                    /* nichts ragt seitlich heraus */
+[data-pg] .pg-hero-img { position: relative; top: -8%; height: 116%; will-change: transform; }
+.pg-js [data-pg] .pg-img, .pg-js [data-pg] .pg-hero-img { opacity: 0; transition: opacity .8s ease; }
+.pg-js [data-pg] .pg-img.is-loaded, .pg-js [data-pg] .pg-hero-img.is-loaded { opacity: 1; }
+[data-pg] .pg-frame.has-ratio .pg-img { height: 100%; object-fit: cover; }
+[data-pg] .pg-frame { outline: none; }
+[data-pg] .pg-frame:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+[data-pg] .pg-frame.is-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+[data-pg] .pg-list.is-placed { position: relative; display: block; }
+[data-pg] .pg-list.is-placed > .pg-item { position: absolute; margin: 0; }
+[data-pg] .pg-shadow { will-change: transform; transform-origin: 50% 50%; }
+[data-pg] .pg-hero-media { cursor: zoom-in; }
+.pg-js [data-pg] .pg-list.is-pending { opacity: 0; }
+[data-pg] .pg-list { transition: opacity .6s ease; }
+[data-pg] .w-dyn-empty, [data-pg-videos], [data-pg] .pg-video { display: none; }
+.pg-lightbox { opacity: 0; transition: opacity .4s ease; }
+.pg-lightbox.is-open { opacity: 1; }
+.pg-lb-stage { touch-action: none; cursor: grab; }
+.pg-lb-track { position: absolute; inset: 0; will-change: transform; }
+.pg-lb-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.pg-lb-slide img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pg-lb-bar [data-pg-prev], .pg-lb-bar [data-pg-next] { cursor: pointer; }
+.pg-lb-bar .is-off { opacity: .35; pointer-events: none; }
+html.pg-lb-open, html.pg-lb-open body { overflow: hidden; }
+html.pg-lb-open .menu-toggle-wrap { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-js [data-pg] .pg-hero, .pg-lightbox, [data-pg] .pg-list { transition: none !important; }
+}
+</style>
+<script>
+(function () {
+  var PG = {
+    // Anordnung (Breiten = Anteil der Galeriebreite, Zahl dahinter = wie oft sie vorkommt)
+    desktop: { gap: 3, side: 2.5,                       // sichtbarer Abstand untereinander / nebeneinander in vw
+      wide:   [[1, 2], [.8, 3], [.64, 2], [.5, 2], [.44, 1]], // Querformate: gross
+      square: [[.66, 2], [.54, 2], [.44, 1]],
+      tall:   [[.56, 2], [.46, 3], [.38, 2], [.31, 1]], // Hochformate: kleiner
+      speed: [.03, .15],                                // Parallax: langsamstes bis schnellstes Bild
+      shadowBlur: [.5, 2.6], shadowDrop: [.4, 2.4] },   // Schatten hinten / vorne (in vw)
+    mobile: { gap: 6, side: 3.5,
+      wide:   [[1, 3], [.86, 2], [.72, 2], [.6, 1]],
+      square: [[.8, 2], [.66, 2], [.52, 1]],
+      tall:   [[.72, 2], [.6, 3], [.47, 3], [.44, 1]],
+      speed: [.02, .12],
+      shadowBlur: [1.2, 5], shadowDrop: [.8, 4.5] },
+    overlap: 0,         // Bilder dürfen sich höchstens so viel der kleineren Bildhöhe überdecken (0 = nie)
+    overlapMid: 0,      // dasselbe in der Bildschirmmitte (±20 %)
+    extraGap: [.35, 2], // so oft bekommt ein Bild extra Abstand, und bis zu so viel mal den normalen Abstand
+    shadowOpacity: [.24, .16], // Deckkraft des Schattens hinten / vorne
+    shadowMove: 1.6,    // wie stark der Schatten beim Scrollen mitwandert
+    shadowGrow: .06,    // Schatten vorne so viel grösser als das Bild
+    innerMove: .012,    // Bild im Rahmen: Verschiebung (Anteil der Rahmenhöhe)
+    zoom: [1.03, 1.08], // Bild im Rahmen: kleinster / grösster Zoom (1 = ganzes Bild)
+    bigFrom: .6,        // ab dieser Breite (Anteil der Galerie) zoomt ein Bild heraus, darunter heran
+    maxH: .86,          // Desktop: ein Bild ist höchstens so hoch wie dieser Anteil des Bildschirms
+    wideFrom: 1.15,     // ab diesem Seitenverhältnis (Breite / Höhe) Querformat
+    tallTo: .87,        // bis zu diesem Seitenverhältnis Hochformat
+    heroSpeed: .12,     // Parallax des Titelbilds
+    parallax: false,    // false = nichts bewegt sich beim Scrollen (Hugo 2.12.2026); true = Bilder, Titelbild, Schatten und Bild im Rahmen bewegen sich wieder
+    small: true,        // true = Kacheln und Grossansicht nehmen Webflows kleinere Version des Fotos (Block «KLEINERE FOTOS» unten); false = immer das Original
+    parallel: 2,        // so viele Fotos laden gleichzeitig; das nächste startet, sobald eines fertig ist (Block «REIHENFOLGE»)
+    draw: [2.5, 1.5],   // so viele Bildschirmhöhen voraus / zurück (in Scroll-Richtung gesehen) wird ein Foto schon ausgepackt
+    swipePx: 60         // Lightbox: so weit wischen, dann nächstes Bild
+  };
+  var MOBILE = window.matchMedia('(max-width: 767px)');
+  // Foto im Voraus auspacken, damit es fertig ist, wenn es in den Bildschirm kommt
+  function prime(im, k) {
+    if (!im.decode || !im.complete || !im.naturalWidth) return;
+    var t = M && performance.now();
+    im.decode().then(function () { if (M) M.push([performance.now(), 'pre', k, Math.round(performance.now() - t)]); }, function () {});
+  }
+  // MESSEN (Hugo 3.12.2026: «damit wir nicht raten»): Steht ?messen in der Adresse, schreibt die Galerie mit, wann jedes Foto geladen,
+  // ausgepackt, gezeigt und im Bild war und wann das Gerät hing. Die Anzeige dazu kommt aus dem Repo (messen.js, dort steht die Erklärung).
+  // Ohne ?messen passiert hier nichts und es wird nichts geladen. Die Mess-Datei ist fest auf einen Stand (MV) gesetzt:
+  // über die Adresse lässt sich kein anderer Code nachladen.
+  var MV = '1e27d0d30f0746340a52502bb24462e1667f3ce0';
+  var M = /[?&]messen(?:[=&]|$)/.test(location.search) ? (window.pgM = []) : null;
+  function mark(a, k) { if (M) M.push([performance.now(), a, k]); }
+  if (M) {
+    var mt = performance.now();
+    (function gap() { var n = performance.now(); if (n - mt > 50) M.push([n, 'gap', Math.round(n - mt)]); mt = n; requestAnimationFrame(gap); })();
+    var ms = document.createElement('script'); ms.src = 'https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + MV + '/messen.js';
+    document.head.appendChild(ms);
+  }
+
+  function seeded(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () {
+      h = (h + 0x6D2B79F5) | 0;
+      var t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(opts, rnd) {
+    var sum = 0, i; for (i = 0; i < opts.length; i++) sum += opts[i][1];
+    var p = rnd() * sum; for (i = 0; i < opts.length; i++) { p -= opts[i][1]; if (p < 0) return opts[i][0]; }
+    return opts[opts.length - 1][0];
+  }
+  // KLEINERE FOTOS (Hugo 2.12.2026): Im CMS liegen die vollen Fotos (bis 20 Megapixel); kleinere Versionen macht Webflow für
+  // CMS-Fotos nicht. Dieselben Fotos liegen aber in den Assets, und dort gibt es sie 500 bis 3200 Bildpunkte breit (…-p-1600.webp);
+  // der Dateiname im CMS verrät das Asset. Genommen wird die kleinste Version, die an ihrem Platz voll scharf ist:
+  // Kacheln und Grossansicht nach dem Bildschirm (small), das Titelbild nach seinem Ausschnitt, die Cover von «More Projects» nach
+  // ihrem Kasten. Noch grössere Bildschirme bekommen das Original.
+  // Gibt es die Version nicht (Foto ist schmaler, oder das Asset wurde gelöscht), lädt das Original (error-Zeile).
+  var VARIANTS = [500, 800, 1080, 1600, 2000, 2600, 3200], DPR = window.devicePixelRatio || 1;
+  var CMS = /^https:\/\/cdn\.prod\.website-files\.com\/6a8405b1b45c89314355eedd\/(?:[0-9a-f]{24}_)*([0-9a-f]{24}_.+)\.(webp|jpe?g|png)$/i;
+  function version(u, need) {   // kleinste Version, die mindestens so viele Bildpunkte breit ist
+    var m = PG.small && CMS.exec(u || '');
+    if (m) for (var i = 0; i < VARIANTS.length; i++) if (VARIANTS[i] >= need)
+      return 'https://cdn.prod.website-files.com/6992403e102cfd81a327e8b1/' + m[1].replace(/%(?:25)+/g, '%') + '-p-' + VARIANTS[i] + '.' + m[2];
+    return u;
+  }
+  function small(u) { return version(u, (MOBILE.matches ? window.innerWidth : Math.min(.95 * window.innerWidth, 1.3 * window.innerHeight)) * DPR); }
+  window.pgSmall = small;   // die Galerie-Seiten laden damit dieselbe Version vor (galerie.js)
+
+  // FORM EINES FOTOS (Breite : Höhe): Die Collage kann erst anordnen, wenn sie alle Formen kennt. Sie fragt dafür Webflows kleinste
+  // Version (rund 30 kB). Früher lud sie dafür jedes Foto ganz an, alle gleichzeitig (Hugo 3.12.2026, erster Besuch am iPhone:
+  // angeordnet erst nach 7 s, und Fotos ohne Antwort nach 5 s bekamen eine Ersatz-Form und waren falsch beschnitten).
+  function shape(u, alts) {
+    return new Promise(function (resolve) {
+      var t = new Image(), done = false, start = performance.now();
+      function finish(r) { if (done) return; done = true; t.src = ''; resolve(r); }
+      (function poll() {
+        if (done) return;
+        if (t.naturalWidth) return finish(t.naturalWidth / t.naturalHeight);
+        if (performance.now() - start > 12000) return finish(0.8);
+        requestAnimationFrame(poll);
+      })();
+      t.onload = function () { finish(t.naturalWidth / t.naturalHeight || 0.8); };
+      t.onerror = function () { if (done) return; var a = alts.shift(); if (a) t.src = a; else finish(0.8); };   // kleinste Version fehlt → das Foto selbst fragen
+      t.src = version(u, 1);
+    });
+  }
+
+  // REIHENFOLGE (Hugo 3.12.2026, 09:07: «der Reihe nach von oben laden»): Ein Foto bekommt seine Adresse erst, wenn es dran ist.
+  // Zuerst das Titelbild, allein. Dann die Kacheln in ihrer Reihenfolge, zuletzt die Cover von «More Projects»; davon laden immer
+  // PG.parallel gleichzeitig, das nächste startet, sobald eines fertig ist.
+  // Einzige Ausnahme: Fehlt ein Foto, das gerade im Bild ist, kommt es als Nächstes.
+  // Vorher fragte die Seite alle Fotos auf einmal an, und das iPhone lieferte sie durcheinander (erster Besuch, Messung 08:52).
+  var Q = [], busy = 0, heroHold = 0;
+  function load(im, url, k, done) {   // url leer: das Foto hat seine Adresse schon und wartet nur (Cover)
+    var open = true, o = im.getAttribute('data-orig'), fall = !!o && o !== (url || im.getAttribute('src'));
+    function end() { if (!open) return; open = false; mark('done', k); done(); }
+    im.addEventListener('load', end);
+    im.addEventListener('error', function () { if (fall) fall = false; else end(); });   // erster Fehler: die kleinere Version fehlt, das Original lädt
+    mark('req', k);
+    if (url) im.setAttribute('src', url); else im.loading = 'eager';
+    if (im.complete && im.naturalWidth) end();
+    setTimeout(end, 12000);   // hängt eine Anfrage, hält sie die anderen nicht auf
+  }
+  function pump() {
+    while (!heroHold && busy < PG.parallel && Q.length) {
+      var j = 0;
+      for (var i = 0; i < Q.length; i++) if (Q[i].seen && Q[i].seen()) { j = i; break; }
+      var q = Q.splice(j, 1)[0]; busy++;
+      load(q.im, q.url, q.k, function () { busy--; pump(); });
+    }
+  }
+  function queue(im, url, k, seen) { Q.push({ im: im, url: url, k: k, seen: seen }); pump(); }
+  function hold(im) {   // Kachel: Adresse merken und wegnehmen, bis das Foto dran ist
+    var u = im.getAttribute('src'), s = small(u);
+    if (!u) return;
+    if (s !== u) im.setAttribute('data-orig', u);
+    im.setAttribute('data-full', s); im.removeAttribute('src');
+  }
+  function heroFirst(im) {   // Titelbild: Form erfragen, dann die Version für seinen Ausschnitt laden – vor allen anderen, die so lange warten
+    var u = im.getAttribute('src');
+    if (!CMS.test(u)) return;
+    im.setAttribute('data-orig', u); im.setAttribute('data-full', small(u)); im.removeAttribute('src');
+    heroHold = 1;
+    shape(u, [u]).then(function (r) {
+      var b = im.getBoundingClientRect();   // das Foto füllt den Kasten (cover): gezeigte Breite = Kastenbreite oder Kastenhöhe × Form
+      var need = Math.max(b.width || window.innerWidth, b.height * r) * DPR;
+      load(im, need > 2600 ? u : version(u, need), -1, function () { heroHold = 0; pump(); });   // über 2600 gleich das Original (die 3200er fehlt oft)
+    });
+  }
+  var coverNeed = 0;
+  function cover(im) {   // Cover in «More Projects»: Version für ihren Kasten (gerechnet für Fotos bis 3:2)
+    var u = im.getAttribute('src'), b;
+    if (!CMS.test(u)) return;
+    if (!coverNeed) { b = im.getBoundingClientRect(); coverNeed = Math.max(b.width, b.height * 1.5) * DPR || 1080; }
+    var s = version(u, coverNeed);
+    if (s !== u) { im.setAttribute('data-orig', u); im.setAttribute('src', s); }
+  }
+  // Das geschieht schon, während die Seite gelesen wird – so fängt kein Foto von selbst an zu laden.
+  if (PG.small && window.MutationObserver) {
+    var each = function (n, sel, fn) { if (n.matches(sel)) fn(n); else if (n.firstElementChild) [].forEach.call(n.querySelectorAll(sel), fn); };
+    var scan = function (list) {
+      for (var i = 0; i < list.length; i++) for (var j = 0; j < list[i].addedNodes.length; j++) {
+        var n = list[i].addedNodes[j];
+        if (n.nodeType !== 1) continue;
+        each(n, 'img.pg-img', hold); each(n, 'img.pg-hero-img', heroFirst); each(n, 'img.ps-img', cover);
+      }
+    };
+    var mo = new MutationObserver(scan);
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { scan(mo.takeRecords()); mo.disconnect(); });
+    document.addEventListener('error', function (e) {   // kleinere Version fehlt → Original (Kachel, Titelbild, Cover, Grossansicht)
+      var im = e.target, o = im && im.getAttribute && im.getAttribute('data-orig');
+      if (!o || im.getAttribute('src') === o) return;
+      mark('err', im.getAttribute('src'));
+      if (im.hasAttribute('data-full')) im.setAttribute('data-full', o);
+      if (im.getAttribute('src')) im.setAttribute('src', o);
+    }, true);
+  }
+  // YouTube-Link → Video-Kachel (Shorts hochkant, sonst 16:9)
+  function videoItem(url) {
+    var m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);
+    if (!m) return null;
+    var it = document.createElement('div'); it.className = 'pg-item is-video';
+    var f = document.createElement('div'); f.className = 'pg-frame is-video';
+    var ifr = document.createElement('iframe');
+    ifr.src = 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0&playsinline=1';
+    ifr.title = 'Video'; ifr.loading = 'lazy';
+    ifr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; ifr.allowFullscreen = true;
+    f.appendChild(ifr); it.appendChild(f);
+    return { id: m[1], el: it, frame: f, ratio: /shorts\//.test(url) ? 9 / 16 : 16 / 9 };
+  }
+
+
+  function init(root) {
+    if (root.__pg) return; root.__pg = true;
+    mark('init', -1);
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var slug = location.pathname.replace(/\/$/, '').split('/').pop() || 'pg';
+    var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    var pad = function (v) { return (v < 10 ? '0' : '') + v; };
+
+    // ---------- Titelbild ----------
+    var heroImg = root.querySelector('.pg-hero-img');
+    var heroMedia = root.querySelector('.pg-hero-media');
+    if (heroImg) {
+      heroImg.loading = 'eager';
+      heroImg.setAttribute('fetchpriority', 'high');
+      heroImg.sizes = '(max-width: 767px) 100vw, 34vw';
+      if (heroImg.complete && heroImg.naturalWidth) { heroImg.classList.add('is-loaded'); mark('load', -1); }
+      else heroImg.addEventListener('load', function () { heroImg.classList.add('is-loaded'); mark('load', -1); });
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('is-in'); }); });
+
+    // ---------- Galerie: Videos + beide Bilderlisten zu einer Folge ----------
+    var lists = [].slice.call(root.querySelectorAll('.pg-list'));
+    var list = lists[0];
+    if (!list) return;
+    var items = [], frames = [], imgs = [], kinds = [], seen = {};
+    function addVideo(u) {
+      var v = u && videoItem(u);
+      if (!v || seen[v.id]) return; seen[v.id] = 1;
+      items.push(v.el); frames.push(v.frame); imgs.push(null); kinds.push(v.ratio);
+    }
+    var vt = root.querySelector('[data-pg-videos]');
+    (vt ? vt.textContent : '').split(/[\s,]+/).forEach(addVideo);
+    // altes Einzel-Video (Feld „Video“) kommt ebenfalls in die Collage
+    [].forEach.call(root.querySelectorAll('.pg-video'), function (v) {
+      var f = v.querySelector('iframe');
+      if (f) { try { addVideo(decodeURIComponent(f.src)); } catch (e) { addVideo(f.src); } }
+      v.remove();
+    });
+    lists.forEach(function (l) {
+      [].slice.call(l.querySelectorAll('.pg-item')).forEach(function (it) {
+        var im = it.querySelector('.pg-img[data-full], .pg-img[src]');
+        if (!im) { it.remove(); return; }
+        if (!im.hasAttribute('data-full')) hold(im);
+        items.push(it); frames.push(it.querySelector('.pg-frame')); imgs.push(im); kinds.push(0);
+        var k = imgs.length - 1;
+        im.removeAttribute('loading');
+        im.decoding = 'sync';   // sync: die Kachel wird mit ihrem Foto zusammen gezeichnet, nie erst leer
+        im.addEventListener('load', function () { mark('load', k); reveal(k); });   // erst im Hintergrund auspacken, dann zeigen
+        queue(im, im.getAttribute('data-full'), k, function () { return onScreen(k); });   // der Reihe nach, siehe «REIHENFOLGE»
+      });
+    });
+    setTimeout(function () {   // Cover zuletzt. Erst nach dem Start von «More Projects», das die Cover der anderen Bereiche entfernt.
+      [].forEach.call(document.querySelectorAll('[data-ps] .ps-img'), function (im) { queue(im, '', -2); });
+    }, 0);
+    items.forEach(function (it) { list.appendChild(it); });
+    lists.slice(1).forEach(function (l) { (l.closest('.w-dyn-list') || l).remove(); });
+    var wrap = list.closest('.w-dyn-list'); if (wrap) { var e = wrap.querySelector('.w-dyn-empty'); if (e) e.remove(); }
+    if (!items.length) { (wrap || list).remove(); }
+    list.classList.remove('w-dyn-hide');            // Webflow versteckt die Liste, wenn ein Projekt nur Videos hat
+    list.classList.add('is-pending');
+
+    // Schatten und Nummer pro Kachel (Aussehen: Klassen pg-shadow und pg-count im Designer)
+    var total = (heroImg ? 1 : 0) + imgs.filter(Boolean).length, no = heroImg ? 1 : 0;
+    var shadows = items.map(function (it, k) {
+      var s = document.createElement('div'); s.className = 'pg-shadow'; s.setAttribute('aria-hidden', 'true');
+      it.insertBefore(s, it.firstChild);
+      if (imgs[k]) {
+        var c = document.createElement('div'); c.className = 'pg-count';
+        c.textContent = pad(++no) + ' / ' + pad(total);
+        it.appendChild(c);
+      }
+      return s;
+    });
+
+    // ---------- Anordnung: Collage, pro Projekt fest ----------
+    var ratios = [], R = [], above = [], order = [], ready = false, laidW = 0, laidH = 0, P = PG.desktop;
+    function layout() {
+      var mob = MOBILE.matches; P = mob ? PG.mobile : PG.desktop;
+      var W = list.clientWidth, vw = window.innerWidth / 100, vh = window.innerHeight;
+      if (!W) return;
+      laidW = window.innerWidth; laidH = vh;
+      var rnd = seeded(slug + (mob ? '-m' : '-d'));
+      var g = P.gap * vw, hg = P.side * vw, last = {}, lo = P.speed[0], span = P.speed[1] - P.speed[0];
+      var cnt = list.querySelector('.pg-count'), lh = 0;
+      if (cnt) { var cs = getComputedStyle(cnt); lh = cnt.offsetHeight + parseFloat(cs.marginTop || 0); }
+      R = [];
+      items.forEach(function (it, k) {
+        var ar = ratios[k] || 0.8;
+        var kind = ar >= PG.wideFrom ? 'wide' : ar <= PG.tallTo ? 'tall' : 'square';
+        var opts = P[kind].filter(function (o) { return o[0] !== last[kind]; });
+        var f = pick(opts.length ? opts : P[kind], rnd); last[kind] = f;
+        var w = f * W, fh = w / ar;
+        if (!mob && fh > PG.maxH * vh) { fh = PG.maxH * vh; w = fh * ar; }
+        var h = fh + (imgs[k] ? lh : 0);
+        var prev = R[k - 1], best = null;
+        [0, W - w, (W - w) / 2, rnd() * (W - w), rnd() * (W - w)].forEach(function (x) {
+          var y = prev ? prev.y + Math.max(prev.h * 0.18, g) : 0;
+          R.forEach(function (p) { if (x < p.x + p.w + hg && x + w > p.x - hg) y = Math.max(y, p.y + p.h + g); });
+          var score = y + rnd() * g * 1.5;
+          if (prev && Math.abs(x - prev.x) < W * 0.06 && Math.abs(w - prev.w) < W * 0.1) score += g * 3;
+          if (prev && W - w > 1 && W - prev.w > 1 && Math.abs(x / (W - w) - prev.x / (W - prev.w)) < 0.3) score += g;
+          if (!best || score < best.s) best = { x: x, y: y, s: score };
+        });
+        if (k && rnd() < PG.extraGap[0]) best.y += rnd() * g * PG.extraGap[1];
+        // Wunsch-Tempo pro Bild, deutlich anders als das Bild davor
+        var s = lo + rnd() * span;
+        if (prev && Math.abs(s - prev.s) < span * 0.18) s = lo + ((s - lo + span * 0.5) % span);
+        R.push({ x: best.x, y: best.y, w: w, h: h, fh: fh, s: s, big: f >= PG.bigFrom });
+      });
+      // wer liegt über wem (gleiche Spalte) – fürs Überholen
+      order = R.map(function (r, k) { return k; }).sort(function (a, b) { return R[a].y - R[b].y; });
+      above = R.map(function (r, k) {
+        var a = [];
+        R.forEach(function (p, j) { if (j !== k && r.x < p.x + p.w && r.x + r.w > p.x && p.y + p.h <= r.y + 1) a.push(j); });
+        return a;
+      });
+      // Parallax zieht die Bilder um die Bildschirmmitte auseinander: vorher zusammenrücken
+      var c = (reduce.matches || !PG.parallax) ? 1 : 1 / (1 + lo + span / 2), top0 = 1e9, bottom = 0;
+      R.forEach(function (r) { r.y = (r.y + r.h / 2) * c - r.h / 2; top0 = Math.min(top0, r.y); });
+      R.forEach(function (r) { r.y -= top0; bottom = Math.max(bottom, r.y + r.h); });
+      // Tempo so wählen, dass sich Bilder sichtbar nie stärker überdecken als erlaubt (keine Bremse nötig)
+      var lim = 1.2 * vh, steps = 24;
+      function tooMuch(k, s) {
+        var r = R[k];
+        for (var a = 0; a < above[k].length; a++) {
+          var p = R[above[k][a]], dc = (r.y + r.fh / 2) - (p.y + p.fh / 2), m = Math.min(p.fh, r.fh);
+          for (var i = 0; i <= steps; i++) {
+            var cp = -lim - p.fh / 2 + i * (2 * lim + p.fh) / steps, cr = cp + dc;
+            if (Math.abs(cp) > vh / 2 + p.fh / 2 || Math.abs(cr) > vh / 2 + r.fh / 2) continue;   // nur was man sieht
+            var ov = (p.y + p.fh + p.s * clamp(cp, -lim, lim)) - (r.y + s * clamp(cr, -lim, lim));
+            var mid = Math.abs(cp + p.fh / 2) < vh * 0.2;                                      // Überdeckung in der Mitte
+            if (ov > (mid ? PG.overlapMid : PG.overlap) * m) return true;
+          }
+        }
+        return false;
+      }
+      order.forEach(function (k) {
+        var r = R[k], want = r.s, cand = [];
+        for (var i = 0; i <= 16; i++) cand.push(lo + span * i / 16);
+        cand.sort(function (a, b) { return Math.abs(a - want) - Math.abs(b - want); });
+        cand.unshift(want);
+        // passendes Tempo suchen, möglichst nah am Wunsch; passt keines, das Bild etwas tiefer setzen
+        for (var push = 0; push < 40; push++) {
+          for (var i = 0; i < cand.length; i++) if (!tooMuch(k, cand[i])) { r.s = cand[i]; push = 99; break; }
+          if (push < 99) r.y += g * 0.25;
+        }
+        r.z = clamp((r.s - lo) / span, 0, 1);
+      });
+      bottom = 0; R.forEach(function (r) { bottom = Math.max(bottom, r.y + r.h); });
+      list.classList.add('is-placed');
+      list.style.height = bottom + 'px';
+      items.forEach(function (it, k) {
+        var r = R[k], st = it.style, sh = shadows[k].style;
+        st.left = r.x + 'px'; st.top = r.y + 'px'; st.width = r.w + 'px';
+        st.zIndex = 1 + Math.round(r.z * 8);                     // schnell = vorne
+        frames[k].style.aspectRatio = String(ratios[k]); frames[k].classList.add('has-ratio');
+        sh.height = r.fh + 'px';
+        sh.filter = 'blur(' + ((P.shadowBlur[0] + r.z * (P.shadowBlur[1] - P.shadowBlur[0])) * vw).toFixed(1) + 'px)';
+        sh.opacity = (PG.shadowOpacity[0] + r.z * (PG.shadowOpacity[1] - PG.shadowOpacity[0])).toFixed(3);
+        if (imgs[k]) imgs[k].sizes = Math.ceil(r.w * PG.zoom[1] / vw) + 'vw';
+      });
+      cache = []; measure(); tick();
+      mark('layout', -1);
+    }
+    Promise.all(items.map(function (it, k) {
+      if (kinds[k]) return kinds[k];
+      var full = imgs[k].getAttribute('data-full'), o = imgs[k].getAttribute('data-orig') || full;
+      return shape(o, [full, o]);
+    })).then(function (r) {
+      ratios = r; ready = true; layout(); list.classList.remove('is-pending');
+    });
+
+    // ---------- Bewegung beim Scrollen ----------
+    // In der Bildschirmmitte steht jedes Bild genau an seinem Platz. Darüber und darunter bewegt es
+    // sich mit seinem eigenen Tempo; Schatten und Bild im Rahmen bewegen sich mit.
+    var listTop = 0, cache = [], isFar = [], inView = [], heroTop = 0, heroH = 0, heroFar, raf = 0, lastY = 0, up = false;
+    function measure() {
+      var sy = window.pageYOffset;
+      listTop = list.getBoundingClientRect().top + sy;
+      if (heroMedia) { var b = heroMedia.getBoundingClientRect(); heroTop = b.top + sy; heroH = b.height; }
+    }
+    function onScreen(k) {   // für die Ausnahme in «REIHENFOLGE»: ist diese Kachel gerade im Bild?
+      var r = R && R[k]; if (!r) return false;
+      var top = listTop - window.pageYOffset + r.y;
+      return top < window.innerHeight && top + r.h > 0;
+    }
+    // Ist ein Foto geladen, wird es erst im Hintergrund ausgepackt und dann gezeigt. Ist die Kachel dabei schon auf dem
+    // Bildschirm (langsame Leitung), blendet das Foto weich ein (CSS oben: opacity .8s); ist sie noch ausserhalb, steht es sofort da.
+    function reveal(k) {
+      var im = imgs[k];
+      if (!(im.complete && im.naturalWidth)) return;
+      var done = false, show = function () {
+        if (done) return; done = true;
+        if (!im.getAttribute('src')) return;
+        var b = items[k].getBoundingClientRect();
+        if (b.bottom < 0 || b.top > window.innerHeight) { im.style.transition = 'none'; im.classList.add('is-loaded'); void im.offsetWidth; im.style.transition = ''; }
+        else im.classList.add('is-loaded');
+        mark('show', k);
+      };
+      if (im.decode) im.decode().then(function () { mark('dec', k); show(); }, show); else show();
+      setTimeout(show, 1200);
+    }
+    function tick() {
+      raf = 0;
+      var y0 = window.pageYOffset; if (y0 !== lastY) { up = y0 < lastY; lastY = y0; }   // Scroll-Richtung merken
+      var vh = window.innerHeight, vw = window.innerWidth / 100, still = reduce.matches || !PG.parallax;
+      if (heroImg && heroH && !still) {
+        var ht = heroTop - window.pageYOffset;
+        if (ht < vh && ht > -heroH) heroImg.style.transform = 'translate3d(0,' + (-ht * PG.heroSpeed).toFixed(1) + 'px,0)';
+      }
+      if (heroImg && heroH) {   // Titelbild: kommt es von weit oben zurück, wird es im Voraus ausgepackt und dann mit seinem Kasten zusammen gezeichnet
+        var hf = heroTop + heroH - window.pageYOffset < -PG.draw[0] * vh;
+        if (hf !== heroFar) { heroFar = hf; if (hf) heroImg.decoding = 'sync'; else prime(heroImg, -1); }
+      }
+      if (!R.length) return;
+      var base = listTop - window.pageYOffset, W = list.clientWidth;
+      for (var o = 0; o < order.length; o++) {
+        var k = order[o], r = R[k];
+        // Die Kacheln sind immer da, nichts wird versteckt. Kommt eine in die Nähe, wird nur ihr Foto im Voraus ausgepackt:
+        // das iPhone wirft ausgepackte Fotos wieder weg (gemessen 3.12.2026: 2 bis 4 Mal je Kachel, je rund 30 ms).
+        var top = base + r.y, bot = top + r.h, im = imgs[k];
+        var far = top > PG.draw[up ? 1 : 0] * vh || bot < -PG.draw[up ? 0 : 1] * vh;   // in Scroll-Richtung weiter voraus
+        if (far !== isFar[k]) { isFar[k] = far; if (!far && im) prime(im, k); }
+        if (M) { var vis = top < vh && bot > 0; if (vis !== !!inView[k]) { inView[k] = vis; mark(vis ? 'in' : 'out', k); } }
+        var c = still ? 0 : clamp(base + r.y + r.fh / 2 - vh / 2, -1.2 * vh, 1.2 * vh);
+        var d = r.s * c;
+        var t = c / vh;                                                         // -1 oben … 1 unten
+        var drop = (P.shadowDrop[0] + r.z * (P.shadowDrop[1] - P.shadowDrop[0])) * vw;
+        var sy = drop * (1 + PG.shadowMove * t * (0.4 + r.z));                 // Licht von oben: unten längerer Schatten
+        var sx = drop * 0.5 * ((r.x + r.w / 2) / W - 0.5) * 2;                 // nach aussen fallen
+        var sc = 1 + PG.shadowGrow * r.z * (1 + 0.3 * t);
+        var zm = PG.zoom[0] + (PG.zoom[1] - PG.zoom[0]) * (r.big ? (1 + t) / 2 : (1 - t) / 2);
+        var iy = -t * PG.innerMove * r.fh;
+        var key = d.toFixed(1) + '|' + sy.toFixed(1) + '|' + zm.toFixed(3);
+        if (cache[k] === key) continue;
+        cache[k] = key;
+        items[k].style.transform = 'translate3d(0,' + d.toFixed(1) + 'px,0)';
+        shadows[k].style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+        if (imgs[k]) imgs[k].style.transform = still ? 'none' : 'translate3d(0,' + iy.toFixed(1) + 'px,0) scale(' + zm.toFixed(3) + ')';
+      }
+    }
+    function onScroll() { if (!raf) raf = requestAnimationFrame(tick); }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () {
+      if (ready && (window.innerWidth !== laidW || (!MOBILE.matches && window.innerHeight !== laidH))) layout();
+      else { measure(); onScroll(); }
+    });
+    window.addEventListener('load', function () { measure(); onScroll(); });
+    if (window.ResizeObserver) new ResizeObserver(function () { measure(); onScroll(); }).observe(document.body);
+
+    // ---------- Lightbox (nur Bilder, Videos spielen direkt) ----------
+    var lb = root.querySelector('[data-pg-lb]');
+    if (!lb) return;
+    document.body.appendChild(lb);
+    var stage = lb.querySelector('[data-pg-stage]');
+    var countEl = lb.querySelector('[data-pg-count]');
+    var prevBtn = lb.querySelector('[data-pg-prev]'), nextBtn = lb.querySelector('[data-pg-next]');
+    var closeBtn = lb.querySelector('[data-pg-close]');
+    var all = [], openers = [];
+    if (heroImg) { all.push(heroImg); openers.push(heroMedia || heroImg); }
+    imgs.forEach(function (im, k) { if (im) { all.push(im); openers.push(frames[k]); } });
+    var n = all.length, cur = 0, opener = null, closeTimer = 0;
+    if (!n || !stage) return;
+
+    var track = document.createElement('div'); track.className = 'pg-lb-track';
+    var slides = [-1, 0, 1].map(function () {
+      var s = document.createElement('div'); s.className = 'pg-lb-slide';
+      var im = document.createElement('img'); im.className = 'pg-lb-img'; im.alt = ''; im.decoding = 'async';
+      s.appendChild(im); track.appendChild(s); return s;
+    });
+    stage.innerHTML = ''; stage.appendChild(track);
+
+    function fill(slide, k) {
+      var im = slide.firstChild;
+      if (k < 0 || k >= n) { im.removeAttribute('src'); im.removeAttribute('srcset'); im.alt = ''; slide.style.visibility = 'hidden'; return; }
+      var s = all[k];
+      slide.style.visibility = '';
+      var srcset = s.getAttribute('srcset');
+      if (srcset) { im.srcset = srcset; im.sizes = '(max-width: 767px) 100vw, 86vw'; } else im.removeAttribute('srcset');
+      var o = s.getAttribute('data-orig'); if (o) im.setAttribute('data-orig', o); else im.removeAttribute('data-orig');   // fehlt die kleinere Version, lädt das Original
+      im.src = s.getAttribute('data-full') || s.getAttribute('src');
+      im.alt = s.getAttribute('alt') || '';
+    }
+    function place(dx, anim) {
+      var w = stage.clientWidth || window.innerWidth, gap = w * 0.08;
+      track.style.transition = anim ? 'transform .45s cubic-bezier(.455,.03,.515,.955)' : 'none';
+      slides.forEach(function (s, j) {
+        s.style.transform = 'translate3d(' + ((j - 1) * (w + gap) + dx) + 'px,0,0)';
+        s.style.transition = track.style.transition;
+      });
+    }
+    function render() {
+      fill(slides[0], cur - 1); fill(slides[1], cur); fill(slides[2], cur + 1);
+      place(0, false);
+      if (countEl) countEl.textContent = pad(cur + 1) + ' / ' + pad(n);
+      if (prevBtn) prevBtn.classList.toggle('is-off', cur === 0);
+      if (nextBtn) nextBtn.classList.toggle('is-off', cur === n - 1);
+    }
+    var busy = false;
+    function go(dir) {
+      var to = cur + dir;
+      if (busy || to < 0 || to >= n) { place(0, true); return; }
+      busy = true;
+      var w = stage.clientWidth || window.innerWidth, gap = w * 0.08;
+      place(-dir * (w + gap), !reduce.matches);
+      setTimeout(function () { cur = to; render(); busy = false; }, reduce.matches ? 0 : 460);
+    }
+    function open(k, from) {
+      clearTimeout(closeTimer);
+      opener = from || null; cur = k; render();
+      var bar = window.innerWidth - document.documentElement.clientWidth;
+      if (bar > 0) document.body.style.paddingRight = bar + 'px';
+      lb.style.display = 'flex';
+      void lb.offsetWidth;
+      lb.classList.add('is-open');
+      document.documentElement.classList.add('pg-lb-open');
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+    function close() {
+      lb.classList.remove('is-open');
+      document.documentElement.classList.remove('pg-lb-open');
+      document.body.style.paddingRight = '';
+      closeTimer = setTimeout(function () { lb.style.display = ''; }, reduce.matches ? 0 : 400);
+      if (opener) opener.focus({ preventScroll: true });
+    }
+    openers.forEach(function (el, k) {
+      el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', 'Open image ' + (k + 1) + ' of ' + n);
+      el.addEventListener('click', function () { open(k, el); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(k, el); } });
+    });
+    function btn(el, fn) {
+      if (!el) return;
+      el.addEventListener('click', function (e) { e.preventDefault(); fn(); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+    }
+    btn(prevBtn, function () { go(-1); });
+    btn(nextBtn, function () { go(1); });
+    btn(closeBtn, close);
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('is-open')) return;
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+      else if (e.key === 'Tab') {
+        var f = [prevBtn, closeBtn, nextBtn].filter(function (b) { return b && !b.classList.contains('is-off'); });
+        var i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    var down = false, sx = 0, sy0 = 0, dx = 0, moved = false, lock = '';
+    function pt(e) { return e.touches ? e.touches[0] : e; }
+    function startDrag(e) {
+      if (busy || (e.touches && e.touches.length > 1) || (e.button !== undefined && e.button !== 0)) return;
+      var p = pt(e); down = true; moved = false; lock = ''; sx = p.clientX; sy0 = p.clientY; dx = 0;
+    }
+    function moveDrag(e) {
+      if (!down) return;
+      var p = pt(e), mx = p.clientX - sx, my = p.clientY - sy0;
+      if (!lock && (Math.abs(mx) > 6 || Math.abs(my) > 6)) lock = Math.abs(mx) >= Math.abs(my) ? 'x' : 'y';
+      if (lock !== 'x') return;
+      if (e.cancelable) e.preventDefault();
+      moved = true; dx = mx;
+      if ((cur === 0 && dx > 0) || (cur === n - 1 && dx < 0)) dx /= 3;
+      place(dx, false);
+    }
+    function endDrag() {
+      if (!down) return; down = false;
+      if (lock === 'x' && Math.abs(dx) > PG.swipePx) go(dx < 0 ? 1 : -1);
+      else if (moved) place(0, true);
+      lock = '';
+    }
+    stage.addEventListener('touchstart', startDrag, { passive: true });
+    stage.addEventListener('touchmove', moveDrag, { passive: false });
+    stage.addEventListener('touchend', endDrag);
+    stage.addEventListener('touchcancel', endDrag);
+    stage.addEventListener('mousedown', function (e) { e.preventDefault(); startDrag(e); });
+    window.addEventListener('mousemove', moveDrag);
+    window.addEventListener('mouseup', endDrag);
+    stage.addEventListener('click', function (e) {
+      if (moved) { moved = false; return; }
+      var im = slides[1].firstChild.getBoundingClientRect();
+      var inside = e.clientX >= im.left && e.clientX <= im.right && e.clientY >= im.top && e.clientY <= im.bottom;
+      if (!inside) close(); else go(e.clientX < im.left + im.width / 2 ? -1 : 1);
+    });
+    var wheelLock = 0;
+    stage.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 25) return;
+      e.preventDefault();
+      var now = Date.now(); if (now - wheelLock < 600) return; wheelLock = now;
+      go(e.deltaX > 0 ? 1 : -1);
+    }, { passive: false });
+    window.addEventListener('resize', function () { if (lb.classList.contains('is-open')) place(0, false); });
+    root.__pgOpen = open; root.__pgR = function () { return R; };
+  }
+
+  function boot() { [].forEach.call(document.querySelectorAll('section[data-pg], .pg-section[data-pg]'), init); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
