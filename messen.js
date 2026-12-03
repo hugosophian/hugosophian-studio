@@ -2,6 +2,7 @@
    Lädt nur, wenn ?messen in der Adresse steht (Website-Head, Block «MESSEN»). Ohne ?messen wird diese Datei nie geholt.
    Die Galerie schreibt dann in window.pgM mit, je Zeile [Zeit in ms seit Seitenstart, Ereignis, Kachel oder Wert]:
      init, layout  Galerie gestartet / angeordnet
+     req, done     Foto ist an der Reihe (bekommt seine Adresse) / Anfrage fertig. Kachel -1 = Titelbild, -2 = Cover «More Projects»
      load          Foto fertig geladen
      dec           Foto im Hintergrund ausgepackt
      pre           Foto beim Näherkommen noch einmal ausgepackt (4. Wert: Dauer in ms; Kachel -1 = Titelbild)
@@ -43,7 +44,7 @@
   }
 
   // Zweite Messung «im Bild»: der Browser meldet es selbst (unabhängig vom Scroll-Code der Galerie)
-  var tiles = [], ioIn = [], heroIn = [], heroLoad = -1, watching = false;
+  var tiles = [], ioIn = [], heroIn = [], heroLoad = -1, psIn = -1, watching = false;
   function watch() {
     if (watching) return;
     var list = document.querySelector('[data-pg] .pg-list.is-placed');
@@ -59,6 +60,8 @@
     });
     tiles.forEach(function (t) { io.observe(t); });
     var hero = document.querySelector('[data-pg] .pg-hero-media'), hi = document.querySelector('[data-pg] .pg-hero-img');
+    var ps = document.querySelector('[data-ps]');
+    if (ps) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && psIn < 0) psIn = e.time; }); }).observe(ps);
     if (hero) io.observe(hero);
     if (hi) { if (hi.complete && hi.naturalWidth) heroLoad = 0; else hi.addEventListener('load', function () { heroLoad = performance.now(); }); }
   }
@@ -69,13 +72,14 @@
   }
 
   function collect() {
-    var T = [], gaps = [], misc = { err: [] };
+    var T = [], gaps = [], misc = { err: [], cov: {} };
     M.forEach(function (e) {
       var t = e[0], a = e[1], k = e[2];
       if (a === 'gap') { if (!wasHidden(t, k)) gaps.push([t, k]); return; }
       if (a === 'init' || a === 'layout') { if (!(a in misc)) misc[a] = t; return; }
       if (a === 'err') { misc.err.push([t, String(k).slice(-28)]); return; }
       if (a === 'pre' && k < 0) { misc.pre = (misc.pre || 0) + 1; misc.preMax = Math.max(misc.preMax || 0, e[3]); return; }
+      if (k === -2) { (misc.cov[a] = misc.cov[a] || []).push(t); return; }
       var o = T[k] || (T[k] = { ins: [] });
       if (a === 'pre') { o.pre = (o.pre || 0) + 1; o.preMax = Math.max(o.preMax || 0, e[3]); return; }
       if (a === 'in') o.ins.push(t); else if (a !== 'out' && !(a in o)) o[a] = t;
@@ -99,9 +103,11 @@
     L.push('Gerät: ' + window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1) + ' · ' + (navigator.userAgent.match(/(CriOS|Version|Chrome|Firefox)\/[\d.]+/) || [''])[0] + ' · ' + (navigator.userAgent.match(/(iPhone OS|Mac OS X|Android) [\d_.]+/) || [''])[0]);
     L.push('Gemessen bis ' + sec(performance.now()) + ' s nach Seitenstart. Zeiten in Sekunden seit Seitenstart.');
     L.push('Galerie: gestartet ' + (d.misc.init != null ? sec(d.misc.init) : '–') + ' · angeordnet ' + (d.misc.layout != null ? sec(d.misc.layout) : '–') + ' · Kacheln ' + n);
-    L.push('Titelbild: geladen ' + (heroLoad < 0 ? 'NOCH NICHT' : heroLoad ? sec(heroLoad) : 'beim Start schon da') + ' · im Bild ' + (heroIn.length ? heroIn.map(sec).join(', ') : '–') + (hi ? ' · ' + hi.naturalWidth + '×' + hi.naturalHeight : '') + (d.misc.pre ? ' · erneut ausgepackt ' + d.misc.pre + '× (längstes ' + d.misc.preMax + ' ms)' : ''));
+    var h = d.T[-1] || {}, hl = h.load != null ? h.load : heroLoad > 0 ? heroLoad : -1, hin = heroIn.length ? heroIn[0] : -1;
+    L.push('Titelbild: an der Reihe ' + (h.req != null ? sec(h.req) : '–') + ' · geladen ' + (hl >= 0 ? sec(hl) : heroLoad === 0 ? 'beim Start schon da' : 'NOCH NICHT') +
+      (hl >= 0 && hin >= 0 ? (hl > hin + 30 ? ' · Wartezeit ' + sec(hl - hin) + ' s' : ' · ohne Wartezeit') : '') + ' · im Bild ' + (heroIn.length ? heroIn.map(sec).join(', ') : '–') + (hi ? ' · ' + hi.naturalWidth + '×' + hi.naturalHeight : '') + (d.misc.pre ? ' · erneut ausgepackt ' + d.misc.pre + '× (längstes ' + d.misc.preMax + ' ms)' : ''));
     L.push('');
-    L.push('Kachel  geladen  ausgep.  gezeigt  im Bild  Urteil                     Tempo px/s  Hänger nah  erneut ausgep.  Foto');
+    L.push('Kachel   Reihe  geladen  ausgep.  gezeigt  im Bild  Urteil                     Tempo px/s  Hänger nah  erneut ausgep.  Foto');
     for (i = 0; i < n; i++) {
       var o = d.T[i] || { ins: [] }, im = tiles[i].querySelector('.pg-img'), tin = firstIn(o, i), verdict = '', g = 0;
       if (!im) { L.push(pad(label(i), 4) + '    (Video)' + (tin >= 0 ? '                    ' + pad(sec(tin), 7) : '')); continue; }
@@ -110,10 +116,21 @@
       else if (o.show > tin + 30) { verdict = 'ZU SPÄT um ' + sec(o.show - tin) + ' s'; late++; }
       else verdict = 'bereit ' + sec(tin - o.show) + ' s vorher';
       if (tin >= 0) g = nearGap(d.gaps, tin);
-      L.push(pad(label(i), 4) + '  ' + pad(o.load != null ? sec(o.load) : '–', 7) + '  ' + pad(o.dec != null ? sec(o.dec) : '–', 7) + '  ' + pad(o.show != null ? sec(o.show) : '–', 7) + '  ' + pad(tin >= 0 ? sec(tin) : '–', 7) + '  ' +
+      L.push(pad(label(i), 4) + '  ' + pad(o.req != null ? sec(o.req) : '–', 7) + '  ' + pad(o.load != null ? sec(o.load) : '–', 7) + '  ' + pad(o.dec != null ? sec(o.dec) : '–', 7) + '  ' + pad(o.show != null ? sec(o.show) : '–', 7) + '  ' + pad(tin >= 0 ? sec(tin) : '–', 7) + '  ' +
         (verdict + '                           ').slice(0, 27) + pad(tin >= 0 ? speed(tin) : '', 10) + '  ' + pad(g ? g + ' ms' : '', 10) + '  ' + pad(o.pre ? o.pre + '× ' + o.preMax + ' ms' : '', 14) + '  ' + im.naturalWidth + '×' + im.naturalHeight + (/-p-\d+\./.test(im.currentSrc || '') ? '' : ' Original'));
     }
     L.push('');
+    var ord = [];
+    for (i = 0; i < n; i++) if (d.T[i] && d.T[i].load != null) ord.push([d.T[i].load, i]);
+    ord.sort(function (a, b) { return a[0] - b[0]; });
+    var inOrder = true; for (i = 1; i < ord.length; i++) if (ord[i][1] < ord[i - 1][1] - 1) inOrder = false;   // Nachbarn dürfen tauschen (zwei laden gleichzeitig)
+    L.push('Fertig geladen in dieser Reihenfolge: ' + ord.map(function (x) { return label(x[1]); }).join(' ') + (ord.length ? inOrder ? '  → der Reihe nach' : '  → NICHT der Reihe nach' : ''));
+    var cv = d.misc.cov, nc = document.querySelectorAll('[data-ps] .ps-img').length;
+    if (nc) {
+      var cd = (cv.done || []), cr = (cv.req || []), lastDone = cd.length ? Math.max.apply(null, cd) : -1;
+      L.push('More Projects: ' + nc + ' Cover · an der Reihe ' + (cr.length ? sec(Math.min.apply(null, cr)) + '–' + sec(Math.max.apply(null, cr)) : '–') + ' · fertig ' + cd.length + ' von ' + nc + (cd.length ? ' (' + sec(Math.min.apply(null, cd)) + '–' + sec(lastDone) + ')' : '') +
+        ' · im Bild ' + (psIn >= 0 ? sec(psIn) + (cd.length >= nc ? (lastDone > psIn + 30 ? ' · ZU SPÄT um ' + sec(lastDone - psIn) + ' s' : ' · rechtzeitig') : ' · NOCH NICHT ALLE FERTIG') : '–'));
+    }
     L.push('Zu spät: ' + late + ' von ' + n);
     var big = d.gaps.slice().sort(function (a, b) { return b[1] - a[1]; });
     L.push('Hänger (Abstand zwischen zwei Bildern über 50 ms): ' + d.gaps.length + (big.length ? ' · längster ' + big[0][1] + ' ms' : '') + ' · Summe ' + d.gaps.reduce(function (s, g) { return s + g[1]; }, 0) + ' ms');
@@ -125,8 +142,8 @@
     for (i = 0; i < n; i++) {
       var img = tiles[i].querySelector('.pg-img'), src = img && img.currentSrc, r = null;
       if (!src) continue;
-      for (var j = 0; j < res.length; j++) if (res[j].name === src) r = res[j];
-      L.push(pad(label(i), 4) + '  ' + (r ? pad(sec(r.startTime), 7) + '–' + sec(r.responseEnd) + (r.transferSize ? '  ' + Math.round(r.transferSize / 1000) + ' kB' : '') : '   (keine Angabe)'));
+      for (var j = 0; j < res.length; j++) if (res[j].name === src && (!r || res[j].duration > r.duration)) r = res[j];
+      L.push(pad(label(i), 4) + '  ' + (r ? pad(sec(r.startTime), 7) + '–' + sec(r.responseEnd) + (r.duration < 5 ? '  (aus dem Speicher)' : '') + (r.transferSize ? '  ' + Math.round(r.transferSize / 1000) + ' kB' : '') : '   (keine Angabe)'));
     }
     L.push('');
     L.push('Scroll-Verlauf (Zeit: Position in px), ein Punkt je 0,25 s:');
