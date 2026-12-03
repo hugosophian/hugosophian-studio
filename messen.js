@@ -2,7 +2,8 @@
    Lädt nur, wenn ?messen in der Adresse steht (Website-Head, Block «MESSEN»). Ohne ?messen wird diese Datei nie geholt.
    Die Galerie schreibt dann in window.pgM mit, je Zeile [Zeit in ms seit Seitenstart, Ereignis, Kachel oder Wert]:
      init, layout  Galerie gestartet / angeordnet
-     req, done     Foto ist an der Reihe (bekommt seine Adresse) / Anfrage fertig. Kachel -1 = Titelbild, -2 = Cover «More Projects»
+     mini          die kleine Version ist da und liegt als Hintergrund in der Kachel (Kachel -1 = Titelbild)
+     req, done     scharfes Foto ist an der Reihe (bekommt seine Adresse) / Anfrage fertig. Kachel -1 = Titelbild, -2 = Cover «More Projects»
      load          Foto fertig geladen
      dec           Foto im Hintergrund ausgepackt
      pre           Foto beim Näherkommen noch einmal ausgepackt (4. Wert: Dauer in ms; Kachel -1 = Titelbild)
@@ -104,19 +105,20 @@
     L.push('Gemessen bis ' + sec(performance.now()) + ' s nach Seitenstart. Zeiten in Sekunden seit Seitenstart.');
     L.push('Galerie: gestartet ' + (d.misc.init != null ? sec(d.misc.init) : '–') + ' · angeordnet ' + (d.misc.layout != null ? sec(d.misc.layout) : '–') + ' · Kacheln ' + n);
     var h = d.T[-1] || {}, hl = h.load != null ? h.load : heroLoad > 0 ? heroLoad : -1, hin = heroIn.length ? heroIn[0] : -1;
-    L.push('Titelbild: an der Reihe ' + (h.req != null ? sec(h.req) : '–') + ' · geladen ' + (hl >= 0 ? sec(hl) : heroLoad === 0 ? 'beim Start schon da' : 'NOCH NICHT') +
+    L.push('Titelbild: klein ' + (h.mini != null ? sec(h.mini) : '–') + ' · an der Reihe ' + (h.req != null ? sec(h.req) : '–') + ' · scharf geladen ' + (hl >= 0 ? sec(hl) : heroLoad === 0 ? 'beim Start schon da' : 'NOCH NICHT') +
       (hl >= 0 && hin >= 0 ? (hl > hin + 30 ? ' · Wartezeit ' + sec(hl - hin) + ' s' : ' · ohne Wartezeit') : '') + ' · im Bild ' + (heroIn.length ? heroIn.map(sec).join(', ') : '–') + (hi ? ' · ' + hi.naturalWidth + '×' + hi.naturalHeight : '') + (d.misc.pre ? ' · erneut ausgepackt ' + d.misc.pre + '× (längstes ' + d.misc.preMax + ' ms)' : ''));
     L.push('');
-    L.push('Kachel   Reihe  geladen  ausgep.  gezeigt  im Bild  Urteil                     Tempo px/s  Hänger nah  erneut ausgep.  Foto');
+    L.push('Kachel   klein   Reihe  geladen  ausgep.  gezeigt  im Bild  Urteil                     Tempo px/s  Hänger nah  erneut ausgep.  Foto');
+    var soft = 0, sharp = 0;
     for (i = 0; i < n; i++) {
       var o = d.T[i] || { ins: [] }, im = tiles[i].querySelector('.pg-img'), tin = firstIn(o, i), verdict = '', g = 0;
       if (!im) { L.push(pad(label(i), 4) + '    (Video)' + (tin >= 0 ? '                    ' + pad(sec(tin), 7) : '')); continue; }
       if (tin < 0) verdict = 'noch nie im Bild';
-      else if (o.show == null) { verdict = 'ZU SPÄT: noch nicht gezeigt'; late++; }
-      else if (o.show > tin + 30) { verdict = 'ZU SPÄT um ' + sec(o.show - tin) + ' s'; late++; }
-      else verdict = 'bereit ' + sec(tin - o.show) + ' s vorher';
+      else if (o.show != null && o.show <= tin + 30) { verdict = 'scharf ' + sec(tin - o.show) + ' s vorher'; sharp++; }
+      else if (o.mini != null && o.mini <= tin + 30) { verdict = 'klein da, scharf ' + (o.show != null ? 'nach ' + sec(o.show - tin) + ' s' : 'fehlt noch'); soft++; }
+      else { var first = Math.min(o.mini != null ? o.mini : 1e12, o.show != null ? o.show : 1e12); verdict = first < 1e12 ? 'LEER für ' + sec(first - tin) + ' s' : 'LEER, nichts da'; late++; }
       if (tin >= 0) g = nearGap(d.gaps, tin);
-      L.push(pad(label(i), 4) + '  ' + pad(o.req != null ? sec(o.req) : '–', 7) + '  ' + pad(o.load != null ? sec(o.load) : '–', 7) + '  ' + pad(o.dec != null ? sec(o.dec) : '–', 7) + '  ' + pad(o.show != null ? sec(o.show) : '–', 7) + '  ' + pad(tin >= 0 ? sec(tin) : '–', 7) + '  ' +
+      L.push(pad(label(i), 4) + '  ' + pad(o.mini != null ? sec(o.mini) : '–', 7) + '  ' + pad(o.req != null ? sec(o.req) : '–', 7) + '  ' + pad(o.load != null ? sec(o.load) : '–', 7) + '  ' + pad(o.dec != null ? sec(o.dec) : '–', 7) + '  ' + pad(o.show != null ? sec(o.show) : '–', 7) + '  ' + pad(tin >= 0 ? sec(tin) : '–', 7) + '  ' +
         (verdict + '                           ').slice(0, 27) + pad(tin >= 0 ? speed(tin) : '', 10) + '  ' + pad(g ? g + ' ms' : '', 10) + '  ' + pad(o.pre ? o.pre + '× ' + o.preMax + ' ms' : '', 14) + '  ' + im.naturalWidth + '×' + im.naturalHeight + (/-p-\d+\./.test(im.currentSrc || '') ? '' : ' Original'));
     }
     L.push('');
@@ -131,7 +133,7 @@
       L.push('More Projects: ' + nc + ' Cover · an der Reihe ' + (cr.length ? sec(Math.min.apply(null, cr)) + '–' + sec(Math.max.apply(null, cr)) : '–') + ' · fertig ' + cd.length + ' von ' + nc + (cd.length ? ' (' + sec(Math.min.apply(null, cd)) + '–' + sec(lastDone) + ')' : '') +
         ' · im Bild ' + (psIn >= 0 ? sec(psIn) + (cd.length >= nc ? (lastDone > psIn + 30 ? ' · ZU SPÄT um ' + sec(lastDone - psIn) + ' s' : ' · rechtzeitig') : ' · NOCH NICHT ALLE FERTIG') : '–'));
     }
-    L.push('Zu spät: ' + late + ' von ' + n);
+    L.push('Beim Hereinkommen scharf: ' + sharp + ' · erst klein, dann scharf: ' + soft + ' · leer: ' + late + ' (von ' + n + ' Kacheln)');
     var big = d.gaps.slice().sort(function (a, b) { return b[1] - a[1]; });
     L.push('Hänger (Abstand zwischen zwei Bildern über 50 ms): ' + d.gaps.length + (big.length ? ' · längster ' + big[0][1] + ' ms' : '') + ' · Summe ' + d.gaps.reduce(function (s, g) { return s + g[1]; }, 0) + ' ms');
     d.gaps.forEach(function (g) { if (g[1] >= 80) L.push('  ' + pad(sec(g[0] - g[1]), 7) + '–' + sec(g[0]) + '  ' + pad(g[1], 5) + ' ms'); });
@@ -172,7 +174,7 @@
     var t3 = 'antippen = Bericht';
     if (lastK >= 0) {
       var q = d.T[lastK] || {}, ok = q.show != null && q.show <= lastT + 30;
-      t3 = 'zuletzt im Bild: Kachel ' + label(lastK) + ' (' + sec(lastT) + ') – ' + (ok ? 'Foto bereit seit ' + sec(lastT - q.show) + ' s' : '<b style="color:#ff6b5e">FOTO NOCH NICHT BEREIT</b>');
+      t3 = 'zuletzt im Bild: Kachel ' + label(lastK) + ' (' + sec(lastT) + ') – ' + (ok ? 'scharf seit ' + sec(lastT - q.show) + ' s' : q.mini != null && q.mini <= lastT + 30 ? '<b style="color:#ffd15e">klein da, scharf ' + (q.show != null ? 'nach ' + sec(q.show - lastT) + ' s' : 'fehlt noch') + '</b>' : '<b style="color:#ff6b5e">LEER</b>');
     }
     bar.innerHTML = 'MESSEN ' + sec(performance.now()) + ' s · Fotos ' + l + '/' + n + ' geladen · ' + de + ' ausgepackt · ' + sh + ' gezeigt\n' +
       'Hänger ' + d.gaps.length + (big ? ' · längster ' + big + ' ms bei ' + sec(bigT) : '') + '\n' + t3;

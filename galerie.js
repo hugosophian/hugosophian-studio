@@ -1376,8 +1376,10 @@
       }
       warmGallery(href);
     }
-    // Die ersten Bilder der Projekt-Galerie holen (nur laden, nicht entpacken: die Fotos sind gross, die Galerie braucht den Speicher).
-    // Adressen stehen nur auf der Projektseite, darum deren HTML lesen – dieselbe Reihenfolge, in der die Projektseite sie lädt.
+    // Die Fotos der Projektseite holen, bevor sie geöffnet wird. Die Adressen stehen nur auf der Projektseite, darum deren HTML lesen.
+    // Seit 3.12.2026 entscheidet der Website-Head (pgWarm, Block «VORLADEN AUS DER GALERIE»), welche Dateien: genau die, die die
+    // Projektseite danach lädt – Titelbild klein und scharf, alle Kacheln klein, die ersten scharf. Vorher holte die Galerie die
+    // ersten Originale; die braucht die Projektseite nicht mehr.
     var warmed = [];
     function warmGallery(href) {
       var n = CONFIG.pvWarm, c = navigator.connection;
@@ -1387,9 +1389,10 @@
       fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         if (!t) return;
         var d = new DOMParser().parseFromString(t, 'text/html');
-        [].slice.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img[src]'), 0, n).forEach(function (i) {
-          var p = new Image(); p.decoding = 'async'; p.src = i.getAttribute('src'); warmed.push(p);
-        });
+        var hero = d.querySelector('[data-pg] .pg-hero-img[src]');
+        var tiles = [].map.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img[src]'), function (i) { return i.getAttribute('src'); });
+        if (window.pgWarm) { window.pgWarm(hero ? hero.getAttribute('src') : '', tiles); return; }
+        tiles.slice(0, n).forEach(function (u) { var p = new Image(); p.decoding = 'async'; p.src = u; warmed.push(p); });   // Rückweg: Head ohne pgWarm
       }).catch(function () {});
     }
     // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
