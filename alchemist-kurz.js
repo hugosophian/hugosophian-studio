@@ -3056,13 +3056,15 @@
     // </test>
   }
   function frameOnce() { var r = requestAnimationFrame; window.requestAnimationFrame = function () { return 0; }; frame(performance.now()); window.requestAnimationFrame = r; }
-  // Erst malen, wenn die Schrift (Oswald) da ist: das Bild richtet sich nach der Lage der Texte. Webflow lädt die Schrift über
-  // den WebFont-Loader nach; vorher meldet document.fonts.ready schon «fertig», die Texte stehen dann mit der Ersatzschrift
+  // Erst malen, wenn die Schrift da ist: das Bild richtet sich nach der Lage der Texte. Solange Webflow eine Google-Schrift über
+  // den WebFont-Loader nachlud, meldete document.fonts.ready vorher schon «fertig», die Texte standen dann mit der Ersatzschrift
   // anders, und Urwald und Blätter fielen bei jedem Laden etwas anders aus (Hugo 29.11., 01:11). Darum auf wf-active warten (max. 3 s).
+  // Seit 3.12.2026 lädt die Website keine Google-Schrift mehr (kein Lader, window.WebFont fehlt): dann gleich auf die Schriften der
+  // Seite selbst warten, ohne die 0,4 s Wartezeit für einen Lader, der nicht kommt.
   var done = false, b = function () { if (!done) { done = true; boot(); } }, R0 = document.documentElement, tF = performance.now();
   (function waitFont() {
     var c = R0.className;
-    if (/\bwf-(active|inactive)\b/.test(c) || (!/\bwf-loading\b/.test(c) && performance.now() - tF > 400)) {
+    if (/\bwf-(active|inactive)\b/.test(c) || !window.WebFont || (!/\bwf-loading\b/.test(c) && performance.now() - tF > 400)) {
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(b); else b();
     } else if (performance.now() - tF < 3000) setTimeout(waitFont, 40);
     else b();
