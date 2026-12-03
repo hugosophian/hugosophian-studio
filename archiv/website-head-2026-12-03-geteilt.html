@@ -1,0 +1,257 @@
+<!-- Schrift Oswald Studio früh laden (die meistgenutzten Stärken), damit die Seite beim Laden nicht springt.
+     Lädst du die Schrift in Site settings → Fonts neu hoch, ändern sich die Adressen – dann hier anpassen oder diesen Block löschen. -->
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f19e963324b50f903b-Oswald-200.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f1f8390d985c5e36b7-Oswald-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f110a1780e1a10c437-Oswald-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f17c5fd15c7cbf5726-Oswald-700.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+/* Glas-Knöpfe (GREY): Rand verschwindet nur beim echten Drüberfahren mit der Maus.
+   Auf Touch-Geräten bleibt der Rand auch nach dem Antippen sichtbar.
+   (Das Aussehen selbst – Rand, Farbe, Hover – stellst du im Designer an der Klasse GREY ein.) */
+@media (hover: none) {
+  .grey:hover,
+  a.grey:hover { outline-width: 1px !important; outline-style: solid !important; }
+}
+</style>
+
+<!-- MENÜ-KNOPF START: Knopf ist beim Laden versteckt, bis der Block
+     „MENÜ-KNOPF BEIM SCROLLEN“ im Website-Footer ihn steuert. -->
+<style>html.mh-js .menu-toggle-wrap:not(.mh-on) { visibility: hidden; }</style>
+<script>document.documentElement.classList.add('mh-js');</script>
+
+<!-- ============================================================
+     PROJEKTSEITEN  ·  der frühe Teil. Er läuft auf jeder Seite, schon während sie gelesen wird.
+     Der Rest (Collage, Schatten, Nummern, Lightbox, «More Projects») liegt seit 3.12.2026 im Repo
+     (hugosophian/hugosophian-studio, projekt.js) und lädt nur auf Seiten mit einer pg-section [data-pg]
+     oder ps-section [data-ps] (Block «PROJEKTSEITE LADEN» unten). Vorher stand er hier und im Website-Footer auf jeder Seite.
+     Aussehen (Schrift, Farben, Titelbild, Ränder, Schatten, Nummer): pg-Klassen im Designer.
+     Hier steht:
+       – kleinere Fotos: Kacheln, Titelbild, Cover und Galerie-Karten nehmen Webflows kleinere Version (Blöcke «KLEINERE FOTOS», «GALERIE-KARTEN»)
+       – klein zuerst: von jedem Foto kommt zuerst eine kleine Version, das scharfe blendet darüber ein (Block «KLEIN ZUERST»)
+       – scharf wird zuerst, was gerade im Bild ist (Block «REIHENFOLGE DER SCHARFEN FOTOS»)
+       – die Galerie-Seiten laden über pgWarm dieselben Dateien vor (Block «VORLADEN AUS DER GALERIE»)
+     Schalter: PG.small. Frühere Stände liegen im Repo unter archiv/website-head-….html.
+     Messen statt raten: ?messen an die Adresse hängen, dann zeigt die Seite oben, was wann geladen, ausgepackt und im Bild war (Block «MESSEN»).
+     ============================================================ -->
+<script>document.documentElement.classList.add('pg-js');</script>
+<style>
+.pg-js [data-pg] .pg-hero { opacity: 0; transform: translate3d(0, 9vh, 0); transition: opacity .8s ease .3s, transform 1.2s cubic-bezier(.455,.03,.515,.955) .1s; }
+.pg-js [data-pg].is-in .pg-hero { opacity: 1; transform: none; }
+[data-pg] { overflow-x: clip; }                                    /* nichts ragt seitlich heraus */
+[data-pg] .pg-hero-img { position: relative; top: -8%; height: 116%; will-change: transform; }
+.pg-js [data-pg] .pg-img, .pg-js [data-pg] .pg-hero-img { opacity: 0; transition: opacity .8s ease; }
+.pg-js [data-pg] .pg-img.is-loaded, .pg-js [data-pg] .pg-hero-img.is-loaded { opacity: 1; }
+[data-pg] .pg-frame.has-ratio .pg-img { height: 100%; object-fit: cover; }
+[data-pg] .pg-frame { outline: none; }
+[data-pg] .pg-frame, [data-pg] .pg-hero-media { background-size: cover; background-position: 50% 50%; background-repeat: no-repeat; }   /* kleine Version, bis das scharfe Foto da ist */
+[data-pg] .pg-frame:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+[data-pg] .pg-frame.is-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+[data-pg] .pg-list.is-placed { position: relative; display: block; }
+[data-pg] .pg-list.is-placed > .pg-item { position: absolute; margin: 0; }
+[data-pg] .pg-shadow { will-change: transform; transform-origin: 50% 50%; }
+[data-pg] .pg-hero-media { cursor: zoom-in; }
+.pg-js [data-pg] .pg-list.is-pending { opacity: 0; }
+[data-pg] .pg-list { transition: opacity .6s ease; }
+[data-pg] .w-dyn-empty, [data-pg-videos], [data-pg] .pg-video { display: none; }
+.pg-lightbox { opacity: 0; transition: opacity .4s ease; }
+.pg-lightbox.is-open { opacity: 1; }
+.pg-lb-stage { touch-action: none; cursor: grab; }
+.pg-lb-track { position: absolute; inset: 0; will-change: transform; }
+.pg-lb-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.pg-lb-slide img { user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pg-lb-bar [data-pg-prev], .pg-lb-bar [data-pg-next] { cursor: pointer; }
+.pg-lb-bar .is-off { opacity: .35; pointer-events: none; }
+html.pg-lb-open, html.pg-lb-open body { overflow: hidden; }
+html.pg-lb-open .menu-toggle-wrap { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-js [data-pg] .pg-hero, .pg-lightbox, [data-pg] .pg-list { transition: none !important; }
+}
+</style>
+<script>
+(function () {
+  var PG = {
+    small: true,        // true = Kacheln und Grossansicht nehmen Webflows kleinere Version des Fotos (Block «KLEINERE FOTOS» unten); false = immer das Original
+    parallel: 2,        // so viele scharfe Fotos laden gleichzeitig; das nächste startet, sobald eines fertig ist (Block «REIHENFOLGE DER SCHARFEN FOTOS»)
+    warm: 4             // so viele scharfe Kachel-Fotos holt die Galerie schon vor dem Öffnen eines Projekts (Block «VORLADEN AUS DER GALERIE»)
+  };
+  var MOBILE = window.matchMedia('(max-width: 767px)');
+  var PV = '6157e3ede18a5d13989de7f72546621607b4ebf6', PI = 'sha384-7jyCyIab1eR/9X6h+UXPfTdG5AGBj68Wu3uVDyVHRjMJtw6n9kfBNhatPihFWn0Z', asked = 0;   // Version und Prüfsumme von projekt.min.js (Block «PROJEKTSEITE LADEN» unten)
+  // MESSEN (Hugo 3.12.2026: «damit wir nicht raten»): Steht ?messen in der Adresse, schreibt die Galerie mit, wann jedes Foto geladen,
+  // ausgepackt, gezeigt und im Bild war und wann das Gerät hing. Die Anzeige dazu kommt aus dem Repo (messen.js, dort steht die Erklärung).
+  // Ohne ?messen passiert hier nichts und es wird nichts geladen. Die Mess-Datei ist fest auf einen Stand (MV) gesetzt:
+  // über die Adresse lässt sich kein anderer Code nachladen.
+  var MV = '6c162e70329324f25015459eee64d4728af95d1d';
+  var M = /[?&]messen(?:[=&]|$)/.test(location.search) ? (window.pgM = []) : null;
+  function mark(a, k) { if (M) M.push([performance.now(), a, k]); }
+  if (M) {
+    var mt = performance.now();
+    (function gap() { var n = performance.now(); if (n - mt > 50) M.push([n, 'gap', Math.round(n - mt)]); mt = n; requestAnimationFrame(gap); })();
+    var ms = document.createElement('script'); ms.src = 'https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + MV + '/messen.js';
+    document.head.appendChild(ms);
+  }
+
+  // KLEINERE FOTOS (Hugo 2.12.2026): Im CMS liegen die vollen Fotos (bis 20 Megapixel); kleinere Versionen macht Webflow für
+  // CMS-Fotos nicht. Dieselben Fotos liegen aber in den Assets, und dort gibt es sie 500 bis 3200 Bildpunkte breit (…-p-1600.webp);
+  // der Dateiname im CMS verrät das Asset. Genommen wird die kleinste Version, die an ihrem Platz voll scharf ist:
+  // Kacheln und Grossansicht nach dem Bildschirm (small), das Titelbild nach seinem Ausschnitt, die Cover von «More Projects» nach
+  // ihrem Kasten. Noch grössere Bildschirme bekommen das Original.
+  // Gibt es die Version nicht (Foto ist schmaler, oder das Asset wurde gelöscht), lädt das Original (error-Zeile).
+  var VARIANTS = [500, 800, 1080, 1600, 2000, 2600, 3200], DPR = window.devicePixelRatio || 1;
+  var CMS = /^https:\/\/cdn\.prod\.website-files\.com\/6a8405b1b45c89314355eedd\/(?:[0-9a-f]{24}_)*([0-9a-f]{24}_.+)\.(webp|jpe?g|png)$/i;
+  function version(u, need) {   // kleinste Version, die mindestens so viele Bildpunkte breit ist
+    var m = PG.small && CMS.exec(u || '');
+    if (m) for (var i = 0; i < VARIANTS.length; i++) if (VARIANTS[i] >= need)
+      return 'https://cdn.prod.website-files.com/6992403e102cfd81a327e8b1/' + m[1].replace(/%(?:25)+/g, '%') + '-p-' + VARIANTS[i] + '.' + m[2];
+    return u;
+  }
+  function small(u) { return version(u, (MOBILE.matches ? window.innerWidth : Math.min(.95 * window.innerWidth, 1.3 * window.innerHeight)) * DPR); }
+  window.pgSmall = small;   // die Galerie-Seiten laden damit dieselbe Version vor (galerie.js)
+  // GALERIE-KARTEN (Hugo 3.12.2026, Aufräum-Plan Schritt 3): Die Karten der Galerien luden die vollen Titelbilder (/creator: 7 MB
+  // für 12 Karten). Jetzt lädt die Version für die grösste Karte: Kartenhöhe im Designer (lib-img: 46vw am Handy, sonst 30vh)
+  // × 85 % (grösste Karte, galerie.js CONFIG.size) × Fotos bis 3:2. Die Startseite lädt dieselbe Datei vor (pgLib). Eine grössere
+  // Version holt galerie.js erst, wenn eine Karte grösser gezeigt wird (Vorschau, Reinzoomen): pgLib(Adresse, gezeigte Breite).
+  function lib(u, need) { return version(u, need || (MOBILE.matches ? .46 * window.innerWidth : .3 * window.innerHeight) * 1.3 * DPR); }
+  window.pgLib = lib;
+  function libCover(im) { var u = im.getAttribute('src'), s = lib(u); if (s !== u) { im.setAttribute('data-orig', u); im.setAttribute('src', s); } }
+
+  // KLEIN ZUERST (Hugo 3.12.2026, 09:59: «die kleinen sollen immer erst da sein und dann erst die scharfen»):
+  // Von jedem Foto lädt zuerst Webflows kleinste Version (Handy rund 30 kB). Sie sagt der Collage die Form (Breite : Höhe) – anordnen
+  // kann sie erst, wenn sie alle Formen kennt – und sie wird der Hintergrund der Kachel, bis das scharfe Foto darüber einblendet.
+  // (Erster Besuch am iPhone, 08:52, als noch jedes Foto ganz angefragt wurde: angeordnet erst nach 7 s, Fotos ohne Antwort
+  // nach 5 s bekamen eine Ersatz-Form und waren falsch beschnitten.)
+  var MINI = MOBILE.matches ? 500 : 800;   // am Computer eine Stufe grösser: in den grossen Kacheln wäre die kleinste zu weich (Hugo 11:20)
+  function shape(u, alts, mini) {   // mini(Adresse): die kleine Version ist ganz da
+    return new Promise(function (resolve) {
+      var t = new Image(), done = false, start = performance.now();
+      function finish(r) { if (done) return; done = true; resolve(r); }
+      (function poll() {
+        if (done) return;
+        if (t.naturalWidth) return finish(t.naturalWidth / t.naturalHeight);
+        if (performance.now() - start > 12000) return finish(0.8);
+        requestAnimationFrame(poll);
+      })();
+      t.onload = function () { finish(t.naturalWidth / t.naturalHeight || 0.8); if (mini) mini(t.src, t.naturalWidth / t.naturalHeight); };
+      t.onerror = function () { var a = alts.shift(); if (a) t.src = a; else finish(0.8); };   // kleinste Version fehlt → das Foto selbst fragen
+      t.src = version(u, MINI);
+    });
+  }
+
+  // REIHENFOLGE DER SCHARFEN FOTOS (Hugo 3.12.2026, 09:07 und 09:59: «wo sich die Person im Scrollen befindet»):
+  // Ein scharfes Foto bekommt seine Adresse erst, wenn es dran ist. Dran ist immer das Foto, das dem Bildschirm am nächsten ist:
+  // zuerst, was gerade im Bild ist, dann, was in Scroll-Richtung als Nächstes kommt. Steht man oben, heisst das: Titelbild,
+  // dann die Kacheln der Reihe nach, zuletzt die Cover von «More Projects».
+  // Es laden höchstens PG.parallel gleichzeitig. Was im Bild ist, hat die Leitung für sich: solange so ein Foto lädt, startet keines
+  // von ausserhalb. Vorher fragte die Seite alle Fotos auf einmal an, und das iPhone lieferte sie durcheinander (Messung 08:52).
+  var Q = [], F = [], heroHold = 0;   // Q wartet, F lädt gerade; far() = Abstand zum Bildschirm, unter 1 = im Bild
+  function load(im, url, k, done) {   // url leer: das Foto hat seine Adresse schon und wartet nur (Cover)
+    var open = true, o = im.getAttribute('data-orig'), fall = !!o && o !== (url || im.getAttribute('src'));
+    function end() { if (!open) return; open = false; mark('done', k); done(); }
+    im.addEventListener('load', end);
+    im.addEventListener('error', function () { if (fall) fall = false; else end(); });   // erster Fehler: die kleinere Version fehlt, das Original lädt
+    mark('req', k);
+    if (url) im.setAttribute('src', url); else im.loading = 'eager';
+    if (im.complete && im.naturalWidth) end();
+    setTimeout(end, 12000);   // hängt eine Anfrage, hält sie die anderen nicht auf
+  }
+  function pump() {
+    while (!heroHold && F.length < PG.parallel && Q.length) {
+      var j = 0, best = 1e12, i, d;
+      for (i = 0; i < Q.length; i++) { d = Q[i].far(); if (d < best) { best = d; j = i; } }
+      if (best >= 1) for (i = 0; i < F.length; i++) if (F[i].far() < 1) return;
+      (function (q) { F.push(q); load(q.im, q.url, q.k, function () { F.splice(F.indexOf(q), 1); pump(); }); })(Q.splice(j, 1)[0]);
+    }
+  }
+  function queue(im, url, k, far) { Q.push({ im: im, url: url, k: k, far: far }); pump(); }
+  function away(b) { var vh = window.innerHeight; return b.top > vh ? 1 + b.top - vh : b.bottom < 0 ? 1 - b.bottom : 0; }   // Abstand eines Kastens zum Bildschirm
+  function hold(im) {   // Kachel: Adresse merken und wegnehmen, bis das Foto dran ist
+    var u = im.getAttribute('src'), s = small(u);
+    if (!u) return;
+    if (s !== u) im.setAttribute('data-orig', u);
+    im.setAttribute('data-full', s); im.removeAttribute('src');
+  }
+  function heroFirst(im) {   // Titelbild: Form erfragen, dann die Version für seinen Ausschnitt einreihen; bis dahin warten die anderen
+    var u = im.getAttribute('src');
+    if (!CMS.test(u)) return;
+    im.setAttribute('data-orig', u); im.setAttribute('data-full', small(u)); im.removeAttribute('src');
+    heroHold = 1;
+    shape(u, [u], function (src, r) {   // kleine Version in den Kasten, im selben Ausschnitt wie das Foto (das ist 116 % hoch)
+      var box = im.closest('.pg-hero-media'), b = im.getBoundingClientRect();
+      if (!box || !b.height) return;
+      box.style.backgroundImage = 'url(' + JSON.stringify(src) + ')';
+      box.style.backgroundSize = b.width / b.height > r ? '100% auto' : 'auto 116%';
+      mark('mini', -1);
+    }).then(function (r) {
+      var b = im.getBoundingClientRect();   // das Foto füllt den Kasten (cover): gezeigte Breite = Kastenbreite oder Kastenhöhe × Form
+      var need = Math.max(b.width || window.innerWidth, b.height * r) * DPR;
+      heroHold = 0;
+      queue(im, need > 2600 ? u : version(u, need), -1, function () { return away(im.getBoundingClientRect()); });   // über 2600 gleich das Original (die 3200er fehlt oft)
+    });
+  }
+  var coverNeed = 0;
+  function cover(im) {   // Cover in «More Projects»: Version für ihren Kasten (gerechnet für Fotos bis 3:2)
+    var u = im.getAttribute('src'), b;
+    if (!CMS.test(u)) return;
+    if (!coverNeed) { b = im.getBoundingClientRect(); coverNeed = Math.max(b.width, b.height * 1.5) * DPR || 1080; }
+    var s = version(u, coverNeed);
+    if (s !== u) { im.setAttribute('data-orig', u); im.setAttribute('src', s); }
+  }
+  // VORLADEN AUS DER GALERIE (Hugo 3.12.2026, 11:20): Tippt jemand in der Galerie ein Projekt an, ruft galerie.js das hier mit den
+  // Foto-Adressen der Projektseite. Geholt werden genau die Dateien, die die Projektseite danach lädt: Titelbild klein und scharf,
+  // alle Kacheln klein, die ersten PG.warm Kacheln scharf.
+  // Der Kasten des Titelbilds wird hier gerechnet (Handy 100vw × 125vw, sonst 33.6vw × 100vh, das Foto ist 116 % hoch). Dieselben
+  // Masse stehen im Designer an der Klasse pg-hero-media. Änderst du sie dort, hier nachziehen – sonst lädt das Vorladen daneben.
+  window.pgWarm = function (hero, tiles) {
+    if (!PG.small) return;
+    var keep = window.pgWarmed = [], m = MOBILE.matches, w = (m ? 1 : .336) * window.innerWidth, h = 1.16 * (m ? 1.25 * window.innerWidth : window.innerHeight);
+    function get(u, alt) {   // alt: fehlt die Version, das holen, was auch die Projektseite dann nimmt
+      return new Promise(function (ok) { var i = new Image(); i.onload = ok; i.onerror = function () { if (alt && alt !== u) { u = alt; alt = ''; i.src = u; } else ok(); }; i.src = u; keep.push(i); });
+    }
+    tiles = tiles.filter(function (u) { return CMS.test(u); });
+    (CMS.test(hero) ? shape(hero, [hero]).then(function (r) { var need = Math.max(w, h * r) * DPR; return get(need > 2600 ? hero : version(hero, need), hero); }) : Promise.resolve())
+      .then(function () { return Promise.all(tiles.map(function (u) { return get(version(u, MINI), small(u)); })); })
+      .then(function () { tiles.slice(0, PG.warm).reduce(function (p, u) { return p.then(function () { return get(small(u), u); }); }, Promise.resolve()); });
+  };
+  // Das Folgende geschieht schon, während die Seite gelesen wird – so fängt kein Foto von selbst an zu laden.
+  if (PG.small && window.MutationObserver) {
+    var each = function (n, sel, fn) { if (n.matches(sel)) fn(n); else if (n.firstElementChild) [].forEach.call(n.querySelectorAll(sel), fn); };
+    var scan = function (list) {
+      for (var i = 0; i < list.length; i++) for (var j = 0; j < list[i].addedNodes.length; j++) {
+        var n = list[i].addedNodes[j];
+        if (n.nodeType !== 1) continue;
+        each(n, 'img.pg-img', hold); each(n, 'img.pg-hero-img', heroFirst); each(n, 'img.ps-img', cover); each(n, 'img.lib-img', libCover); each(n, '[data-pg], [data-ps]', project);
+      }
+    };
+    var mo = new MutationObserver(scan);
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { scan(mo.takeRecords()); mo.disconnect(); });
+    document.addEventListener('error', function (e) {   // kleinere Version fehlt → Original (Kachel, Titelbild, Cover, Grossansicht, Galerie-Karte)
+      var im = e.target, o = im && im.getAttribute && im.getAttribute('data-orig');
+      if (!o || im.getAttribute('src') === o) return;
+      mark('err', im.getAttribute('src'));
+      if (im.hasAttribute('data-full')) im.setAttribute('data-full', o);
+      if (im.getAttribute('src')) im.setAttribute('src', o);
+    }, true);
+  }
+  // PROJEKTSEITE LADEN (Aufräum-Plan Schritt 5, 3.12.2026): Collage, Lightbox und «More Projects» kommen aus dem Repo (projekt.min.js),
+  // und nur auf Seiten, die eine Projekt-Galerie [data-pg] oder «More Projects» [data-ps] haben. PV = Commit-Nummer, PI = Prüfsumme (zeigt
+  // tools/build.sh). Stimmt die Prüfsumme nicht oder fällt jsDelivr aus, kommt dieselbe Datei von githack. Kommt sie von nirgends,
+  // zeigt die Seite die Fotos so, wie Webflow sie liefert (fail): ohne Collage und Lightbox, aber nichts bleibt unsichtbar.
+  function fail() {
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', fail); return; }
+    document.documentElement.classList.remove('pg-js');
+    [].forEach.call(document.querySelectorAll('img.pg-img[data-full]'), function (im) { if (!im.getAttribute('src')) im.setAttribute('src', im.getAttribute('data-full')); });
+  }
+  function project() {
+    if (asked) return; asked = 1;
+    var U = ['https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + PV + '/projekt.min.js', 'https://rawcdn.githack.com/hugosophian/hugosophian-studio/' + PV + '/projekt.min.js'], i = 0;
+    (function go() {
+      var s = document.createElement('script'); s.src = U[i]; s.integrity = PI; s.crossOrigin = 'anonymous';
+      s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); if (++i < U.length) go(); else fail(); };
+      document.head.appendChild(s);
+    })();
+  }
+  window.pgK = { M: M, mark: mark, hold: hold, queue: queue, pump: pump, away: away, shape: shape };   // was projekt.js von hier braucht
+  document.addEventListener('DOMContentLoaded', function () { if (document.querySelector('[data-pg], [data-ps]')) project(); });
+})();
+</script>
