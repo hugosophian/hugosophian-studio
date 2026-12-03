@@ -4,6 +4,9 @@
 <link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f1f8390d985c5e36b7-Oswald-300.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f110a1780e1a10c437-Oswald-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="https://webflow-files-prod.global.ssl.fastly.net/6992403e102cfd81a327e8b1/fonts/6afc10f17c5fd15c7cbf5726-Oswald-700.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Verbindung zu jsDelivr früh aufbauen: von dort kommen die Skripte aus dem Repo (Startseite, Galerien, Projektseiten, kurze Alchemist-Seite).
+     Ohne diese Zeile kam projekt.min.js am Handy rund 0,4 s nach dem Lesen der Seite an (gemessen 3.12.2026). -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
 <style>
 /* Glas-Knöpfe (GREY): Rand verschwindet nur beim echten Drüberfahren mit der Maus.
