@@ -7,14 +7,14 @@ set -e
 cd "$(dirname "$0")/.."
 cat src/home/*.js > home.js
 mkdir -p .build
-for f in home galerie alchemist-kurz; do   # die anderen Dateien stecken als Inline-Skripte in Webflow (dort von Hand aktualisieren)
+for f in home galerie alchemist-kurz projekt; do   # die anderen Dateien stecken als Inline-Skripte in Webflow (dort von Hand aktualisieren)
   [ -f "$f.js" ] || continue
   sed '/\/\/ <test>/,/\/\/ <\/test>/d' "$f.js" > ".build/$f.js"   # Haken für die Prüfskripte (zwischen // <test> und // </test>) gehören nicht in die ausgelieferte Datei
   npx --yes terser ".build/$f.js" -c -m -f ascii_only=true -o "$f.min.js"
 done
 echo "Prüfsummen (I im Lader):"
-for f in home.min.js galerie.min.js alchemist-kurz.min.js; do
+for f in home.min.js galerie.min.js alchemist-kurz.min.js projekt.min.js; do
   echo "  $f  sha384-$(openssl dgst -sha384 -binary "$f" | openssl base64 -A)"
 done
 [ "$1" = "--test" ] && python3 tests/run.py
-echo "Nach dem Commit: V im Lader = neue Commit-Nummer, I = Prüfsumme oben. Zuerst nur auf webflow.io veröffentlichen."
+echo "Nach dem Commit: V im Lader = neue Commit-Nummer, I = Prüfsumme oben (projekt.min.js: PV und PI im Website-Head). Zuerst nur auf webflow.io veröffentlichen."
