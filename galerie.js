@@ -1417,6 +1417,16 @@
       try { if (new URL(href, location.href).origin !== location.origin) return; } catch (e) { return; }
       fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
         if (!t) return;
+        // Auch den Code der Projektseite schon holen (nur in den Speicher, nicht ausführen): seit 3.12.2026 liegt er in einer eigenen
+        // Datei (projekt.min.js), und die Seite fragt genau die Version an, die in ihrem Head steht (PV). Ohne das käme die Datei beim
+        // ersten Öffnen eines Projekts erst kurz nach dem Lesen der Seite an, und die Collage begänne später.
+        var pv = /var PV = '([0-9a-f]{40})'/.exec(t);
+        if (pv && !warmGallery.js) {
+          warmGallery.js = 1;
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.crossOrigin = 'anonymous';
+          l.href = 'https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + pv[1] + '/projekt.min.js';
+          document.head.appendChild(l);
+        }
         var d = new DOMParser().parseFromString(t, 'text/html');
         var hero = d.querySelector('[data-pg] .pg-hero-img[src]');
         var tiles = [].map.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img[src]'), function (i) { return i.getAttribute('src'); });
