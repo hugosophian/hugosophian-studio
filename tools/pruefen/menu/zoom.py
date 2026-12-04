@@ -41,9 +41,10 @@ def soll(ms, dur=650.0, x1=.65, y1=0.0, x2=.35, y2=1.0):   # Sollkurve cubic-bez
     return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3
 def kurve(rec, span, closing=False):
     # Form der Kurve: grösste Abweichung von der Sollkurve, wenn man ihren Start auf den besten Zeitpunkt legt. Im Test-Chrome beginnt der
-    # Übergang je nach Bildzeit 0 bis 250 ms nach dem Klick (ein Bild dauert am Computer bis 90 ms); das ist die Uhr des Test-Browsers.
+    # Übergang je nach Bildzeit bis 250 ms nach dem Klick (ein Bild dauert am Computer bis 90 ms); das ist die Uhr des Test-Browsers.
+    # Bis 100 ms davor ist auch möglich: Klick und Aufzeichnung sind zwei Aufrufe, auf schweren Seiten liegt Zeit dazwischen.
     best = (9.0, 0)
-    for d in range(0, 255, 5):
+    for d in range(-100, 255, 5):
         w = 0.0
         for t, sc, _ in rec:
             p = (sc - 1) / span if span else 0
