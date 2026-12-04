@@ -147,10 +147,6 @@
     '@media (max-width: 767px) { [data-lib] .gx-hint { font-size: 3.2vw !important; } }',
     '[data-lib].is-in .gx-hint { opacity: .6; }',
     '[data-lib] .gx-hint { min-height: 1.5em; }',
-    '[data-lib] .gx-hint-l { position: absolute; left: 0; top: 0; width: 100%; text-align: center; padding-left: .12em; box-sizing: border-box; }',
-    '[data-lib] .gx-hint-l > span { display: inline-block; white-space: pre; transition: opacity .42s ease, filter .42s ease, transform .42s cubic-bezier(.22,1,.36,1); }',
-    '[data-lib] .gx-hint-l.is-out > span { opacity: 0; filter: blur(4px); transform: translateY(-.35em); }',
-    '[data-lib] .gx-hint-l.is-pre > span { opacity: 0; filter: blur(4px); transform: translateY(.35em); transition: none; }',
     /* Hugo 25.11. (07:14): unsichtbare Klickfläche so gross wie der Menü-Knopf (Grösse misst der Code: --gx-hit-w / --gx-hit-h) */
     '[data-lib] .lib-bottom .ps-label, [data-lib] .lib-sort { position: relative; }',
     '[data-lib] .lib-bottom .ps-label { width: fit-content; }',   /* Klickfläche sitzt auf dem Wort, nicht auf der ganzen Zeile */
@@ -275,41 +271,24 @@
     var wheel = document.createElement('div'); wheel.className = 'lib-wheel';
     // Hinweis ganz hinten: vor der Zeichenfläche ins Dokument, damit die Bilder darüber liegen
     var hint = null, hintNow = '';
-    // Hinweis als einzelne Buchstaben, damit er sich Buchstabe für Buchstabe umschreiben kann (Hugo 10:48)
-    var GX_PEARL = ['#96dcf5', '#c3b2fa', '#f8bed7', '#fae4b4', '#a5e8d7'];   // Hirsch-Perlmutt kräftig
-    function hintLayer(txt, pre) {
-      var l = document.createElement('div'); l.className = 'gx-hint-l' + (pre ? ' is-pre' : '');
-      for (var i = 0; i < txt.length; i++) { var c = document.createElement('span'); c.textContent = txt.charAt(i); l.appendChild(c); }
-      return l;
-    }
+    // Hinweis schreibt sich Buchstabe für Buchstabe um (Hugo 25.11., 10:48 und 15:47: Hirsch-Perlmutt-Schimmer durch die neuen Buchstaben).
+    // Seit 4.12.2026 mit dem gemeinsamen Baustein hsSchrift (src/gemeinsam/schrift.js): eine Zeichenfläche mit vorgemalten Buchstaben statt
+    // rund 45 einzelner Elemente mit Unschärfe, Farbe und Schein. Gemessen in Hugos Aufnahme vom 4.12. (iPhone, /creator): Während sich der
+    // Hinweis einschrieb, kamen nur 26 bis 32 statt 60 Bilder/s, mit Aussetzern bis 133 ms («da ruckelt es, wenn man ins Schwarze tippt»).
+    var hintS = null;
     function setHint(txt) {
       if (!hint || !txt || txt === hintNow) return;
       hintNow = txt;
-      var olds = [].slice.call(hint.querySelectorAll('.gx-hint-l:not(.is-out)'));
-      olds.forEach(function (o) {
-        [].forEach.call(o.children, function (c, i) { c.style.transitionDelay = (i * 14) + 'ms'; });
-        o.classList.add('is-out'); setTimeout(function () { o.remove(); }, 420 + o.children.length * 14 + 60);
-      });
-      var nl = hintLayer(txt, true); hint.appendChild(nl);
-      [].forEach.call(nl.children, function (c, i) { c.style.transitionDelay = (120 + i * 18) + 'ms'; });
-      void nl.offsetWidth; nl.classList.remove('is-pre');
-      // Hugo 15:47: beim Umschreiben zieht ein Hirsch-Perlmutt-Schimmer durch die neuen Buchstaben
-      if (nl.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        var fin = getComputedStyle(hint).color;
-        [].forEach.call(nl.children, function (c, i) {
-          var pc = GX_PEARL[i % GX_PEARL.length];
-          try { c.animate([{ color: pc, textShadow: '0 0 .6em ' + pc }, { color: pc, textShadow: '0 0 .4em ' + pc, offset: 0.4 }, { color: fin, textShadow: '0 0 0 transparent' }],
-            { duration: 1000, delay: 120 + i * 18, easing: 'ease-out', fill: 'backwards' }); } catch (er) {}
-        });
-      }
+      if (hintS) hintS.set(txt, true); else hint.textContent = txt;
     }
     if (CONFIG.hint) {
       var hintSrc = root.querySelector('.lib-bottom .ps-label');
       hint = document.createElement('div'); hint.setAttribute('aria-hidden', 'true');
       hint.className = (hintSrc ? hintSrc.className + ' ' : '') + 'gx-hint';
-      hint.appendChild(hintLayer(CONFIG.hint, false)); hintNow = CONFIG.hint;
+      hintNow = CONFIG.hint;
       if (hintSrc) hint.style.fontFamily = getComputedStyle(hintSrc).fontFamily;
       stage.appendChild(hint);
+      if (window.hsSchrift) { hintS = window.hsSchrift(hint); hintS.set(CONFIG.hint, false); } else hint.textContent = CONFIG.hint;   // erst im Dokument: der Baustein misst die Schrift aus
     }
     stage.appendChild(cv); stage.appendChild(wheel);
     var DPR = 1;
