@@ -1,0 +1,415 @@
+<!-- ============================================================
+     MENÜ  ·  für ALLE Seiten  ·  Handy und Desktop
+     Aufbau auf jeder Seite (gleiche Klassen überall):
+       menu-toggle-wrap > GREY.is-menu         [data-menu-open]
+       menu-panel (nav, im Designer display: none) [data-menu-panel]
+         menu-logo-wrap      (optional, z. B. /mechanic)
+         menu-columns
+           menu-list           (optional: Abschnitts-Links)
+           menu-list.is-contact  (WhatsApp, E-Mail – immer rechts)
+         menu-bottom
+           GREY.is-menu "zum studio"   (optional)
+           GREY.is-menu.is-close       [data-menu-close] – immer Mitte
+     Seiten OHNE eigenes Menü (Projekt-Unterseiten) bekommen es
+     automatisch – siehe "Menü für Projekt-Unterseiten" unten.
+     Jeder Link im Menü schliesst es. Schliessen auch mit Esc
+     oder Tippen neben die Knöpfe.
+     ============================================================ -->
+<style>
+:root {
+  --menu-dur: 500ms;                          /* Ein-/Ausblenden der Knöpfe */
+  --menu-bg-dur: 650ms;                       /* Seite dahinter: Dauer von Unschärfe und Zoom, öffnen und schliessen gleich */
+  --menu-bg-ease: cubic-bezier(.65,0,.35,1);  /* Seite dahinter: Kurve, sanfter Start und sanftes Ende */
+  --menu-blur: 10px;                          /* Stärke der Unschärfe */
+  --menu-ease-in: cubic-bezier(.12,0,.39,0);  /* öffnen  (in Sine)  */
+  --menu-ease-out: cubic-bezier(.61,1,.88,1); /* schliessen (out Sine) */
+}
+
+/* SEITE DAHINTER: unscharf und leicht vergrössert (seit 4.12.2026, zusammen mit dem Website-Skript MenueWeich 1.15.0).
+   UNSCHÄRFE macht ein Schleier (.mw-veil) über dem sichtbaren Ausschnitt, nicht mehr ein Filter am body.
+     Ein Filter am ganzen body kostete am iPhone beim Öffnen 5 bis 15 Bilder (je länger die Seite, desto mehr), die Bewegung sprang.
+     Der Schleier kostet immer nur eine Bildschirmfläche. Das Element legt MenueWeich an (direkt an <html>, gleich nach <body>) und
+     setzt Lage und Höhe. Er steht nicht fest am Bildschirm (absolute, nicht fixed): Am iPhone (Safari 26) reicht eine fixierte Ebene
+     nie unter die Safari-Leisten, die Seite selbst läuft dagegen Rand zu Rand darunter durch.
+   ZOOM: Der body wird von der Bildschirmmitte aus vergrössert (--menu-scale und den Mittelpunkt setzt der Code unten in openMenu).
+   Schleier und Zoom laufen mit derselben Dauer und Kurve (--menu-bg-dur, --menu-bg-ease), beim Öffnen und Schliessen gleich.
+   Sanfter Start, warum: Kommt das erste Bild am iPhone ein paar Bilder zu spät, ist die Bewegung dann erst bei 1 bis 2 %.
+     Mit schnellem Start (bis 3.12.2026) war sie nach 5 Bildern schon bei 46 %, das sah man als Sprung.
+   Menü und Menü-Knopf hängt der Code direkt an <html>, neben den body, damit sie nicht mitzoomen.
+   ACHTUNG: Solange der body vergrössert ist, hängen Elemente mit position: fixed IM body (.lib-pv, .pg-lightbox, .ps-cursor)
+     am body statt am Bildschirm. Darum nur vergrössern, solange das Menü offen ist, nie dauerhaft (kein will-change am body).
+   !important an der Zeile «html body»: Die Startseite setzt für den body eine eigene transition (home.js, html.hp-on body), die sonst
+     gewinnt; der Zoom spränge dort ohne Übergang. (So hielt es bis 3.12.2026 auch MenueWeich.)
+   (background-color 1s gehört zum Projekt-Slider: Tempo ins Schwarze, dort gleich ändern.) */
+html body { transition: background-color 1s ease, scale var(--menu-bg-dur) var(--menu-bg-ease) !important; }
+html.menu-open body { scale: var(--menu-scale, 1.06); }
+.mw-veil {
+  position: absolute; left: 0; width: 100%;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-backdrop-filter: blur(var(--menu-blur));
+  backdrop-filter: blur(var(--menu-blur));
+  transition: opacity var(--menu-bg-dur) var(--menu-bg-ease);
+}
+html.menu-open .mw-veil { opacity: 1; }
+/* Menü selbst scrollt nur, wenn es höher als der Bildschirm ist */
+.menu-panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* bei sehr flachen Bildschirmen (Handy quer) oben beginnen statt abschneiden */
+.menu-panel::before { content: ""; flex: 1 0 0; }
+
+/* Knöpfe im Menü: aus der Unschärfe einblenden */
+.menu-panel > * {
+  opacity: 0;
+  filter: blur(var(--menu-blur));
+  transition: opacity var(--menu-dur) var(--menu-ease-out),
+              filter var(--menu-dur) var(--menu-ease-out);
+}
+html.menu-open .menu-panel > * {
+  opacity: 1;
+  filter: blur(0px);
+  transition-timing-function: var(--menu-ease-in);
+}
+
+/* Menü-Knopf verschwindet, solange das Menü offen ist */
+.menu-toggle-wrap {
+  transition: opacity var(--menu-dur) var(--menu-ease-out), visibility 0s;
+}
+html.menu-open .menu-toggle-wrap {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--menu-dur) var(--menu-ease-in), visibility 0s linear var(--menu-dur);
+}
+
+/* Seite dahinter scrollt nicht mit (einfache Sperre, ohne Springen der Adressleiste) */
+html.menu-open,
+html.menu-open body { overflow: hidden; }
+
+/* sichtbarer Fokus für Tastatur */
+[data-menu-open]:focus-visible,
+[data-menu-close]:focus-visible,
+.menu-panel a:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-panel, .menu-panel > *, .menu-toggle-wrap, .mw-veil { transition: none !important; }
+  html body { transition: background-color 1s ease !important; }
+  html.menu-open body { scale: none; }   /* kein Zoom; die Unschärfe ist sofort da */
+}
+</style>
+
+<!-- Menü für Projekt-Unterseiten: hat eine Seite kein eigenes Menü, wird hier
+     dasselbe Menü (gleiche Klassen) erzeugt. "zurück" führt zur passenden Übersicht.
+     Neue Projektseiten bekommen es automatisch. -->
+<script>
+(function () {
+  if (document.querySelector("[data-menu-panel]")) return;
+  var path = location.pathname;
+  var back = [
+    ["/creator-projects/", "/creator"],
+    ["/singer-projects/", "/singer"],
+    ["/model/", "/model-2027"],
+    ["/alchemist-projects/", "/mechanic"]
+  ].filter(function (r) { return path.indexOf(r[0]) === 0; })[0];
+
+  function el(tag, cls, text, attrs) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    for (var k in (attrs || {})) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var wrap = el("div", "menu-toggle-wrap");
+  wrap.appendChild(el("div", "grey is-menu", "menu", {
+    "data-menu-open": "", role: "button", tabindex: "0", "aria-controls": "menu-panel", "aria-expanded": "false"
+  }));
+
+  var nav = el("nav", "menu-panel", "", { id: "menu-panel", "data-menu-panel": "", "aria-label": "Menü" });
+  var cols = el("div", "menu-columns");
+  var list = el("div", "menu-list");
+  if (back) list.appendChild(el("a", "grey is-menu", "zurück", { href: back[1] }));
+  var contact = el("div", "menu-list is-contact");
+  contact.appendChild(el("a", "grey is-menu", "Whats App", { href: "https://wa.me/+41762636922" }));
+  contact.appendChild(el("a", "grey is-menu", "email", { href: "mailto:hugo.sophian@gmail.com" }));
+  cols.appendChild(list);
+  cols.appendChild(contact);
+  var bottom = el("div", "menu-bottom");
+  bottom.appendChild(el("a", "grey is-menu", "zum studio", { href: "/" }));
+  bottom.appendChild(el("div", "grey is-menu is-close", "close", {
+    "data-menu-close": "", role: "button", tabindex: "0", "aria-label": "Menü schliessen"
+  }));
+  nav.appendChild(cols);
+  nav.appendChild(bottom);
+
+  document.body.appendChild(wrap);
+  document.body.appendChild(nav);
+})();
+</script>
+
+<script>
+(function () {
+  if (window.__menuInit) return;              // nur einmal pro Seite
+  window.__menuInit = true;
+
+  var root    = document.documentElement;
+  var panel   = document.querySelector("[data-menu-panel]");
+  var openBtn = document.querySelector("[data-menu-open]");
+  if (!panel || !openBtn) return;
+
+  var timer = null;
+
+  // Menü und Knopf aus dem body heben (direkt an <html>), damit nur die Seite unscharf wird.
+  // Schrift, Farbe usw. erben sie dann nicht mehr vom body: darum hier vom body übernehmen.
+  var lifted = [panel, openBtn.closest(".menu-toggle-wrap")].filter(Boolean);
+  var INHERIT = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "color", "textTransform", "textAlign", "letterSpacing"];
+  function inheritBody() {
+    var cs = getComputedStyle(document.body);
+    lifted.forEach(function (el) { INHERIT.forEach(function (p) { el.style[p] = cs[p]; }); });
+  }
+  inheritBody();
+  lifted.forEach(function (el) { if (el.parentNode !== root) root.appendChild(el); });
+  window.addEventListener("resize", inheritBody);
+
+  function duration() {
+    var v = getComputedStyle(root).getPropertyValue("--menu-dur").trim();
+    return parseFloat(v) * (v.indexOf("ms") > -1 ? 1 : 1000) || 500;
+  }
+  function isOpen() { return root.classList.contains("menu-open"); }
+  function focusables() {
+    return [].slice.call(panel.querySelectorAll('a[href], [data-menu-close], [tabindex="0"]'))
+      .filter(function (el) { return el.offsetParent !== null; });
+  }
+
+  function setHidden(hidden) {
+    panel.setAttribute("aria-hidden", hidden ? "true" : "false");
+    if ("inert" in panel) panel.inert = hidden;
+    openBtn.setAttribute("aria-expanded", hidden ? "false" : "true");
+  }
+
+  function openMenu(byKeyboard) {
+    if (isOpen()) return;
+    clearTimeout(timer);
+    // Breite der Scrollleiste ausgleichen, damit nichts springt
+    var bar = window.innerWidth - root.clientWidth;
+    if (bar > 0) document.body.style.paddingRight = bar + "px";
+    // Zoom der Seite dahinter: von der Bildschirmmitte aus. Stärke = 1 + 5 × Unschärfe / kürzere Bildschirmseite
+    // (Handy rund 1,13, Computer rund 1,06). Die Formel stammt aus der Zeit, als der body selbst unscharf war; die Stärke ist geblieben.
+    // z: Wird das Menü geöffnet, während der body vom letzten Mal noch vergrössert ist, wird sein Kasten zurückgerechnet.
+    // Sonst läge der Mittelpunkt daneben und die Seite spränge beim schnellen Wieder-Öffnen (auf langen Seiten rund 15 px).
+    var b = document.body.getBoundingClientRect(), z = b.width / document.body.offsetWidth || 1, blur = parseFloat(getComputedStyle(root).getPropertyValue("--menu-blur")) || 10;
+    document.body.style.transformOrigin = ((window.innerWidth / 2 - b.left) / z) + "px " + ((window.innerHeight / 2 - b.top) / z) + "px";
+    root.style.setProperty("--menu-scale", (1 + 5 * blur / Math.min(window.innerWidth, window.innerHeight)).toFixed(3));
+    panel.style.display = "flex";
+    panel.scrollTop = 0;
+    void panel.offsetWidth;               // Startzustand zeichnen, dann animieren
+    root.classList.add("menu-open");
+    setHidden(false);
+    if (byKeyboard) { var f = focusables()[0]; if (f) f.focus({ preventScroll: true }); }
+  }
+
+  function closeMenu(returnFocus) {
+    if (!isOpen()) return;
+    root.classList.remove("menu-open");
+    document.body.style.paddingRight = "";
+    setHidden(true);
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!isOpen()) panel.style.display = ""; }, duration());
+    if (returnFocus) openBtn.focus({ preventScroll: true });
+  }
+
+  setHidden(true);
+
+  // Öffnen
+  openBtn.addEventListener("click", function (e) { e.preventDefault(); openMenu(false); });
+  openBtn.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMenu(true); }
+  });
+
+  // Im Menü: Link → schliessen und weiter zum Ziel · Schliessen-Knopf · Tippen daneben
+  panel.addEventListener("click", function (e) {
+    if (e.target.closest("a[href]")) { closeMenu(false); return; }
+    if (e.target.closest("[data-menu-close]")) { e.preventDefault(); closeMenu(false); return; }
+    if (!e.target.closest('[role="button"], a, button')) closeMenu(false);
+  }, true);
+
+  panel.addEventListener("keydown", function (e) {
+    var closeBtn = e.target.closest && e.target.closest("[data-menu-close]");
+    if (closeBtn && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); closeMenu(true); }
+  });
+
+  // Esc schliesst · Tab bleibt im Menü
+  document.addEventListener("keydown", function (e) {
+    if (!isOpen()) return;
+    if (e.key === "Escape") { e.preventDefault(); closeMenu(true); return; }
+    if (e.key !== "Tab") return;
+    var list = focusables();
+    if (!list.length) return;
+    var first = list[0], last = list[list.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
+  });
+
+  // Zurück-Taste im Browser oder Seitenwechsel: Menü zu
+  window.addEventListener("pageshow", function () { closeMenu(false); });
+})();
+</script>
+
+<!-- ============================================================
+     MENÜ-KNOPF BEIM SCROLLEN  ·  alle Seiten
+     – Jede Seite startet mit verstecktem Knopf.
+     – Runterscrollen: Knopf bouncet nach unten ganz unter den Bildschirm.
+     – Hochscrollen oder Seitenende erreicht: Knopf bouncet sofort hoch.
+     – Scrollen steht still: Knopf kommt nach PAUSE (2 s). Solange ein Finger auf dem
+       Display liegt (oder die Maustaste gedrückt ist), wartet er.
+     Werte: --mh-up / --mh-down (Dauer), --mh-ease-up / --mh-ease-down (Kurve),
+            --mh-drop (wie weit er nach unten fällt), PAUSE = so lange still, bis der Knopf kommt (ms).
+     WICHTIG iPhone: menu-toggle-wrap muss schmal bleiben (Designer: Breite fit-content).
+     Safari färbt die Leiste unten ein, sobald ein fixiertes Element mit mind. 80 % Bildschirmbreite
+     den unteren Rand berührt – dann ist die Seite nicht mehr Rand zu Rand.
+     Der Start-Zustand (versteckt) steht im Website-Head, Block „MENÜ-KNOPF START“.
+     ============================================================ -->
+<style>
+:root {
+  --mh-up: .7s;                                  /* hochbouncen */
+  --mh-down: .5s;                                /* runterbouncen */
+  --mh-ease-up: cubic-bezier(.3, 1.7, .55, 1);   /* schiesst etwas über und federt zurück */
+  --mh-ease-down: cubic-bezier(.5, -.5, .75, .4);/* holt kurz Schwung nach oben, dann weg */
+  --mh-drop: calc(100% + 5vh + 6rem);            /* Desktop: Knopfhöhe + Abstand unten + Reserve */
+}
+@media (max-width: 767px) { :root { --mh-drop: calc(100% + 5vw + 30vw); } }   /* Handy: bis unter die Safari-Leiste */
+html.mh-js .menu-toggle-wrap.mh-on {
+  translate: 0 var(--mh-drop);
+  transition: opacity var(--menu-dur) var(--menu-ease-out), visibility 0s, translate var(--mh-down) var(--mh-ease-down);
+}
+html.mh-js .menu-toggle-wrap.mh-on.mh-show {
+  translate: 0 0;
+  transition: opacity var(--menu-dur) var(--menu-ease-out), visibility 0s, translate var(--mh-up) var(--mh-ease-up);
+}
+html.menu-open.mh-js .menu-toggle-wrap.mh-on,
+html.menu-open.mh-js .menu-toggle-wrap.mh-on.mh-show {
+  transition: opacity var(--menu-dur) var(--menu-ease-in), visibility 0s linear var(--menu-dur), translate var(--mh-up) var(--mh-ease-up);
+}
+html.pg-lb-open.mh-js .menu-toggle-wrap.mh-on.mh-show { visibility: hidden; }   /* Bildansicht offen: Knopf weg */
+html.mh-js .menu-toggle-wrap.mh-on.mh-now { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.mh-js .menu-toggle-wrap.mh-on { transition: opacity .2s, visibility 0s !important; }
+}
+</style>
+<script>
+(function () {
+  var wrap = document.querySelector('.menu-toggle-wrap');
+  var root = document.documentElement;
+  if (!wrap || !root.classList.contains('mh-js')) { root.classList.remove('mh-js'); return; }
+  var PAUSE = 2000, MIN = 4;
+  var shown = false, armed = false, held = false, pending = false, lastY = window.pageYOffset, timer = 0;
+  function wait() { pending = true; clearTimeout(timer); if (!held) timer = setTimeout(show, PAUSE); }
+  function show() { pending = false; clearTimeout(timer); if (!shown) { shown = true; wrap.classList.add('mh-show'); } }
+  function hide() { if (shown) { shown = false; wrap.classList.remove('mh-show'); } }
+  function atBottom() { return window.innerHeight + window.pageYOffset >= root.scrollHeight - 4; }
+
+  // Start: versteckt unter dem Bildschirm, ohne Animation
+  wrap.classList.add('mh-now', 'mh-on');
+  void wrap.offsetWidth;
+  wrap.classList.remove('mh-now');
+
+  // Erst echte Bedienung zählt (nicht das automatische Zurückspringen beim Laden)
+  function arm() { armed = true; }
+  // Finger auf dem Display (oder Maustaste gedrückt): Knopf wartet, bis losgelassen wird
+  window.addEventListener('touchstart', function (e) { held = e.touches.length > 0; clearTimeout(timer); }, { passive: true, capture: true });
+  window.addEventListener('touchend', function (e) { held = e.touches.length > 0; if (pending) wait(); }, { passive: true, capture: true });
+  window.addEventListener('touchcancel', function () { held = false; if (pending) wait(); }, { passive: true, capture: true });
+  window.addEventListener('mousedown', function () { held = true; clearTimeout(timer); }, { passive: true, capture: true });
+  window.addEventListener('mouseup', function () { held = false; if (pending) wait(); }, { passive: true, capture: true });
+  ['wheel', 'touchstart', 'keydown', 'mousedown', 'pointerdown'].forEach(function (t) {
+    window.addEventListener(t, arm, { passive: true, capture: true });
+  });
+
+  window.addEventListener('scroll', function () {
+    var y = window.pageYOffset, dy = y - lastY;
+    lastY = y;
+    if (!armed || root.classList.contains('menu-open')) return;
+    clearTimeout(timer);
+    if (atBottom()) { show(); return; }
+    if (dy > MIN && y > 0) hide();
+    else if (dy < -MIN) show();
+    if (!shown) wait();
+  }, { passive: true });
+
+  // Seite ohne Scrollen (oder schon ganz unten): Knopf kommt nach dem Laden
+  setTimeout(function () { if (atBottom()) show(); }, 600);
+  wrap.addEventListener('focusin', show);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Tab') show(); });   // Tastatur: Knopf muss erreichbar sein
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { lastY = window.pageYOffset; } });
+})();
+</script>
+
+<!-- ============================================================
+     PROJEKT-SLIDER «More Projects»  ·  Stil  ·  für jede Seite mit einer ps-section [data-ps]
+     Das Verhalten (Skript) liegt seit 3.12.2026 im Repo (hugosophian/hugosophian-studio, projekt.js, Teil 2) und lädt
+     nur auf Projektseiten; den Lader findest du im Website-Head (Block «PROJEKTSEITE LADEN»). Vorher stand es hier auf jeder Seite.
+     Inhalt: CMS „Creator Projects“ (Name, Cover, Projektseite, Reihenfolge). Gezeigt werden nur
+     Projekte aus demselben Ordner wie die Seite (z. B. /creator-projects/).
+     Aussehen, Grössen, Farben, Schrift: alles an den ps-Klassen im Designer.
+     Hier steht nur, was Webflow nicht kann:
+       – Zustände (Hover/Ziehen) die ein Eltern-Element an Kinder weitergibt
+       – Ziehen mit Maus oder Finger, Trackpad-Wischen, Schwung und Einrasten
+       – Titel, Zähler und Fortschritt synchron, eigener Cursor
+       – Start beim nächsten Projekt, aktuelles Projekt wird ausgeblendet
+     Werte zum Anpassen: Tempo und Abstände unten in :root, das Verhalten in CONFIG (projekt.js).
+     ============================================================ -->
+<style>
+[data-ps] {
+  --ps-dur: .5s;                                   /* Tempo der Lücken und Titel */
+  --ps-ease: cubic-bezier(.455,.03,.515,.955);     /* Kurve wie bei ivskaya.com */
+}
+[data-ps] .ps-mask { transition: transform var(--ps-dur) var(--ps-ease); }
+[data-ps].is-mouse .ps-item:hover .ps-mask { transform: scaleX(.5); }   /* Hover (nur Maus): Lücken halbieren */
+[data-ps].is-mouse.is-dragging .ps-mask { transform: scaleX(0); }       /* Ziehen (nur Maus): Filmstreifen */
+/* Handy: Bilder ohne Animation (wie bei ivskaya.com), nur der Streifen bewegt sich. So läuft es auch in Safari flüssig. */
+[data-ps].is-dragging .ps-link { pointer-events: none; }
+[data-ps] .ps-item:first-child .ps-mask.is-left,
+[data-ps] .ps-item:last-child .ps-mask.is-right { display: none; }
+[data-ps] .ps-img { transition: transform var(--ps-dur) ease; will-change: transform; }
+[data-ps].is-dragging .ps-img { transition: none; }               /* beim Ziehen direkt, sonst ruckelt es */
+[data-ps] .ps-track, [data-ps] .ps-titles-track { will-change: transform; backface-visibility: hidden; }
+[data-ps] .ps-titles-fade { transition: opacity .2s ease; }
+[data-ps].is-dragging .ps-titles-fade { opacity: 1; }
+[data-ps] .ps-cursor-circle, [data-ps] .ps-cursor-arrow { transition: transform var(--ps-dur) var(--ps-ease); }
+[data-ps].is-dragging .ps-cursor-circle { transform: scale(.6); }
+[data-ps].is-dragging .ps-cursor-arrow.is-left { transform: translateX(-.6vw); }
+[data-ps].is-dragging .ps-cursor-arrow.is-right { transform: translateX(.6vw); }
+[data-ps] .ps-cursor { transition: opacity .2s ease; }
+[data-ps].is-cursor .ps-cursor { opacity: 1; }
+[data-ps].is-js .ps-viewport { touch-action: pan-y; }            /* senkrecht scrollt die Seite, seitlich der Slider */
+[data-ps].is-mouse .ps-viewport { cursor: none; }
+[data-ps] .ps-link.is-loading .ps-img { opacity: .8; }
+/* Ohne JavaScript: natives Wischen als Reserve */
+[data-ps]:not(.is-js) .ps-viewport {
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+[data-ps]:not(.is-js) .ps-viewport::-webkit-scrollbar { display: none; }
+[data-ps]:not(.is-mouse) .ps-cursor { display: none; }
+/* Eintritt: Seite wird dunkel, Karten gleiten von rechts herein, Steuerleiste blendet ein */
+html, body { transition: background-color 1s ease; }            /* Tempo ins Schwarze und zurück (für body auch im Menü-Block, Zeile „html body“) */
+[data-ps] .ps-kicker { transition: color 1s ease; }
+[data-ps] .ps-line { transition: background-color 1s ease; }
+html:not(.ps-dark) [data-ps].is-ready .ps-kicker { color: var(--farbe--schwarz, #000); }        /* auf heller Seite dunkel */
+html:not(.ps-dark) [data-ps].is-ready .ps-line { background-color: rgba(0,0,0,.15); }
+html.ps-dark, html.ps-dark body { background-color: var(--farbe--schwarz, #000); }
+[data-ps].is-ready { background-color: transparent; }   /* live: Abschnitt nimmt die Seitenfarbe an, kein harter Rand */
+[data-ps].is-ready .ps-list-wrap { transform: translate3d(60vw,0,0); transition: transform 1s var(--ps-ease); }
+[data-ps].is-ready .ps-item { opacity: 0; transition: opacity .5s ease, transform .5s var(--ps-ease); }
+[data-ps].is-ready .ps-item:not(:first-child) { transform: translate3d(32vw,0,0); }
+[data-ps].is-ready .ps-controls { opacity: 0; transition: opacity .5s ease .8s; }
+[data-ps].is-in .ps-list-wrap, [data-ps].is-in .ps-item:not(:first-child) { transform: none; }
+[data-ps].is-in .ps-item, [data-ps].is-in .ps-controls { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  [data-ps] .ps-mask, [data-ps] .ps-img, [data-ps] .ps-cursor-circle, [data-ps] .ps-cursor-arrow,
+  [data-ps] .ps-list-wrap, [data-ps] .ps-item, [data-ps] .ps-controls { transition: none !important; }
+}
+</style>
