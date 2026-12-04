@@ -181,18 +181,20 @@
     /* Vorschau (wie library.js) */
     '[data-lib] .lib-pv { visibility: hidden; transition: visibility 0s linear .65s; }',
     '[data-lib].is-pv .lib-pv { visibility: visible; transition-delay: 0s; }',
-    /* Hugo 4.12.2026 (09:06 und 10:10): «Hier sollte der Text unter dem Bild faden und meine hübsche Scrolling-Leiste verwenden» …
-       «unter dem Bild! Das Bild soll stehen bleiben.» Bild, Titel und «Galerie öffnen» stehen fest; es scrollt nur der Beschreibungstext
-       dazwischen (.lib-pv-text in der Hülle .gx-pv-scroll, die der Code darum legt). Wo Text weitergeht, blendet er weich ins Weiss aus:
-       zwei weisse Verläufe über dem Text (::before oben, ::after unten), ihre Höhe setzt der Code beim Scrollen (--pv-top, --pv-fade).
-       Bewusst Verläufe statt einer Maske: Sie lassen den Text selbst unberührt. Links vom Text läuft die Perlmutt-Leiste der Startseite
+    /* Hugo 4.12.2026 (09:06, 10:10, 10:25): «Hier sollte der Text unter dem Bild faden und meine hübsche Scrolling-Leiste verwenden» …
+       «unter dem Bild! Das Bild soll stehen bleiben» … «Der Titel darf sich mitbewegen unterm Bild, dass man mehr Lese-Raum hat.»
+       Bild und «Galerie öffnen» stehen fest. Dazwischen scrollen Titel und Beschreibung zusammen: Der Code legt beide in .gx-pv-in
+       (scrollt) und darum die Hülle .gx-pv-scroll. Wo es weitergeht, blendet der Inhalt weich ins Weiss aus: zwei weisse Verläufe an der
+       Hülle (::before oben, ::after unten), ihre Höhe setzt der Code beim Scrollen (--pv-top, --pv-fade).
+       Bewusst Verläufe statt einer Maske: Sie lassen Text und Bild unberührt. Links läuft die Perlmutt-Leiste der Startseite
        (gemeinsamer Baustein hsLeiste), nur wenn es etwas zu scrollen gibt. */
-    '[data-lib] .lib-pv-panel { box-sizing: border-box; background-color: transparent !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }',   /* Notnagel: Die Fläche selbst scrollt nur, wenn auf sehr niedrigen Bildschirmen selbst mit kleinstem Textfeld nicht alles passt */
+    '[data-lib] .lib-pv-panel { box-sizing: border-box; background-color: transparent !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }',   /* Notnagel: Die Fläche selbst scrollt nur, wenn auf sehr niedrigen Bildschirmen selbst mit kleinstem Lesefeld nicht alles passt */
     '[data-lib] .lib-pv-panel::-webkit-scrollbar { display: none; }',
     '[data-lib] .lib-pv-info { min-height: 0; }',
-    '[data-lib] .gx-pv-scroll { position: relative; flex: 1 1 auto; min-height: 3em; display: flex; flex-direction: column; }',
-    '[data-lib] .gx-pv-scroll .lib-pv-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }',
-    '[data-lib] .gx-pv-scroll .lib-pv-text::-webkit-scrollbar { display: none; }',
+    '[data-lib] .gx-pv-scroll { position: relative; flex: 1 1 auto; min-height: 6.5em; display: flex; flex-direction: column; row-gap: inherit; }',
+    '[data-lib] .gx-pv-in { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; row-gap: inherit; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }',
+    '[data-lib] .gx-pv-in::-webkit-scrollbar { display: none; }',
+    '[data-lib] .gx-pv-in > * { flex: 0 0 auto; }',   /* nichts staucht sich: was nicht passt, scrollt */
     '[data-lib] .gx-pv-scroll::before, [data-lib] .gx-pv-scroll::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }',
     '[data-lib] .gx-pv-scroll::before { top: 0; height: var(--pv-top, 0px); background: linear-gradient(to bottom, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
     '[data-lib] .gx-pv-scroll::after { bottom: 0; height: var(--pv-fade, 0px); background: linear-gradient(to top, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
@@ -286,6 +288,7 @@
     var wheel = document.createElement('div'); wheel.className = 'lib-wheel';
     // Hinweis ganz hinten: vor der Zeichenfläche ins Dokument, damit die Bilder darüber liegen
     var hint = null, hintNow = '';
+    var ZNEAR = 0.04;   // so nah an 100 % gilt die Galerie als nicht gezoomt: Hinweis in Ruhe, keine Tiefenunschärfe
     // Hinweis schreibt sich Buchstabe für Buchstabe um (Hugo 25.11., 10:48 und 15:47: Hirsch-Perlmutt-Schimmer durch die neuen Buchstaben).
     // Seit 4.12.2026 mit dem gemeinsamen Baustein hsSchrift (src/gemeinsam/schrift.js): eine Zeichenfläche mit vorgemalten Buchstaben statt
     // rund 45 einzelner Elemente mit Unschärfe, Farbe und Schein. Gemessen in Hugos Aufnahme vom 4.12. (iPhone, /creator): Während sich der
@@ -659,7 +662,7 @@
     }
 
     // ---------- Malen ----------
-    var SNAP = 1;
+    var SNAP = 1, SRC_ROOM = 1.25, SRC_MAX = 2.2;
     function drawCard(sl, x, y, sc, rot, a, bl) {
       var b = sl.bmp; if (!b || a <= 0) return;
       ctx.globalAlpha = a > 1 ? 1 : a;
@@ -678,10 +681,19 @@
             else { drawLv(q2, L, T, w, h, A); drawLv(q1, L, T, w, h, A * Math.max(0, 2 - bl)); ctx.globalAlpha = 1; return; }
           }
         }
-        // reingezoomt: direkt aus dem grossen Bild malen, sonst würde das kleine Kartenbild unscharf vergrössert.
-        // Seit 3.12.2026 ist das grosse Bild die schärfste Version, die da ist (sharp); angefragt wird die passende, sobald der Zoom
-        // ruht, und nur für Karten, die im Bild sind.
-        if (sc > 1.12 && sl.crop && sl.img && sl.img.complete && sl.img.naturalWidth) { var q = sl.crop, im = sharp(sl, mode === 'idle' && !pinch && Math.abs(Z - tZ) < .01 && L < cv.width && T < cv.height && L + w > 0 && T + h > 0 ? w * sl.img.naturalWidth / q[2] : 0), k = im.naturalWidth / sl.img.naturalWidth; ctx.drawImage(im, q[0] * k, q[1] * k, q[2] * k, q[3] * k, L, T, w, h); }
+        // Nicht genau 100 %: aus dem schärfsten Bild malen, das da ist. Das Kartenbild (b) passt nur bei 100 % Bildpunkt auf Bildpunkt;
+        // vergrössert oder verkleinert wird es weich (gemessen 4.12.2026, Computer, gleiche Anordnung: 100 % = 5.83, bei 102 % nur 4.81).
+        // Bis 4.12. galt das erst ab 12 % Vergrösserung, darunter und beim Rauszoomen wurde das Kartenbild skaliert.
+        // Angefragt wird eine grössere Version (sharp), sobald der Zoom ruht, und nur für Karten, die im Bild sind; SRC_ROOM lässt dabei
+        // Luft, weil ein Bild erst scharf verkleinert, wenn es deutlich mehr Bildpunkte hat als die Karte.
+        // Rausgezoomt nur, solange das Bild höchstens SRC_MAX-mal so viele Bildpunkte hat wie die Karte: darüber flimmert es beim Verkleinern.
+        var q = sl.crop, im = null, k = 0;
+        if (sc !== 1 && q && sl.img && sl.img.complete && sl.img.naturalWidth) {
+          im = sharp(sl, mode === 'idle' && !pinch && Math.abs(Z - tZ) < .01 && L < cv.width && T < cv.height && L + w > 0 && T + h > 0 ? w * SRC_ROOM * sl.img.naturalWidth / q[2] : 0);
+          k = im.naturalWidth / sl.img.naturalWidth;
+          if (sc < 1 && (q[2] * k < w || q[2] * k > w * SRC_MAX)) im = null;
+        }
+        if (im) ctx.drawImage(im, q[0] * k, q[1] * k, q[2] * k, q[3] * k, L, T, w, h);
         else ctx.drawImage(b, L, T, w, h);
         ctx.globalAlpha = 1;
       } else {
@@ -697,7 +709,11 @@
       for (var i = 0; i < drawOrder.length; i++) {
         var sl = drawOrder[i]; if (sl.hide) continue;
         var dof = mouse ? CONFIG.dof : CONFIG.dofTouch;
-        var f = pos(sl), bl = Z > 1.01 && dof ? Math.min(2, Math.abs(sl.d - dF) * (Z - 1) * dof) : 0;
+        // Tiefenunschärfe erst ab ZNEAR über 100 % (Hugo 4.12.2026, 10:25, Bildschirmfoto: «Diese Bilder waren scharf und jetzt sind sie
+        // unscharf und bleiben unscharf»). Vorher begann sie schon bei 1 %: Wer mit zwei Fingern ungefähr auf Normalgrösse zurückging, sah
+        // unscharfe Karten, während der Hinweis längst wieder «Zoom & drück auf die Bilder» zeigte (der wechselt bei 4 %). Nachgestellt:
+        // bei 2 % Zoom 16 % weniger Schärfe. Jetzt gilt für beides dieselbe Grenze.
+        var f = pos(sl), bl = Z > 1 + ZNEAR && dof ? Math.min(2, Math.abs(sl.d - dF) * (Z - 1 - ZNEAR) * dof) : 0;
         var front = clamp((sl.d - dF - 0.02) / 0.1, 0, 1);   // liegt vor der scharfen Ebene (weich übergeblendet)
         var al = 1 - CONFIG.seeThrough * front * Math.min(1, bl / 1.1);
         drawCard(sl, f.x, f.y, zf(sl), 0, al, bl);
@@ -747,15 +763,19 @@
         var gap = Math.abs(ox) > .02 || Math.abs(oy) > .02 || Math.abs(tZ - Z) > 1e-4 || Math.abs(tdF - dF) > 1e-3 || Math.abs(tmo.x - mo.x) > .03 || Math.abs(tmo.y - mo.y) > .03;
         if (gap) { cam.x += ox * k; cam.y += oy * k; Z += (tZ - Z) * kz; if (glide && Math.abs(tZ - Z) < 1e-3) glide = false; dF += (tdF - dF) * kf; mo.x += (tmo.x - mo.x) * km; mo.y += (tmo.y - mo.y) * km; }
         else { cam.x = tgt.x; cam.y = tgt.y; Z = tZ; dF = tdF; mo.x = tmo.x; mo.y = tmo.y; glide = false; }
-        if (hint && CONFIG.hintZoom) setHint(Math.abs(tZ - 1) > 0.04 ? CONFIG.hintZoom : CONFIG.hint);   // gezoomt: «Drück ins Schwarze»
-        if (gap || dirty) { paintIdle(); dirty = false; }
+        if (hint && CONFIG.hintZoom) setHint(Math.abs(tZ - 1) > ZNEAR ? CONFIG.hintZoom : CONFIG.hint);   // gezoomt: «Drück ins Schwarze»
+        // Das Ruhebild wird gemalt (4.12.2026). Vorher hörte das Malen ein Bild zu früh auf: Die genauen Endwerte wurden gesetzt, aber
+        // nicht mehr gezeichnet. Nach jedem Zoomen zurück auf 100 % stand so ein Bild mit Zoom 1.0001 da, die Karten lagen zwischen den
+        // Bildpunkten und blieben weich, bis man die Fläche zog (gemessen am Computer: 11 % weniger Schärfe als vor dem Zoomen).
+        var rest = !gap && moving; moving = gap;
+        if (gap || dirty || rest) { paintIdle(); dirty = false; }
         more = !!drag || Math.abs(vel.x) > .05 || Math.abs(vel.y) > .05 || (!drag && outside()) || gap;
       } else if (dirty) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet)
         paintIdle(); dirty = false;
       }
       if (more) raf = requestAnimationFrame(frame);
     }
-    var dirty = false;
+    var dirty = false, moving = false;
     function redraw() { dirty = true; kick(); }
     function inertia(dtf) {
       tgt.x += vel.x * dtf; tgt.y += vel.y * dtf;
@@ -1295,17 +1315,22 @@
       if (!w) return H;
       return H - (parseFloat(getComputedStyle(w).bottom) || 0) - w.offsetHeight;
     }
-    // Vorschau: Es scrollt nur der Beschreibungstext unter dem Bild. Verläufe und Leiste folgen ihm.
-    var pvSb = null, pvWrap = null;
-    if (pvText) {   // Hülle um den Text: sie trägt die zwei weissen Verläufe (der Text selbst scrollt darin)
+    // Vorschau: Bild und «Galerie öffnen» stehen, Titel und Beschreibung scrollen zusammen dazwischen. Verläufe und Leiste folgen.
+    var pvSb = null, pvWrap = null, pvIn = null;
+    if (pvText) {   // Hülle (trägt die zwei weissen Verläufe) und darin das Feld, das scrollt: Titelzeile + Beschreibung
+      var pvHead = pv.querySelector('.lib-pv-head');
       pvWrap = document.createElement('div'); pvWrap.className = 'gx-pv-scroll';
-      pvText.parentNode.insertBefore(pvWrap, pvText); pvWrap.appendChild(pvText);
-      pvText.addEventListener('scroll', function () { pvScroll(true); }, { passive: true });
+      pvIn = document.createElement('div'); pvIn.className = 'gx-pv-in';
+      (pvHead && pvHead.parentNode === pvText.parentNode ? pvHead : pvText).parentNode.insertBefore(pvWrap, pvHead && pvHead.parentNode === pvText.parentNode ? pvHead : pvText);
+      pvWrap.appendChild(pvIn);
+      if (pvHead && pvHead.parentNode === pvWrap.parentNode) pvIn.appendChild(pvHead);
+      pvIn.appendChild(pvText);
+      pvIn.addEventListener('scroll', function () { pvScroll(true); }, { passive: true });
       window.addEventListener('resize', function () { if (root.classList.contains('is-pv-in')) pvScroll(false); });
     }
     function pvScroll(active) {
-      if (!pvText) return;
-      var st = pvText.scrollTop, sh = pvText.scrollHeight, ch = pvText.clientHeight, em, r, pr;
+      if (!pvIn) return;
+      var st = pvIn.scrollTop, sh = pvIn.scrollHeight, ch = pvIn.clientHeight, em, r, pr;
       if (sh <= ch + 2 || !root.classList.contains('is-pv-in')) {   // nichts zu scrollen oder Vorschau zu
         pvWrap.style.setProperty('--pv-top', '0px'); pvWrap.style.setProperty('--pv-fade', '0px'); if (pvSb) pvSb.hide(); return;
       }
@@ -1314,7 +1339,7 @@
       pvWrap.style.setProperty('--pv-fade', Math.max(0, Math.min(em * 2.2, sh - ch - st)).toFixed(1) + 'px');   // unten gut zwei Zeilen, am Ende nichts
       if (!pvSb && window.hsLeiste) pvSb = window.hsLeiste(pv);
       if (!pvSb) return;
-      r = pvText.getBoundingClientRect(); pr = pv.getBoundingClientRect();
+      r = pvIn.getBoundingClientRect(); pr = pv.getBoundingClientRect();
       pvSb.set(r.left - pr.left - 14, r.top - pr.top, ch, st, sh, ch, active);   // wie auf der Startseite: 14 px links vom Text
     }
     function fitPanel() {
@@ -1339,7 +1364,7 @@
       if (pvMedia) { pvMedia.innerHTML = ''; pvMedia.appendChild(cloneImg(sharp(sl))); }   // das schärfste Bild, das schon da ist; die Version für die Vorschau wird unten angefragt
       if (pvName) pvName.textContent = p.name;
       if (pvYear) pvYear.textContent = p.year;
-      if (pvText) { pvText.innerHTML = p.html; pvText.scrollTop = 0; }
+      if (pvText) { pvText.innerHTML = p.html; if (pvIn) pvIn.scrollTop = 0; }
       if (pvOpen) pvOpen.setAttribute('href', p.href);
       pv.setAttribute('aria-hidden', 'false'); if ('inert' in pv) pv.inert = false;
       mbSwap(true, reduce ? 0 : CONFIG.pvMs * 0.72);
@@ -1349,7 +1374,11 @@
       var target = pvMedia && pvMedia.firstChild;
       if (!target) { pvFrame.style.transform = box(panelR); root.classList.add('is-pv', 'is-pv-dim', 'is-pv-in'); mode = 'pv'; pvScroll(false); return; }
       var b = mediaRect(sl);
-      sharp(sl, b.width * DPR);   // Vorschau grösser als die Datei der Karte → passende Version holen; sie ersetzt das Bild, sobald sie da ist
+      // Vorschau grösser als die Datei der Karte → passende Version holen; sie ersetzt das Bild, sobald sie da ist.
+      // Faktor 1.5 (Hugo 4.12.2026, 10:25: «Diese Bilder waren scharf und jetzt sind sie unscharf und bleiben unscharf»): Die Versionen von
+      // Webflow sind bei 1:1 sichtbar weicher als das Original. Gemessen am Handy (354 px breit, 3-fache Dichte), Feinzeichnung gegen das
+      // Original: 800er 79 bis 83 %, 1080er 89 bis 94 %, 1600er 98 bis 105 %. Seit dem 3.12. kam hier die 1080er (vorher das Original).
+      sharp(sl, b.width * DPR * 1.5);
       var a = slotRect(sl), cardR = a;   // Karten ohne Rahmen: Bild = Karte
       var D = CONFIG.pvMs;
       target.style.width = b.width + 'px'; target.style.height = b.height + 'px'; target.style.maxWidth = 'none';
