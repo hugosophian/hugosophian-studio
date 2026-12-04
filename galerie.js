@@ -183,6 +183,12 @@
     '[data-lib].is-pv .lib-pv { visibility: visible; transition-delay: 0s; }',
     '[data-lib] .lib-pv-panel { box-sizing: border-box; background-color: transparent !important; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }',
     '[data-lib] .lib-pv-panel::-webkit-scrollbar { display: none; }',
+    /* Hugo 4.12.2026 (09:06, Aufnahme): «Hier sollte der Text unter dem Bild faden und meine hübsche Scrolling-Leiste verwenden.»
+       Geht der Inhalt unten weiter, blendet er am unteren Rand weich aus (Maske, Länge --pv-fade: der Code setzt sie beim Scrollen, am Ende 0).
+       Links vom Text läuft die Perlmutt-Leiste der Startseite (gemeinsamer Baustein hsLeiste), nur wenn es etwas zu scrollen gibt. */
+    '[data-lib] .lib-pv-panel { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--pv-fade, 0px)), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--pv-fade, 0px)), transparent 100%); }',
+    '[data-lib] .lib-pv .hs-sbar { z-index: 2; }',
+    '[data-lib]:not(.is-pv-in) .lib-pv .hs-sbar { opacity: 0 !important; }',
     '[data-lib] .lib-pv-frame { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background-color: #fff; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: hidden; }',
     '[data-lib].is-pv .lib-pv-frame { visibility: visible; }',
     '[data-lib] .lib-pv-media img.is-wait { visibility: hidden; }',
@@ -1280,6 +1286,22 @@
       if (!w) return H;
       return H - (parseFloat(getComputedStyle(w).bottom) || 0) - w.offsetHeight;
     }
+    // Vorschau: Leiste und weiches Ausblenden folgen dem Scrollen des Textes
+    var pvSb = null;
+    function pvScroll(active) {
+      if (!pvPanel) return;
+      var st = pvPanel.scrollTop, sh = pvPanel.scrollHeight, ch = pvPanel.clientHeight, cs, em, r, pr, x;
+      if (sh <= ch + 2 || !root.classList.contains('is-pv-in')) { pvPanel.style.setProperty('--pv-fade', '0px'); if (pvSb) pvSb.hide(); return; }   // nichts zu scrollen oder Vorschau zu
+      cs = getComputedStyle(pvText || pvPanel); em = parseFloat(cs.lineHeight) || 24;
+      pvPanel.style.setProperty('--pv-fade', Math.max(0, Math.min(em * 2.2, sh - ch - st)).toFixed(1) + 'px');   // gut zwei Zeilen; am Ende des Textes nichts mehr
+      if (!pvSb && window.hsLeiste) pvSb = window.hsLeiste(pv);
+      if (!pvSb) return;
+      r = (pvText || pvPanel).getBoundingClientRect(); pr = pv.getBoundingClientRect(); x = r.left - pr.left - 14;   // wie auf der Startseite: 14 px links vom Text
+      var top = pvPanel.offsetTop + (parseFloat(getComputedStyle(pvPanel).paddingTop) || 0);
+      pvSb.set(x, top, ch - (parseFloat(getComputedStyle(pvPanel).paddingTop) || 0) - 12, st, sh, ch, active);
+    }
+    if (pvPanel) pvPanel.addEventListener('scroll', function () { pvScroll(true); }, { passive: true });
+    window.addEventListener('resize', function () { if (root.classList.contains('is-pv-in')) pvScroll(false); });
     function fitPanel() {
       pvPanel.style.maxHeight = Math.max(200, mbTop() - window.innerHeight * CONFIG.pvGap) + 'px';
       return { left: 0, top: 0, width: pvPanel.offsetWidth, height: pvPanel.offsetHeight };
@@ -1310,7 +1332,7 @@
       pvPanel.scrollTop = 0;
       var panelR = fitPanel();
       var target = pvMedia && pvMedia.firstChild;
-      if (!target) { pvFrame.style.transform = box(panelR); root.classList.add('is-pv', 'is-pv-dim', 'is-pv-in'); mode = 'pv'; return; }
+      if (!target) { pvFrame.style.transform = box(panelR); root.classList.add('is-pv', 'is-pv-dim', 'is-pv-in'); mode = 'pv'; pvScroll(false); return; }
       var b = mediaRect(sl);
       sharp(sl, b.width * DPR);   // Vorschau grösser als die Datei der Karte → passende Version holen; sie ersetzt das Bild, sobald sie da ist
       var a = slotRect(sl), cardR = a;   // Karten ohne Rahmen: Bild = Karte
@@ -1328,7 +1350,7 @@
       fly(sharp(sl), a, b, D, function () { target.classList.remove('is-wait'); });
       pvTimer2 = setTimeout(function () {
         if (pvSlot !== sl || !root.classList.contains('is-pv')) return;
-        root.classList.add('is-pv-in');
+        root.classList.add('is-pv-in'); pvScroll(false);
       }, reduce ? 0 : D * 0.55);
     }
     function closePreview() {
@@ -1338,7 +1360,7 @@
       mbSwap(false, reduce ? 0 : CONFIG.pvCloseMs * 0.72 + 300);
       clearTimeout(pvTimer2);
       window.hsVT = null;
-      root.classList.remove('is-pv-in', 'is-pv-dim');
+      root.classList.remove('is-pv-in', 'is-pv-dim'); if (pvSb) pvSb.hide(); pvPanel.style.setProperty('--pv-fade', '0px');
       pv.setAttribute('aria-hidden', 'true'); if ('inert' in pv) pv.inert = true;
       if (document.activeElement && pv.contains(document.activeElement)) document.activeElement.blur();
       function finish() {
