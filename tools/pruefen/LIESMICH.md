@@ -19,7 +19,10 @@ Lokaler Bau über Staging: Das Seitendokument wird abgefangen, der SRI-Wert im L
 
 ## menu/
 - `schleier.py <basis> [lokal] [seiten]` – Menü-Schleier (MenueWeich 1.14.0): Lage, Höhe, Unschärfe, Seite wächst nicht.
-- `zoom.py <basis> [lokal|echt] [seiten] [reduziert]` – MenueWeich 1.15.0 (Schleier + Zoom am body): kein Filter am body, Zoom-Stärke, Verlauf Bild
+- `weich.py <basis> [lokal|echt] [seiten]` – MenueWeich 1.16.0 (nur Unschärfe, kein Zoom, eine Cubic-Kurve): body wird nie angefasst, Schleier deckt
+  den Bildschirm und bleibt in der Seite, Unschärfe 18 px, Verlauf von Schleier und Knöpfen Bild für Bild gegen die Kurve; dazu auf /mechanic
+  Abschnitts-Knöpfe, Seitenwechsel, Tastatur, «Bewegung reduzieren». `lokal` legt `archiv/website-footer-2026-12-04-menue-ohne-zoom-nachher.html` über die Seite.
+- (Stand 1.15.0, Zoom am body, am 4.12.2026 verworfen) `zoom.py <basis> [lokal|echt] [seiten] [reduziert]` – MenueWeich 1.15.0 (Schleier + Zoom am body): kein Filter am body, Zoom-Stärke, Verlauf Bild
   für Bild gegen die Sollkurve (sanfter Start), Schleier deckt den Bildschirm, Seite und fest stehende Elemente nach dem Schliessen wie vorher.
   `lokal` legt `archiv/website-footer-2026-12-04-menue-zoom-nachher.html` und `menue-weich.min.js` über die Seite, `echt` prüft, was ausgeliefert wird.
   Der scharfe Streifen am unteren und rechten Bildschirmrand in den Bildschirmfotos kommt vom Test-Chrome bei 2- und 3-facher Pixeldichte
