@@ -17,6 +17,8 @@
    Hugo 25.11. (07:23, Ziehen ruckelt, Explosion nicht verlässlich bei Creator): Alles wird auf EINE Zeichenfläche (Canvas)
    gemalt, mit eigenem Takt. Die Karten aus dem Designer bleiben unsichtbar im Dokument (Tastatur, Daten für die Vorschau).
    Werte zum Anpassen: CONFIG.
+   Hugo 4.12.2026 (21:24 und 21:57): Die Zeichenfläche folgt der Bildschirmdichte (dense), und jede Karte holt von selbst ihre
+   scharfe Version und blendet weich darauf über (autoSharp, Stellwerte sharpAuto / sharpPar / sharpFade).
    ============================================================ */
 (function () {
   'use strict';
@@ -56,6 +58,10 @@
     // laufen als Web-Animationen auf dem Grafikchip (vorher Bild für Bild im Haupt-Thread, am iPhone 0.5 s eingefroren).
     waitMax:    1600,   // höchstens so lange auf die Bilder warten (Hugo 11:17: vorher 2500 – späte Bilder werden nachgemalt)
     decodeMax:  600,    // höchstens so lange zusätzlich auf das Entpacken warten (vorher 900)
+    // KLEIN ZUERST, DANN VON SELBST SCHARF (Hugo 4.12.2026, 21:24; Stufe 1600 = Vorschlag, sein Go 21:57). Erklärung bei autoSharp.
+    sharpAuto:  1600,   // so breit (Bildpunkte) holt jede Karte von selbst ihre scharfe Version; 0 = aus (grössere Versionen dann nur für Vorschau und Reinzoomen)
+    sharpPar:   2,      // so viele laden gleichzeitig (wie in den Projekt-Galerien)
+    sharpFade:  800,    // so lange blendet die scharfe Version über die kleine (ms; wie in den Projekt-Galerien, dort opacity .8s)
     sphereMs:   260,    // Lichtkugel füllt den Bildschirm
     hint:       'Zoom & dr\u00fcck auf die Bilder',   // Hugo 10:22: Hinweis ganz hinten, steht still ('' = keiner)
     hintZoom:   'Dr\u00fcck ins Schwarze',   // Hugo 10:48: so lange gezoomt ist, schreibt sich der Hinweis Buchstabe für Buchstabe hierzu um
@@ -309,10 +315,11 @@
       if (window.hsSchrift) { hintS = window.hsSchrift(hint); hintS.set(CONFIG.hint, false); } else hint.textContent = CONFIG.hint;   // erst im Dokument: der Baustein misst die Schrift aus
     }
     stage.appendChild(cv); stage.appendChild(wheel);
-    var DPR = 1;
+    var DPR = 1, DENS = 0;   // DENS: die Bildschirmdichte, mit der die Fläche zuletzt aufgebaut wurde (für dense)
     // Zeichenfläche in Gerätepixeln (iPhone 3×). Riesige Bildschirme werden begrenzt (höchstens ~9 Mio. Pixel).
     function sizeCanvas() {
-      DPR = Math.min(window.devicePixelRatio || 1, 3);
+      DENS = window.devicePixelRatio || 1;
+      DPR = Math.min(DENS, 3);
       var px = VW * VH;
       if (px * DPR * DPR > 9e6) DPR = Math.sqrt(9e6 / px);
       var w = Math.round(VW * DPR), h = Math.round(VH * DPR);
@@ -589,11 +596,10 @@
     // verschoben: kein Verkleinern pro Bild, nichts muss neu auf den Grafikchip.
     function bitmap(sl) {
       var W = Math.max(1, Math.round(sl.w * sl.s * DPR)), H = Math.max(1, Math.round(sl.h * sl.s * DPR));
-      var old = sl.p.bmp;
-      if (old && old.width === W && old.height === H) { sl.bmp = old; sl.crop = sl.p.crop; return; }
-      var img = sl.img;
-      if (!img || !img.naturalWidth) { sl.bmp = null; return; }
-      var src = img, sw = img.naturalWidth, sh = img.naturalHeight;
+      var old = sl.p.bmp, img = sl.img, from = img && img.naturalWidth ? bmpFrom(sl) : null;
+      if (old && old.width === W && old.height === H && (!from || sl.p.bmpN === from.naturalWidth)) { sl.bmp = old; sl.crop = sl.p.crop; return; }
+      if (!from) { sl.bmp = null; return; }
+      var src = from, sw = from.naturalWidth, sh = from.naturalHeight;
       try {
         while (sw > W * 2.2 && sh > H * 2.2) {   // grosse Bilder in Stufen halbieren (sauberer als ein grosser Schritt)
           var t = document.createElement('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2);
@@ -605,12 +611,22 @@
         var ar = W / H, sx = 0, sy = 0, cw = sw, ch = sh;
         if (sw / sh > ar) { cw = sh * ar; sx = (sw - cw) / 2; } else { ch = sw / ar; sy = (sh - ch) / 2; }
         g.drawImage(src, sx, sy, cw, ch, 0, 0, W, H);
-        sl.bmp = sl.p.bmp = c;
+        sl.bmp = sl.p.bmp = c; sl.p.bmpN = from.naturalWidth;
         var nW = img.naturalWidth, nH = img.naturalHeight;   // Ausschnitt im Originalbild (für scharfes Reinzoomen)
         sl.crop = sl.p.crop = nW / nH > ar ? [(nW - nH * ar) / 2, 0, nH * ar, nH] : [0, (nH - nW / ar) / 2, nW, nW / ar];
       } catch (e) { sl.bmp = null; }
     }
     function bitmaps() { slots.forEach(bitmap); }
+    // Datei fürs Kartenbild: die Datei der Karte. Der Website-Head (Block «GALERIE-KARTEN») wählt sie beim Laden der Seite für die
+    // Bildschirmdichte, die der Browser in dem Moment meldet. War die falsch (siehe dense), ist die Datei zu klein (nachgestellt: Start mit
+    // Dichte 1 am Handy → 500er statt 800er, nur 72 % statt 85 % harte Kanten). Dann malt das Kartenbild aus der kleinsten grösseren
+    // Version, die reicht, sobald sie geladen ist (autoSharp holt sie). Reicht die Datei der Karte, bleibt alles wie bisher.
+    function bmpFrom(sl) {
+      var img = sl.img, list = sl.p.imgs, base = (VW < 768 ? .46 * VW : .3 * VH) * 1.3 * DPR * .95, i;   // gleiche Rechnung wie im Website-Head, 5 % Spiel
+      if (!list || img.naturalWidth >= base) return img;
+      for (i = 0; i < list.length; i++) if (list[i].naturalWidth >= base) return list[i];
+      return list[list.length - 1];
+    }
     // KLEIN ZUERST, DANN SCHARF (Hugo 3.12.2026: «Mache alles», Aufräum-Plan Schritt 3): Die Karten laden eine kleinere Version des
     // Titelbilds, gerechnet für die grösste Karte. Der Website-Head setzt sie, bevor das Foto lädt, und merkt sich das Original in
     // data-orig (Block «GALERIE-KARTEN»). Wird eine Karte grösser gezeigt, als ihre Datei Bildpunkte hat, holt sie die passende
@@ -618,24 +634,91 @@
     // für Karten, die im Bild sind. Ohne den Head-Block bleibt alles beim Original.
     // sharp(sl) gibt das schärfste Bild, das schon da ist. sharp(sl, need) fragt dazu die Version an, wenn das Foto need Bildpunkte
     // breit gezeigt wird und die Datei weniger hat.
-    function sharp(sl, need) {
+    // sharp(sl, need, cb): cb läuft, sobald die Datei geladen ist (oder nichts zu laden war) – damit lädt autoSharp die nächste.
+    function sharp(sl, need, cb) {
       var p = sl.p, o = sl.img && sl.img.getAttribute('data-orig'), have = p.big || sl.img;
       if (o && sl.img.getAttribute('src') !== o && need > 1.05 * Math.max(have.naturalWidth, p.asked || 0)) {   // src = Original: es gibt nichts Grösseres
         p.asked = need;
-        var t = new Image();
+        var t = new Image(), done = function () { if (cb) { cb(); cb = null; } };
         t.decoding = 'async'; t.alt = sl.img.alt || '';
-        t.onload = function () {
-          (t.decode ? t.decode() : Promise.resolve()).catch(function () {}).then(function () {
-            if (p.big && p.big.naturalWidth >= t.naturalWidth) return;
-            p.big = t;
-            if (pvSlot && pvSlot.p === p && pvMedia && pvMedia.firstChild && pvMedia.firstChild.tagName === 'IMG') pvMedia.firstChild.src = t.src;
-            redraw();
-          });
-        };
-        t.onerror = function () { if (t.getAttribute('src') !== o) t.src = o; };   // die Version fehlt → Original
+        t.onload = function () { done(); decQ.push([p, t]); pumpDec(); };
+        t.onerror = function () { if (t.getAttribute('src') !== o) t.src = o; else done(); };   // die Version fehlt → Original
         t.src = window.pgLib ? window.pgLib(o, need) : o;
-      }
+      } else if (cb) cb();
       return have;
+    }
+    // Geladene Versionen werden eine nach der anderen entpackt, und nie während Knall oder Zurückfallen: Dort gehört die ganze
+    // Rechenzeit der Bewegung (settle holt es nach, sobald die Karten gelandet sind).
+    var decQ = [], decBusy = false;
+    function pumpDec() {
+      if (decBusy || !decQ.length || (mode !== 'idle' && mode !== 'pv')) return;
+      decBusy = true;
+      var e = decQ.shift(), t = e[1];
+      (t.decode ? t.decode() : Promise.resolve()).catch(function () {}).then(function () { decBusy = false; arrive(e[0], t); pumpDec(); });
+    }
+    // Eine grössere Version ist da: merken (p.imgs aufsteigend, p.big = die grösste). drawCard blendet weich vom bisherigen Bild auf das
+    // neue (sl.fo), wo das neue gebraucht wird: Lage und Grösse bleiben gleich, nur die Feinzeichnung kommt dazu.
+    // Das Ruhebild (100 %) bleibt aus der Datei der Karte gemalt, solange sie reicht (bmpFrom). Gemessen 4.12.2026 bei gleicher Anordnung:
+    // aus der 1600er neu gemalt war es am Computer 4 % weicher (Feinzeichnung 5.59 statt 5.83), am Handy gleich (8.35 statt 8.32) – die
+    // Datei der Karte ist dort schon die schärfste Quelle. Die grössere Version wirkt beim Reinzoomen und in der Vorschau.
+    var sharp1 = false;
+    function arrive(p, t) {
+      if (p.big && p.big.naturalWidth >= t.naturalWidth) return;
+      var old = p.big || p.img, sl = null, i, ob;
+      for (i = 0; i < slots.length; i++) if (slots[i].p === p) { sl = slots[i]; break; }
+      (p.imgs || (p.imgs = [])).push(t); p.imgs.sort(function (a, b) { return a.naturalWidth - b.naturalWidth; });
+      p.big = t;
+      if (pvSlot && pvSlot.p === p && pvMedia && pvMedia.firstChild && pvMedia.firstChild.tagName === 'IMG') pvMedia.firstChild.src = t.src;
+      if (sl) {
+        ob = sl.bmp;
+        if (ob && bmpFrom(sl).naturalWidth !== p.bmpN) { bitmap(sl); if (!sl.bmp) sl.bmp = p.bmp = ob; }   // die Datei der Karte reicht nicht: Kartenbild aus der neuen Version (misslingt es, bleibt das bisherige)
+        if (!reduce && CONFIG.sharpFade > 0) sl.fo = { im: old, b: sl.bmp !== ob ? ob : null, t: performance.now() };
+      }
+      if (!sharp1) { sharp1 = true; mark('gx-scharf-erstes'); }
+      if (!autoQ.length && !autoN && !decQ.length) mark('gx-scharf-alle');
+      redraw();
+    }
+    function mark(n) { try { performance.mark(n); } catch (e) {} }   // Zeitmarken zum Messen (Knall, erstes und letztes scharfes Bild)
+    // KLEIN ZUERST, DANN VON SELBST SCHARF (Hugo 4.12.2026, 21:24: «zuerst die kleine Version. Die scharfen Versionen laden so früh wie
+    // möglich nach, ohne Wartezeit, und alle Bilder wechseln von selbst auf scharf, nicht erst beim Scrollen oder Zoomen … die sichtbaren
+    // Bilder zuerst, die übrigen direkt danach»). Die erste Ansicht bleibt, wie sie war: Der Knall wartet nur auf die kleinen Dateien.
+    // Mit dem Knall beginnt das Nachladen (sharpAuto Bildpunkte breit, sharpPar gleichzeitig): zuerst die Karten im Bild, von der Mitte
+    // nach aussen, dann die übrigen nach Abstand. Entpackt und gezeigt wird erst nach der Landung (pumpDec).
+    // Warum eine feste Breite: Die Vorschau braucht am Handy die 1600er, und bis rund 2-fachem Zoom reicht sie für jede Karte; wer weiter
+    // hineinzoomt, bekommt wie bisher die passende grössere Version für die Karten im Bild (drawCard → sharp).
+    // Gemessen 4.12.2026, /creator, 12 Karten: kleine Dateien 726 kB, die 1600er zusammen 2.3 MB.
+    // Wer im Browser «Daten sparen» eingeschaltet hat, bekommt das Nachladen nicht von selbst.
+    var autoQ = [], autoN = 0;
+    function autoSharp() {
+      var c = navigator.connection;
+      if (!CONFIG.sharpAuto || !window.pgLib || (c && c.saveData)) return;
+      autoQ = slots.filter(function (sl) { return !sl.p.auto; }).map(function (sl) {
+        var f = sl.fin || pos(sl), hw = sl.w * sl.s / 2, hh = sl.h * sl.s / 2;
+        var out = Math.max(0, f.x - hw - VW, -f.x - hw) + Math.max(0, f.y - hh - VH, -f.y - hh);   // 0 = die Karte liegt im Bild
+        return { sl: sl, k: out > 0 ? 1e5 + out : Math.hypot(f.x - VW / 2, f.y - VH / 2) };
+      }).sort(function (a, b) { return a.k - b.k; });
+      autoNext();
+    }
+    function autoNext() {
+      while (autoN < CONFIG.sharpPar && autoQ.length) {
+        var sl = autoQ.shift().sl;
+        sl.p.auto = true; autoN++;
+        sharp(sl, CONFIG.sharpAuto, function () { autoN--; autoNext(); });
+      }
+    }
+    // Quelle für eine Karte, die w Bildpunkte breit gemalt wird: das kleinste geladene Bild mit genug Bildpunkten (Luft: SRC_ROOM); hat
+    // keins genug, das grösste. Seit das Nachladen von selbst läuft, ist fast immer eine grosse Datei da: Stark verkleinert in einem
+    // Schritt würde sie beim Bewegen flimmern, darum malt z. B. ein leichter Zoom weiter aus der kleinen Datei.
+    function pick(sl, w) {
+      var q = sl.crop, n0 = sl.img.naturalWidth, list = sl.p.imgs, c = sl.img, i;
+      if (!list || q[2] >= w * SRC_ROOM) return c;
+      for (i = 0; i < list.length; i++) { c = list[i]; if (q[2] * c.naturalWidth / n0 >= w * SRC_ROOM) break; }
+      return c;
+    }
+    // Eine Karte aus einem Bild malen (mit ihrem Ausschnitt, hochgerechnet auf die Grösse dieser Datei)
+    function put(sl, im, L, T, w, h) {
+      var q = sl.crop, k = im.naturalWidth / sl.img.naturalWidth;
+      ctx.drawImage(im, q[0] * k, q[1] * k, q[2] * k, q[3] * k, L, T, w, h);
     }
     // Unschärfe-Stufen einer Karte (erst beim ersten Reinzoomen gebaut): stark verkleinert, beim Malen wieder vergrössert –
     // das ergibt eine weiche Unschärfe mit weichen Rändern und kostet fast nichts. Stufe 1 leicht, Stufe 2 stark.
@@ -687,13 +770,25 @@
         // Angefragt wird eine grössere Version (sharp), sobald der Zoom ruht, und nur für Karten, die im Bild sind; SRC_ROOM lässt dabei
         // Luft, weil ein Bild erst scharf verkleinert, wenn es deutlich mehr Bildpunkte hat als die Karte.
         // Rausgezoomt nur, solange das Bild höchstens SRC_MAX-mal so viele Bildpunkte hat wie die Karte: darüber flimmert es beim Verkleinern.
-        var q = sl.crop, im = null, k = 0;
+        var q = sl.crop, im = null, k = 0, fo = sl.fo, f, ga;
         if (sc !== 1 && q && sl.img && sl.img.complete && sl.img.naturalWidth) {
-          im = sharp(sl, mode === 'idle' && !pinch && Math.abs(Z - tZ) < .01 && L < cv.width && T < cv.height && L + w > 0 && T + h > 0 ? w * SRC_ROOM * sl.img.naturalWidth / q[2] : 0);
+          sharp(sl, mode === 'idle' && !pinch && Math.abs(Z - tZ) < .01 && L < cv.width && T < cv.height && L + w > 0 && T + h > 0 ? w * SRC_ROOM * sl.img.naturalWidth / q[2] : 0);
+          im = pick(sl, w);
           k = im.naturalWidth / sl.img.naturalWidth;
           if (sc < 1 && (q[2] * k < w || q[2] * k > w * SRC_MAX)) im = null;
         }
-        if (im) ctx.drawImage(im, q[0] * k, q[1] * k, q[2] * k, q[3] * k, L, T, w, h);
+        // Eben ist eine schärfere Version angekommen (arrive): erst das bisherige Bild, darüber das neue mit wachsender Deckkraft
+        if (fo) {
+          f = Math.max(0, (NOW - fo.t) / CONFIG.sharpFade);
+          if (f >= 1) sl.fo = fo = null;
+          else if (im ? im.naturalWidth <= fo.im.naturalWidth : !fo.b) fo = null;   // die neue Datei wird hier gar nicht gebraucht (Ruhebild aus der Datei der Karte, leichter Zoom): nichts zu blenden
+        }
+        if (fo) {
+          fading = true; ga = ctx.globalAlpha;
+          if (im) put(sl, fo.im, L, T, w, h); else ctx.drawImage(fo.b, L, T, w, h);
+          ctx.globalAlpha = ga * f * f * (3 - 2 * f);
+        }
+        if (im) put(sl, im, L, T, w, h);
         else ctx.drawImage(b, L, T, w, h);
         ctx.globalAlpha = 1;
       } else {
@@ -703,8 +798,10 @@
       }
     }
     function clear() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, cv.width, cv.height); }
+    var NOW = 0, fading = false;   // Uhr für das Überblenden auf die scharfe Version; fading: es blendet noch etwas (frame malt weiter)
     function paintIdle() {
       clear();
+      NOW = performance.now(); fading = false;
       SNAP = DPR >= 2 ? 1 : 0;
       for (var i = 0; i < drawOrder.length; i++) {
         var sl = drawOrder[i]; if (sl.hide) continue;
@@ -735,7 +832,7 @@
     // Ein Takt für alles. Explosion und Sortieren laufen auf einer eigenen Uhr: pro gezeichnetem Bild höchstens
     // CONFIG.maxStep ms weiter. Stockt das Handy kurz, wird die Bewegung langsamer, aber es fehlt nie ein Stück.
     var bt = 0, bangEnd = 0, gt = 0, bangFirst = false;
-    function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+    function kick() { if (!raf) { dense(); last = 0; raf = requestAnimationFrame(frame); } }
     function frame(now) {
       raf = 0;
       var dms = last ? now - last : 16.67; last = now;
@@ -768,10 +865,10 @@
         // nicht mehr gezeichnet. Nach jedem Zoomen zurück auf 100 % stand so ein Bild mit Zoom 1.0001 da, die Karten lagen zwischen den
         // Bildpunkten und blieben weich, bis man die Fläche zog (gemessen am Computer: 11 % weniger Schärfe als vor dem Zoomen).
         var rest = !gap && moving; moving = gap;
-        if (gap || dirty || rest) { paintIdle(); dirty = false; }
-        more = !!drag || Math.abs(vel.x) > .05 || Math.abs(vel.y) > .05 || (!drag && outside()) || gap;
-      } else if (dirty) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet)
-        paintIdle(); dirty = false;
+        if (gap || dirty || rest || fading) { paintIdle(); dirty = false; }
+        more = !!drag || Math.abs(vel.x) > .05 || Math.abs(vel.y) > .05 || (!drag && outside()) || gap || fading;
+      } else if (dirty || (mode === 'pv' && fading)) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet, scharfe Version blendet ein)
+        paintIdle(); dirty = false; more = mode === 'pv' && fading;
       }
       if (more) raf = requestAnimationFrame(frame);
     }
@@ -797,13 +894,16 @@
     function bang() {
       if (dot) { dot.remove(); dot = null; }
       vel.x = vel.y = 0;
+      if ((window.devicePixelRatio || 1) !== DENS) { sizeCanvas(); bitmaps(); }   // Dichte hat sich seit dem Aufbau geändert: vor dem ersten Bild richtigstellen (siehe dense)
+      mark('gx-knall');
       if (reduce || !slots.length) {
-        mode = 'idle'; paintIdle(); root.classList.add('is-in'); mbShow(); return;
+        mode = 'idle'; paintIdle(); root.classList.add('is-in'); mbShow(); autoSharp(); pumpDec(); return;
       }
       var i, longest = 0;
       shk = [];
       for (i = 0; i <= 8; i++) { var a = (1 - i / 8) * CONFIG.shakePx; shk.push(i === 8 ? [0, 0] : [(Math.random() - .5) * 2 * a, (Math.random() - .5) * 2 * a]); }
       slots.forEach(function (sl) { sl.fin = pos(sl); longest = Math.max(longest, sl.dur + sl.dl); });
+      autoSharp();   // die erste Ansicht steht (alle kleinen Dateien sind da): jetzt laden die scharfen Versionen
       debrisEls.forEach(function (d) { longest = Math.max(longest, d.dur + d.dl); });
       bangEnd = Math.max(longest, CONFIG.sphereMs + CONFIG.fadeMs) + 20;
       mode = 'bang'; bangFirst = true;
@@ -825,10 +925,35 @@
       if (mode !== 'idle') return;
       if (filterPending) { filterPending = false; applyFilter(); return; }
       if (resizePending) { resizePending = false; refit(); }
+      dense();
+      pumpDec();   // die Karten sind gelandet: geladene scharfe Versionen entpacken
     }
     function refit() {
-      if (Math.abs(window.innerWidth - VW) < 2 && Math.abs(window.innerHeight - VH) < 120) return;
+      if (Math.abs(window.innerWidth - VW) < 2 && Math.abs(window.innerHeight - VH) < 120) { dense(); return; }
       build(); bitmaps(); dirty = true; paintIdle(); kick();
+    }
+    // BILDSCHIRMDICHTE NACHFÜHREN (4.12.2026). Befund: In Hugos Bildschirmfoto (Chrome am iPhone, 20:31) hatte die Fläche nur 1 Bildpunkt
+    // pro CSS-Pixel und war 3-fach aufgezogen (10 % harte Kartenkanten statt 87 %), der Hinweis und der Seitentext waren scharf. Die
+    // Dichte wurde einmal beim Aufbau gelesen und danach nur noch, wenn sich die Fenstergrösse stark änderte. Meldet der Browser beim
+    // Aufbau eine andere Dichte als später (nachgestellt: Start mit 1, danach 3 → Fläche blieb 393 statt 1179 Bildpunkte breit), blieb
+    // alles unscharf. Jetzt: start() baut erst beim ersten gezeichneten Bild auf, und dense() prüft bei jeder Grössenänderung, beim
+    // Zurückkommen auf die Seite, wenn der Browser eine neue Dichte meldet oder die Fläche neu ausmisst (ResizeObserver: läuft erst, wenn
+    // wirklich gezeichnet wird – so kam der Hinweis in Hugos Foto zu seiner richtigen Dichte), nach der Landung der Karten und bevor
+    // nach einer Pause wieder gemalt wird (kick).
+    // Stimmt die Dichte nicht mehr, werden Fläche und Kartenbilder neu in voller Auflösung gemalt. Die Anordnung bleibt.
+    // Nicht geklärt: warum Chrome am iPhone beim Aufbau 1 meldete (Vermutung: Seite startete, bevor Chrome sichtbar war).
+    function dense() {
+      if (!started || !DENS || (window.devicePixelRatio || 1) === DENS) return;
+      if (mode !== 'idle' && mode !== 'pv') { resizePending = true; return; }   // Knall oder Umsortieren läuft: settle() holt es nach
+      sizeCanvas(); bitmaps();
+      slots.forEach(function (sl) { sl.b1 = sl.b2 = undefined; sl.fo = null; });   // Unschärfe-Stufen gehören zur alten Dichte
+      dirty = true; paintIdle();
+    }
+    function watchDense() {   // der Browser meldet eine neue Dichte (anderer Bildschirm, Seitenzoom am Computer)
+      if (!window.matchMedia) return;
+      var m = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
+      var f = function () { if (m.removeEventListener) m.removeEventListener('change', f); dense(); watchDense(); };
+      if (m.addEventListener) m.addEventListener('change', f);
     }
     // Hugo 25.11. (09:54): nicht kreisförmig mit Ringen, sondern weiche Akzente wie bei Nadel und Punkt – bezaubernd.
     // Ein weicher, nicht ganz weisser Lichtschein (kleiner heller Kern) und darüber schillernde Farbwolken (Pink, Blau,
@@ -1649,8 +1774,11 @@
     function start() {
       if (started) return;
       started = true;
-      build();
-      prepare(bang);   // sobald alles entpackt ist, sofort Knall
+      // Erst aufbauen, wenn der Browser das erste Bild zeichnet: Vorher kann er eine falsche Bildschirmdichte melden (siehe dense).
+      requestAnimationFrame(function () {
+        build();
+        prepare(bang);   // sobald alles entpackt ist, sofort Knall
+      });
     }
     // Auf alle Titelbilder warten (höchstens waitMax): der Lichtpunkt ist die Ladeanzeige
     Promise.all(all.map(function (p) {
@@ -1674,7 +1802,11 @@
         refit();
       }, 120);
     });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) dense(); });
+    if (window.ResizeObserver) new ResizeObserver(dense).observe(root);
+    watchDense();
     window.addEventListener('pageshow', function (e) {
+      dense();
       if (!e.persisted) return;
       // Zurück aus der Projektseite: Vorschau bleibt offen, das Bild fliegt dorthin zurück
       if (dot) { dot.remove(); dot = null; }
