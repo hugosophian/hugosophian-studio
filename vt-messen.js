@@ -1,43 +1,37 @@
-/* MESS-ANZEIGE FÜR DEN SEITENÜBERGANG mit VERSUCH «HALTEN», nur Staging (1.2.0, 5.12.2026). Vor jedem Live-Gang vom Site entfernen.
+/* MESS-ANZEIGE FÜR DEN BILDFLUG UND DEN SEITENWECHSEL, nur Staging (2.0.0, 5.12.2026). Vor jedem Live-Gang vom Site entfernen.
    Hugo 11:36: «immer in deinen Links eine Messanzeige … wenn die Sachen live gehen dann nimmst du sie immer raus».
    Einschalten: einmal ?flugmessen an eine Adresse hängen (eigener Name, damit die grosse Mess-Anzeige der Galerie, ?messen, nicht mit aufgeht
    und das Bild verdeckt). Der Merker (sessionStorage hs-mess) bleibt, solange der Tab offen ist, und gilt auf jeder Seite; über die Adresse
    lässt sich kein anderer Code laden. Ohne Merker tut das Skript nichts.
 
-   MESS-ANZEIGE: zeigt oben die letzten vier Seitenwechsel: Ziel (PRO = Projektseite, GAL = Galerie oder andere Seite), Uhrzeit, wie die
-   Seite kam (S = aus dem Speicher des Browsers), ob der Übergang lief, übersprungen wurde oder fehlte, Dauer, gemalte Bilder, längster
-   Abstand zwischen zwei Bildern in ms und wann er begann («ab …» ms nach dem Start), Kacheln der Seite (K), bis zum Ende des Flugs
-   geladene Fotos (F), Versuch an oder aus (H1, H0). Die hs-Klassen aus 1.0.0 und 1.1.0 sind heraus (Platz: höchstens 2000 Zeichen).
-
-   VERSUCH «HALTEN» (seit 1.2.0; ein eigenes Skript ging nicht, Webflow lässt 15 Website-Skripte zu): Ruckelt der Hinflug am iPhone, weil
-   die Projektseite während des Flugs ihre Collage aufbaut (kleine Fotos auspacken, Kacheln anordnen, Schatten malen, scharfe Fotos laden)?
-   Gemessen 12:01 am iPhone (Chrome): längster Hänger 727 ms bei 38 Kacheln, 320 ms bei 20, 137 ms bei 6; der Rückflug in die Galerie, die
-   nichts mehr aufbaut, lief mit 67 bis 70 Bildern ohne Hänger. Der Versuch vergleicht von selbst: Bei jedem zweiten Wechsel in eine
-   Projektseite (window.hsHalt = 1) warten die Collage und die scharfen Kacheln, bis das Bild gelandet ist; sonst läuft alles wie bisher.
-   Technik: projekt.js holt seine Fotos über window.pgK.shape und .queue aus dem Website-Head; die werden hier umhüllt. Das Titelbild
-   selbst läuft nicht darüber und bleibt unberührt. Bestätigt sich das, zieht das Warten fest in den Website-Head. */
-(function(){var S=sessionStorage,K='hs-mess',d=document,L,sp='',P=/-projects\//.test(location.pathname),h,land,pk;
-try{if(/[?&]flugmessen\b/.test(location.search)&&!S.getItem(K))S.setItem(K,'[]');L=JSON.parse(S.getItem(K)||'0')}catch(e){}
+   2.0.0 (Hugo 13:45): Das Bild fliegt jetzt auf der Galerie-Seite (galerie.js, «BILDFLUG»), der Seitenwechsel ist nur noch ein Überblenden.
+   Die Anzeige zeigt oben die letzten sechs Zeilen:
+     FLUG hin / FLUG zurück  Uhrzeit, Dauer, gemalte Bilder, längster Abstand zwischen zwei Bildern in ms und wann er begann («ab …» ms
+                             nach dem Start). galerie.js meldet Start und Ende als Ereignis «hs-flug». Gezählt wird im Haupt-Faden; der Flug
+                             selbst läuft daneben und kann ruhiger sein, als die Zahl sagt – die Aufnahme entscheidet.
+     PRO / GAL               Seitenwechsel zur Projektseite / Galerie: Uhrzeit, S = aus dem Speicher des Browsers, «warten …» = ms von der
+                             Landung des Bilds bis zum ersten Bild der Projektseite (so lange stand das Bild allein), ob das Überblenden
+                             lief, übersprungen wurde oder fehlte, Dauer, Bilder, längster Abstand, K = Kacheln, F = geladene Fotos.
+   Der Versuch «Halten» aus 1.2.0 ist heraus (gemessen 13:19: Halten allein reichte nicht). Stand 1.2.0: archiv/vt-messen-1.2.0.js. */
+(function(){var S=sessionStorage,K='hs-mess',d=document,L,sp='',w=0,fm,P=/-projects\/|^\/model\/./.test(location.pathname);
+try{if(/[?&]flugmessen\b/.test(location.search)&&!S.getItem(K))S.setItem(K,'[]');L=JSON.parse(S.getItem(K)||'0');w=Date.now()-JSON.parse(S.getItem('hs-flug')).t}catch(e){}
 if(!L)return;
-function wrap(k){var s=k.shape,q=k.queue;
-k.shape=function(a,b,c){return land.then(function(){return s(a,b,c)})};
-k.queue=function(a,b,c,e){land.then(function(){q(a,b,c,e)})};return k}
-if(P){h=(+S.getItem('hs-halt')||0)+1;S.setItem('hs-halt',h);
-if(window.hsHalt=h%2){land=new Promise(function(ok){addEventListener('pagereveal',function(e){var v=e.viewTransition;v?v.finished.then(ok,ok):ok()});setTimeout(ok,4e3)});
-if(window.pgK)wrap(window.pgK);else Object.defineProperty(window,'pgK',{get:function(){return pk},set:function(v){pk=wrap(v)}})}}
 function show(){if(!d.body)return;var b=d.getElementById('hsm')||d.body.appendChild(d.createElement('pre'));b.id='hsm';
 b.style.cssText='position:fixed;z-index:999999;inset:0 0 auto;margin:0;padding:5px;font:10px/1.3 monospace;background:#000d;color:#7f7;white-space:pre-wrap;pointer-events:none';
-b.textContent=L.slice(-4).join('\n')}
+b.textContent=L.slice(-6).join('\n')}
 function log(x){L=JSON.parse(S.getItem(K))||L;   // neu lesen: Eine Seite aus dem Speicher des Browsers kennt die Zeilen der anderen noch nicht
-L.push(x);S.setItem(K,JSON.stringify(L.slice(-8)));show()}
-addEventListener('pageshow',function(e){if(e.persisted)sp=' S'});
+L.push(x);S.setItem(K,JSON.stringify(L.slice(-12)));show()}
+function Z(){return new Date().toTimeString().slice(0,8)}
+function mess(){var t0=performance.now(),n=0,mx=0,at=0,l=t0,on=1;   // zählt gemalte Bilder, bis die zurückgegebene Funktion gerufen wird
+requestAnimationFrame(function f(){if(!on)return;var t=performance.now();if(t-l>mx){mx=t-l;at=l-t0}n++;l=t;requestAnimationFrame(f)});   // Uhr statt Bild-Zeitstempel: der kann vor dem Start liegen
+return function(){on=0;return Math.round(performance.now()-t0)+' ms, Bilder '+n+', längster '+Math.round(mx)+' ab '+Math.round(at)}}
+addEventListener('hs-flug',function(e){var x=e.detail;
+if(x=='hin'||x=='zurueck')fm=mess();else if(fm){log('FLUG '+(x=='gelandet'?'hin ':'zurück ')+Z()+' '+fm());fm=0}});
+addEventListener('pageshow',function(e){if(e.persisted){sp=' S';w=0}});
 addEventListener('DOMContentLoaded',show);
-addEventListener('pagereveal',function(e){var v=e.viewTransition,t0=performance.now(),n=0,mx=0,at=0,l=0,on=1,ok=0,
-r=(P?'PRO ':'GAL ')+new Date().toTimeString().slice(0,8);
-if(!v){setTimeout(function(){log(r+sp+' kein Übergang')},0);return}
-requestAnimationFrame(function f(t){if(!on)return;if(l&&t-l>mx){mx=t-l;at=l-t0}n++;l=t;requestAnimationFrame(f)});
-v.ready.then(function(){ok=1},function(){});   // übersprungen: ready schlägt fehl, finished kommt trotzdem
-function end(){on=0;log(r+sp+(ok?' lief ':' ÜBERSPRUNGEN ')+Math.round(performance.now()-t0)+' ms, Bilder '+n+', längster '+Math.round(mx)+' ab '+Math.round(at)
-+' | K'+d.querySelectorAll('.pg-img').length+' F'+performance.getEntriesByType('resource').filter(function(x){return /webp|jpe?g|png/.test(x.name)}).length+(P?' H'+h%2:''))}
+addEventListener('pagereveal',function(e){var v=e.viewTransition,m,ok=0,r=(P?'PRO ':'GAL ')+Z()+sp+(P&&w>0&&w<8e3?' warten '+w:'');
+if(!v){setTimeout(function(){log(r+' kein Übergang')},0);return}
+m=mess();v.ready.then(function(){ok=1},function(){});   // übersprungen: ready schlägt fehl, finished kommt trotzdem
+function end(){log(r+(ok?' lief ':' ÜBERSPRUNGEN ')+m()+' | K'+d.querySelectorAll('.pg-img').length+' F'+performance.getEntriesByType('resource').filter(function(x){return /webp|jpe?g|png/.test(x.name)}).length)}
 v.finished.then(end,end)});
 })();

@@ -111,6 +111,15 @@
     pvMs:       1000,
     pvCloseMs:  850,
     pvGap:      .05,
+    // BILDFLUG Vorschau ↔ Titelbild der Projektseite (Hugo 5.12.2026, 13:45). Ablauf und Gründe: unten bei «BILDFLUG».
+    flugMs:     900,              // Dauer des Flugs in ms, hin und zurück (Kurve: EASE)
+    flugWeiss:  450,              // hin: so lange blendet die Galerie hinter dem Bild auf Weiss
+    flugAuf:    [250, 550],       // zurück: die Galerie taucht nach … ms wieder auf, über … ms
+    // Kasten des Titelbilds auf der Projektseite, Breite und Höhe als CSS-Längen (Handy bis 767 px / sonst), und wie viel höher als der
+    // Kasten das Foto darin ist. Gemessen auf Staging an zehn Fenstergrössen. Dieselben Masse stehen im Website-Head bei pgWarm und im
+    // Designer an den Klassen pg-hero-media und pg-hero-img – änderst du sie dort, hier nachziehen, sonst landet das Bild daneben.
+    flugHero:   { handy: ['100vw', '125vw'], pc: ['33.6vw', '100vh'] },
+    flugZoom:   1.16,
     // Hugo 2.12.2026 (14:22): die Bilder der Projektseite soll man nicht laden sehen – wie bei /alchemist, das die ersten Bilder
     // der nächsten Seite vorher holt. Solange die Vorschau offen ist, werden die ersten Bilder der Projekt-Galerie schon geholt
     // (gleich viele, wie die Projektseite sofort lädt: PG.firstImages im Website-Head). 0 = aus.
@@ -211,20 +220,14 @@
        Die Reserve gilt nur, solange es etwas auszublenden gibt (min(…)): Stand der Verlauf auf 0, blieben sonst 1 und 2 px weisse Striche stehen,
        quer über die Galerie, während die Vorschau aufging (Hugos Aufnahmen 10:46 bis 11:31, mein Fehler von 10:35). */
     '[data-lib] .lib-pv .hs-sbar { z-index: 2; }',
-    /* RÜCKFLUG Projektseite → Vorschau (Hugo 5.12.2026, 10:50: «Es soll auch zurück die selbe Smoothie Animation machen»). Der Ablauf steht
-       unten bei «RÜCKFLUG». Das Titelbild fliegt 0.9 s (Zeit aus dem Website-Skript Seitenuebergaengestil) auf seinen Ausschnitt im Foto der
-       Vorschau; die Galerie blendet ab 0.5 s darunter ein, die Projektseite bleibt bis dahin stehen (kein Schwarz), zuletzt blendet das
-       gelandete Titelbild aus. hsvi/hsvo kommen aus Seitenuebergaengestil. Mit «Bewegung reduzieren» schaltet jenes Skript alles ab.
-       Die langen Selektoren schlagen die vier älteren Rückflug-Regeln im Website-Head von 10:35 (Staging); die fallen beim Aufräumen heraus,
-       dann genügt hier .hs-vt-rueck. */
-    '@media (prefers-reduced-motion: no-preference) {',
-    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-new(hs-hero) { animation: none !important; opacity: 0; }',
-    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(hs-hero) { animation: hsvo .3s ease .9s both !important; }',
-    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(root) { animation: hsvo .01s linear .9s both !important; }',
-    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-new(root) { animation: hsvi .4s ease .5s both !important; }',
-    '  @keyframes hsvc { from { clip-path: inset(var(--rt, 0%) var(--rx, 0%)); } to { clip-path: inset(0); } }',
-    '  .hs-vt-voll::view-transition-image-pair(hs-hero) { animation: hsvc .9s cubic-bezier(.7,0,.2,1) both; }',   /* ganzes Foto: Ausschnitt öffnet sich im Flug */
-    '}',
+    /* BILDFLUG Vorschau ↔ Titelbild (Ablauf unten bei «BILDFLUG»): ein Kasten, der das Foto abschneidet, darunter eine weisse Fläche über der
+       ganzen Galerie (auch über dem Menü-Knopf, z-index 30: auf der Projektseite steht oben keiner). Bewegt werden nur transform und opacity.
+       Das Foto der Vorschau selbst ist so lange unsichtbar (is-flug). */
+    '.gx-flug, .gx-flug-weiss { position: fixed; left: 0; top: 0; }',
+    '.gx-flug { z-index: 62; overflow: hidden; pointer-events: none; transform-origin: 0 0; will-change: transform; }',
+    '.gx-flug img { position: absolute; display: block; max-width: none; transform-origin: 0 0; will-change: transform; }',
+    '.gx-flug-weiss { z-index: 61; right: 0; bottom: 0; background-color: var(--farbe--weiss, #fff); opacity: 0; }',
+    '[data-lib] .lib-pv-media img.is-flug { visibility: hidden; }',
     '[data-lib]:not(.is-pv-in) .lib-pv .hs-sbar { opacity: 0 !important; }',
     '[data-lib] .lib-pv-frame { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background-color: #fff; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: hidden; }',
     '[data-lib].is-pv .lib-pv-frame { visibility: visible; }',
@@ -1764,7 +1767,7 @@
       }, reduce ? 0 : D * 0.55);
     }
     function closePreview() {
-      if (!root.classList.contains('is-pv') || pvState === 'closing') return;
+      if (!root.classList.contains('is-pv') || pvState === 'closing' || flug) return;   // flug: das Bild fliegt gerade oder steht am Platz des Titelbilds
       var sl = pvSlot, target = pvMedia && pvMedia.firstChild;
       pvSlot = null; pvState = 'closing';
       mbSwap(false, reduce ? 0 : CONFIG.pvCloseMs * 0.72 + 300);
@@ -1845,51 +1848,132 @@
         tiles.slice(0, n).forEach(function (u) { var p = new Image(); p.decoding = 'async'; p.src = u; warmed.push(p); });   // Rückweg: Head ohne pgWarm
       }).catch(function () {});
     }
-    // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
-    // RÜCKFLUG (Hugo 5.12.2026, 10:50 und 11:36): Kommt man von der Projektseite zurück in die offene Vorschau, fliegt das Titelbild zurück
-    // ins Foto, «in dem selben Format» wie hin: Es öffnet sich unterwegs vom Ausschnitt des Titelbilds zum ganzen Foto.
-    // Gemessen in WebKit (Motor von Safari und von Chrome am iPhone, Version 26.6) auf Probeseiten: Das Bild der NEUEN Seite wird während
-    // eines Seitenübergangs nicht gemalt, nur das der alten. Darum fliegt das alte Bild allein, und die Projektseite stellt es beim Verlassen
-    // auf das ganze Foto um (Website-Skript SeitenuebergaengeZurueck, Merker sessionStorage hs-voll). Hier bekommt es sein Ziel: ein leerer
-    // Platzhalter mit dem Namen des Flugs, genau über dem Foto der Vorschau. Das Foto selbst gibt den Namen ab und blendet mit der Galerie
-    // ein. Der Ausschnitt am Start ist ein clip-path an der Flug-Gruppe (--rt, --rx, in Prozent des ganzen Fotos), der sich auf 0 öffnet.
-    // Er folgt den Massen des Titelbild-Kastens (Handy 100vw × 125vw, sonst 33.6vw × 100vh, Foto 116 % hoch, 8 % nach oben; dieselben Zahlen
-    // stehen im Website-Head bei pgWarm und im Designer an pg-hero-media).
-    // Ohne Merker (Titelbild war noch nicht geladen, Skript fehlt): Das beschnittene Titelbild fliegt auf seinen Ausschnitt im Foto (Stand 11:08).
-    // Läuft nach dem Website-Skript Seitenuebergaenge (das benennt das Foto der Vorschau, hier wird umbenannt).
-    window.addEventListener('pagereveal', function (e) {
-      var v = e.viewTransition, img = pvMedia && pvMedia.firstChild, R = document.documentElement, voll = 0;
-      try { voll = sessionStorage.getItem('hs-voll'); sessionStorage.removeItem('hs-voll'); } catch (er) {}
-      if (!v || !img || img.style.viewTransitionName !== 'hs-hero' || !img.naturalHeight) return;
-      var p = img.getBoundingClientRect(), r = img.naturalWidth / img.naturalHeight, m = window.innerWidth < 768;
-      if (!p.width || !p.height) return;
-      var A = (m ? 1 : .336) * window.innerWidth / (1.16 * (m ? 1.25 * window.innerWidth : window.innerHeight));   // Form des Fotos im Titelbild
-      var cx = 0, ct, f, t = document.createElement('i'), x = p.left, y = p.top, w = p.width, h = p.height;
-      if (r > A) { f = A / r; cx = (1 - f) / 2; ct = 8 / 116; }    // Foto breiter: links und rechts beschnitten, oben und unten je 8 von 116
-      else { f = r / A; ct = (1 - f) / 2 + f * 8 / 116; }          // Foto höher: oben und unten beschnitten
-      if (voll) { R.style.setProperty('--rt', (ct * 100).toFixed(3) + '%'); R.style.setProperty('--rx', (cx * 100).toFixed(3) + '%'); }
-      else { x += w * cx; w *= 1 - 2 * cx; y += h * ct; h *= 1 - 2 * ct; }   // Ziel = Stelle des Ausschnitts im Foto
-      t.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;pointer-events:none;view-transition-name:hs-hero';
-      img.style.viewTransitionName = '';
-      document.body.appendChild(t); R.classList.add('hs-vt-rueck'); if (voll) R.classList.add('hs-vt-voll');
-      function done() { if (t.parentNode) t.parentNode.removeChild(t); R.classList.remove('hs-vt-rueck', 'hs-vt-voll'); }
-      v.finished.then(done, done);
-    });
+    // ---------- BILDFLUG Vorschau ↔ Titelbild der Projektseite ----------
+    // Hugo 5.12.2026, 13:45 («Let's go»), nach fünf Runden am alten Entwurf. Der alte liess das Bild im Seitenwechsel des Browsers fliegen
+    // (View Transition zwischen zwei Seiten), also genau dann, wenn die Projektseite lädt. Gemessen an Hugos Aufnahmen 12:01 bis 13:19:
+    // In Safari am iPhone stand der Flug dabei 0.2 bis 1 s still, auch wenn die Projektseite ihre Collage zurückhielt. Dazu malt WebKit
+    // (Safari und Chrome am iPhone) im Seitenwechsel das Bild der neuen Seite nicht; der Rückweg brauchte darum Platzhalter, einen Umbau
+    // des Titelbilds und einen Ausschnitt, der sich öffnet. Das alles ist weg.
+    // Neu fliegt das Bild immer HIER, auf der Galerie-Seite. Sie hat in beiden Augenblicken nichts anderes zu tun:
+    //   HIN:    Tipp auf «Galerie öffnen» → das Foto fliegt sofort an den Platz des Titelbilds, die Galerie blendet dahinter auf Weiss.
+    //           Erst bei der Landung wechselt die Seite. Die Projektseite zeigt dasselbe Bild am selben Ort (Website-Head, heroFirst,
+    //           Merker sessionStorage hs-flug) und lädt unter dem stehenden Bild. Der Seitenwechsel selbst ist nur noch ein kurzes
+    //           Überblenden (Art «bild»; Aussehen und Rückweg: Website-Skript SeitenuebergaengeZurueck ab 2.0.0, vt-zurueck.js).
+    //   ZURÜCK: Die Galerie kommt aus dem Speicher des Browsers so zurück, wie sie verlassen wurde (Bild am Platz des Titelbilds, weiss
+    //           dahinter), und das Bild fliegt denselben Weg zurück in die Vorschau. Kommt sie nicht aus dem Speicher, startet sie neu.
+    // Bewegt werden nur transform und opacity (Web Animation); das rechnet der Browser neben dem Haupt-Faden. Der Kasten (.gx-flug)
+    // schneidet das Foto ab, das Foto darin gleicht die Verzerrung des Kastens aus. Beides steht in flugKeys als Reihe von Stützpunkten:
+    // Das Gegenstück einer ungleichen Streckung lässt sich nicht mit zwei Punkten beschreiben, das Foto würde unterwegs verzerrt.
+    // Das Foto liegt in seiner grossen Endgrösse im Kasten und ist am Anfang verkleinert, so bleibt es bis zur Landung scharf.
+    // Stellwerte: CONFIG.flugMs, flugWeiss, flugAuf, flugHero, flugZoom. «Bewegung reduzieren»: kein Flug, die Seite wechselt sofort.
+    // Für die Mess-Anzeige auf Staging (vt-messen.js) meldet der Flug Start und Ende als Ereignis «hs-flug» am Fenster.
+    var flug = null;   // { box, img, weiss, src, href, to, u, r, an, da, fort, rueck }: solange das Bild fliegt oder am Platz des Titelbilds steht
+    var E4 = (EASE.match(/-?[\d.]+/g) || []).map(Number);
+    function bez(x) {   // Fortschritt der Kurve EASE zur Zeit x (0 bis 1)
+      var lo = 0, hi = 1, t = x, i, v;
+      if (E4.length !== 4) return x;
+      for (i = 0; i < 22; i++) { t = (lo + hi) / 2; v = 3 * (1 - t) * (1 - t) * t * E4[0] + 3 * (1 - t) * t * t * E4[2] + t * t * t; if (v < x) lo = t; else hi = t; }
+      return 3 * (1 - t) * (1 - t) * t * E4[1] + 3 * (1 - t) * t * t * E4[3] + t * t * t;
+    }
+    function melde(w) { try { window.dispatchEvent(new CustomEvent('hs-flug', { detail: w })); } catch (er) {} }
+    function heroOrt() {   // Kasten des Titelbilds, so wie ihn die Projektseite in diesem Fenster rechnet (der Browser löst die Längen selbst auf)
+      var g = CONFIG.flugHero[window.matchMedia('(max-width: 767px)').matches ? 'handy' : 'pc'], p = document.createElement('div'), b;
+      p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:' + g[0] + ';height:' + g[1];
+      root.appendChild(p); b = p.getBoundingClientRect(); p.remove();
+      return { left: 0, top: 0, width: b.width, height: b.height };
+    }
+    function fotoOrt(im) {   // wo das ganze Foto in der Vorschau steht (object-fit: contain, links oben)
+      var p = im.getBoundingClientRect(), r = im.naturalWidth / im.naturalHeight, w = Math.min(p.width, p.height * r);
+      return { left: p.left, top: p.top, width: w, height: w / r };
+    }
+    function flugKeys(a, z, r, back) {   // a: Foto in der Vorschau, z: Kasten des Titelbilds, r: Breite durch Höhe des Fotos
+      var N = 30, kb = [], ki = [], i, t, p, W, H, PW, PH, sx, sy;
+      var pw = Math.max(z.width, CONFIG.flugZoom * z.height * r), ph = pw / r;   // Foto im Titelbild: füllt 100 % × 116 % des Kastens, mittig
+      var l0 = (z.width - pw) / 2, t0 = (z.height - ph) / 2;
+      for (i = 0; i <= N; i++) {
+        t = i / N; p = bez(t); if (back) p = 1 - p;
+        W = a.width + (z.width - a.width) * p; H = a.height + (z.height - a.height) * p;   // Kasten: vom Foto der Vorschau zum Kasten des Titelbilds
+        PW = a.width + (pw - a.width) * p; PH = PW / r;                                   // Foto: bleibt unverzerrt und mittig im Kasten
+        sx = W / z.width; sy = H / z.height;
+        kb.push({ offset: t, transform: 'translate(' + (a.left + (z.left - a.left) * p).toFixed(3) + 'px,' + (a.top + (z.top - a.top) * p).toFixed(3) + 'px) scale(' + sx.toFixed(6) + ',' + sy.toFixed(6) + ')' });
+        ki.push({ offset: t, transform: 'translate(' + ((W - PW) / (2 * sx) - l0).toFixed(3) + 'px,' + ((H - PH) / (2 * sy) - t0).toFixed(3) + 'px) scale(' + (PW / (pw * sx)).toFixed(6) + ',' + (PH / (ph * sy)).toFixed(6) + ')' });
+      }
+      return { box: kb, img: ki, z: z, l0: l0, t0: t0, pw: pw, ph: ph };
+    }
+    function flugMasse(f, k) {   // Kasten und Foto auf ihre Endgrösse (ändert sich mit dem Fenster)
+      f.box.style.width = k.z.width + 'px'; f.box.style.height = k.z.height + 'px';
+      f.img.style.left = k.l0 + 'px'; f.img.style.top = k.t0 + 'px'; f.img.style.width = k.pw + 'px'; f.img.style.height = k.ph + 'px';
+    }
+    function flugFest(f, k, n) {   // Stand fest in den Stil schreiben und die Animationen lösen: so liegt er auch im Speicher des Browsers sicher
+      f.box.style.transform = k.box[n].transform; f.img.style.transform = k.img[n].transform;
+      [f.box, f.img, f.weiss].forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (an) { an.cancel(); }); });
+    }
+    function flugHin(img, href, to) {
+      var f = flug = { box: document.createElement('div'), img: document.createElement('img'), weiss: document.createElement('div'), src: img, href: href, to: to,
+        u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight };
+      var k = flugKeys(fotoOrt(img), heroOrt(), f.r);
+      f.box.className = 'gx-flug'; f.weiss.className = 'gx-flug-weiss';
+      f.img.alt = ''; f.img.decoding = 'sync'; f.img.src = f.u; f.box.appendChild(f.img);
+      flugMasse(f, k); f.box.style.transform = k.box[0].transform; f.img.style.transform = k.img[0].transform;
+      // Antippen der weissen Fläche nach der Landung: Kommt die Projektseite nicht (keine Verbindung), geht es so zurück in die Vorschau.
+      f.weiss.addEventListener('click', function () { if (flug === f && f.da && !f.fort) { if (window.stop) window.stop(); flugZurueck(); } });
+      function landen() {
+        if (flug !== f) return;
+        flugFest(f, k, k.box.length - 1); f.weiss.style.opacity = '1'; f.da = 1;
+        window.hsVT = { to: to, type: 'bild' };
+        // Die Projektseite legt dieses Bild sofort als Hintergrund in ihr Titelbild (Website-Head, heroFirst; «nie leer ankommen», Hugo 08:54)
+        // und merkt sich mit «von» den Rückweg (vt-zurueck.js). Die Zeit t dient heroFirst (nur frisch) und der Mess-Anzeige (Wartezeit).
+        try { sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: f.u, r: f.r, t: Date.now() })); } catch (er) {}
+        melde('gelandet');
+        location.href = href;
+      }
+      function los() {   // erst wenn das Foto für den Kasten ausgepackt ist: sonst wäre der Kasten im ersten Bild leer
+        if (flug !== f || f.an) return;
+        root.appendChild(f.weiss); root.appendChild(f.box); img.classList.add('is-flug');
+        melde('hin');
+        f.weiss.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CONFIG.flugWeiss, easing: 'ease', fill: 'both' });
+        f.img.animate(k.img, { duration: CONFIG.flugMs, fill: 'both' });
+        f.an = f.box.animate(k.box, { duration: CONFIG.flugMs, fill: 'both' });
+        f.an.onfinish = landen;
+      }
+      (f.img.decode ? f.img.decode() : Promise.resolve()).then(los, los);
+    }
+    function flugZurueck() {
+      var f = flug, img, k;
+      if (!f || f.rueck) return;
+      f.rueck = 1; img = f.src;
+      function fertig() {
+        if (img) img.classList.remove('is-flug');
+        requestAnimationFrame(function () { f.box.remove(); f.weiss.remove(); });   // ein Bild später: das Foto der Vorschau steht dann schon darunter
+        if (flug === f) flug = null;
+        melde('zurueck-ende');
+      }
+      if (reduce || !img || !img.isConnected || !img.naturalHeight || !root.classList.contains('is-pv')) { fertig(); return; }
+      k = flugKeys(fotoOrt(img), heroOrt(), f.r, 1);
+      flugMasse(f, k); flugFest(f, k, 0);
+      melde('zurueck');
+      f.weiss.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CONFIG.flugAuf[1], delay: CONFIG.flugAuf[0], easing: 'ease', fill: 'both' });
+      f.img.animate(k.img, { duration: CONFIG.flugMs, fill: 'both' });
+      f.box.animate(k.box, { duration: CONFIG.flugMs, fill: 'both' }).onfinish = fertig;
+    }
+    window.addEventListener('pagehide', function () { if (flug) flug.fort = 1; });
+    // Zurück aus der Projektseite (aus dem Speicher des Browsers): Das Bild steht noch am Platz des Titelbilds und fliegt heim.
+    window.addEventListener('pageshow', function (e) { if (e.persisted && flug && flug.da) { flug.fort = 0; flugZurueck(); } });
     if (pvOpen) pvOpen.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
       // Der Tipp, der die Vorschau öffnet, darf nicht gleich «Galerie öffnen» auslösen (Hugo 5.12.2026, 10:09: mehrfach ging statt der Vorschau
       // direkt das Projekt auf). Die Vorschau wächst aus der Karte heraus; in den ersten Augenblicken liegt «Galerie öffnen» verkleinert in der
       // Karte, und der Klick, den der Browser nach dem Antippen nachschickt, traf den Link. Gleiche Sperre wie beim Schliessen (pvAt).
       if (performance.now() - pvAt < 450) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      var img = pvMedia && pvMedia.firstChild, href = pvOpen.href, to = '';
-      try { to = new URL(href, location.href).pathname; } catch (er) {}
+      var img = pvMedia && pvMedia.firstChild, href = pvOpen.href, to = '', same = 0;
+      try { to = new URL(href, location.href).pathname; same = new URL(href, location.href).origin === location.origin; } catch (er) {}
       if (!to) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (img) window.hsVT = { to: to, el: img, sel: '.pg-hero-media' };
-      // Nie leer ankommen (Hugo 5.12.2026, 08:54 und 09:25): Die Projektseite legt das Bild, das gerade fliegt, sofort als Hintergrund in ihr
-      // Titelbild (Website-Head, Block «KLEIN ZUERST», heroFirst). Gemessen: War das Titelbild bei der Ankunft noch nicht geladen
-      // (langsame Leitung, früh getippt), blendete das fliegende Bild aus und es stand kurz eine leere weisse Fläche da.
-      try { if (img && img.naturalWidth) sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() })); } catch (er) {}
+      if (flug) return;   // der Flug läuft schon
+      if (img && img.tagName === 'IMG' && img.naturalWidth && !img.classList.contains('is-wait') && img.animate && same && !reduce) { flugHin(img, href, to); return; }
+      // Ohne Flug (Bewegung reduzieren, Foto noch nicht da, andere Adresse): Die Seite wechselt sofort, mit dem kurzen Überblenden.
+      window.hsVT = { to: to, type: 'bild' };
+      try { if (img && img.naturalWidth) sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() })); } catch (er) {}
       location.href = href;
     });
 

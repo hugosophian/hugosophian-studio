@@ -1,35 +1,26 @@
-/* SEITENÜBERGÄNGE, Website-Head, Teil 3: Rückflug Projektseite → Vorschau der Galerie mit dem ganzen Foto (1.2.0, 5.12.2026).
-   Hugo 11:36: Zurück flog das Titelbild beschnitten in die Vorschau; es soll «in dem selben Format» zurückfliegen wie hin.
-   Gemessen 5.12. (WebKit 26.6, Probeseiten): Safari malt im Seitenübergang nur das Bild der ALTEN Seite, das der neuen nicht. Also muss
-   das alte Bild das ganze Foto enthalten. Die Galerie macht daraus den Ausschnitt und öffnet ihn unterwegs (galerie.js, «RÜCKFLUG»;
-   Merker dafür: sessionStorage hs-voll).
+/* SEITENÜBERGÄNGE, Website-Head, Teil 3: Art «bild» und Ankunft auf der Projektseite nach dem Bildflug (2.0.0, 5.12.2026).
+   Registriert als «SeitenuebergaengeZurueck»; der Name stammt vom Rückflug aus 1.x und bleibt, weil Webflow nur 15 Website-Skripte
+   zulässt und ein neuer Name ein weiteres wäre.
 
-   1.2.0 (Hugo 12:51: «rückwärts blinkt das Bild auch kurz»): In Chrome am iPhone stand die ganze Projektseite beim Start jedes
-   Rückflugs ein bis zwei Bilder lang rund 120 px zu hoch (Aufnahme 12:50, vier von vier Rückflügen; in Safari nicht, und im Stand von
-   11:31 ohne dieses Skript auch in Chrome nicht). Bis 1.1.0 wurde das Titelbild erst im Augenblick des Verlassens umgebaut. Jetzt
-   geschieht der Umbau vorher, in Ruhe: sobald die Seite mit dem Bildflug angekommen und das Titelbild geladen ist. Beim Verlassen wird
-   nur noch der Name gesetzt (das macht Teil 1, vt-head.js, wie vor diesem Skript) und der Merker geschrieben.
+   Hugo 13:45 («Let's go»): Das Bild fliegt nicht mehr im Seitenwechsel, sondern immer auf der Galerie-Seite (galerie.js, «BILDFLUG»):
+   hin vor dem Wechsel, zurück nach der Ankunft. Grund, gemessen an seinen Aufnahmen: Im Seitenwechsel flog es genau dann, wenn die
+   Projektseite lädt, und stand in Safari am iPhone 0.2 bis 1 s still. Der Seitenwechsel selbst ist jetzt nur noch ein kurzes Überblenden
+   zweier Seiten, die das Bild am selben Ort zeigen. Dieses Skript liefert dafür zwei Dinge:
 
-   Der Umbau ändert das Aussehen nicht: Vorher füllt das Foto ein Bild-Element von 100 % × 116 % des Kastens (object-fit: cover, 8 % nach
-   oben). Nachher ist das Bild-Element so gross wie das ganze Foto in derselben Grösse, mittig im Kasten, und der Kasten schneidet es wie
-   bisher ab (overflow bleibt). Die Masse hängen am Kasten (Container-Einheiten cqw/cqh), bleiben also bei jeder Fenstergrösse richtig.
-   Der Kasten verliert dabei seine Grundfarbe und das kleine Platzhalter-Bild, sobald das scharfe Foto ausgepackt ist; sonst blieben sie
-   als Feld stehen, während das Foto wegfliegt.
-   Nur auf Projektseiten, die mit dem Bildflug erreicht wurden (window.hsVT.back, gesetzt von Teil 1). Eigenes Skript, weil Teil 1 an der
-   Grenze von 2000 Zeichen steht. */
-(function(){var d=document;
-function path(u){try{return new URL(u,location.href).pathname.replace(/\/$/,'')||'/'}catch(e){return''}}
-addEventListener('pagereveal',function(e){var v=e.viewTransition;if(!v)return;
-v.finished.then(function(){var f=window.hsVT,m=d.querySelector('.pg-hero-media'),q=m&&m.querySelector('img');
-if(!f||!f.back||!q)return;
-function aus(){requestAnimationFrame(function(){requestAnimationFrame(function(){m.style.background='none'})})}
-function go(){var s=q.style,t=m.style,r=q.naturalWidth/q.naturalHeight;if(!r||f.el==q)return;
-if(getComputedStyle(m).position=='static')t.position='relative';
-t.containerType='size';
-s.position='absolute';s.left=s.top='50%';s.translate='-50% -50%';s.width='max(100cqw,'+116*r+'cqh)';s.height='auto';s.aspectRatio=r;s.maxWidth='none';
-f.el=q;   // Teil 1 meldet beim Verlassen f.el an: jetzt das ganze Foto statt des Kastens
-q.decode?q.decode().then(aus,aus):aus()}
-q.naturalWidth?go():q.addEventListener('load',go)})});
-addEventListener('pageswap',function(e){var f=window.hsVT,a=e.activation;
-if(e.viewTransition&&f&&f.back&&f.el&&f.el.tagName=='IMG'&&a&&a.navigationType=='traverse'&&path(a.entry.url)==path(f.to))sessionStorage.setItem('hs-voll',1)});
+   1. Aussehen der Art «bild» (window.hsVT = { to, type: 'bild' }, Ablauf in Teil 1, vt-head.js): Die alte Seite blendet in ZEIT aus, die
+      neue gleich schnell und mit derselben Kurve ein. So bleibt alles, was auf beiden gleich ist (das Bild), ruhig stehen. hsvi/hsvo kommen
+      aus Teil 2 (vt-style.js). Der zweite Selektor schlägt die Regeln für .hs-hero-in im Website-Head (Stand 10:35, alter Bildflug); die
+      fallen beim Aufräumen heraus. Nur ohne «Bewegung reduzieren» – sonst gilt die Regel aus Teil 2: kein Übergang.
+   2. Ankunft: Meldet die Galerie ein hereingeflogenes Bild für diese Seite (sessionStorage hs-flug, frisch, mit Absender «von»), steht das
+      Titelbild sofort fertig da (Klasse hs-hero-in, Stil dazu in Teil 1: kein eigenes Einblenden und Hochfahren), und der Rückweg in die
+      Galerie wird als «bild» angemeldet. Das Bild selbst legt der Website-Head in den Kasten (heroFirst).
+
+   1.x (Umbau des Titelbilds auf das ganze Foto für den Rückflug im Seitenwechsel) ist damit überholt; Stand 1.2.0: archiv/vt-zurueck-1.2.0.js. */
+(function(){var d=document,V='::view-transition-',B='.hs-vt-bild',H=','+B+'.hs-hero-in',f=null,
+ZEIT='.3s ease';   // Stellwert: Dauer und Kurve des Überblendens
+d.head.appendChild(d.createElement('style')).textContent='@media (prefers-reduced-motion:no-preference){'
++B+V+'old(root)'+H+V+'old(root){animation:hsvo '+ZEIT+' both!important}'
++B+V+'new(root)'+H+V+'new(root){animation:hsvi '+ZEIT+' both!important}}';
+try{f=JSON.parse(sessionStorage.getItem('hs-flug')||'null')}catch(e){}
+if(f&&f.von&&f.to===location.pathname&&Date.now()-f.t<8000){d.documentElement.classList.add('hs-hero-in');window.hsVT={to:f.von,type:'bild',back:true}}
 })();
