@@ -41,6 +41,8 @@ async def main():
                 r = await route.fetch(); h = await r.text()
                 x = h.find('<!-- Schrift Oswald Studio früh laden'); y = h.find('</script>', h.find('window.pgK = {', x)) + 9 if x > -1 else -1
                 if x > -1 and y > 8: h = h[:x] + kopf + h[y:]
+                for oh in [a[5:] for a in sys.argv if a.startswith('ohne=')]:   # ohne=teil1,teil2: registrierte Website-Skripte herausnehmen, deren Adresse den Teil enthält (um eine neue Fassung an ihrer Stelle zu prüfen)
+                    for n in oh.split(','): h = re.sub(r'<script[^>]*src="[^"]*' + re.escape(n) + r'[^"]*"[^>]*></script>', '', h)
                 for sk in [a[7:] for a in sys.argv if a.startswith('skript=')]:   # skript=a.min.js,b.min.js: noch nicht registrierte Website-Skripte vorn in den Head legen
                     for n in sk.split(','): h = h.replace('<head>', '<head><script>' + io.open(REPO + n, encoding='utf-8').read() + '</script>', 1)
                 k = h.find("F='galerie.min.js'")
