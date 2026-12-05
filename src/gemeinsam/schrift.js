@@ -60,6 +60,12 @@
     return mix(PEARL[a % PEARL.length], PEARL[(a + 1) % PEARL.length], f - a);
   }
   var css = document.createElement('style');
+  // data-hs-fest (5.12.2026): Dieser Stil entsteht einmal, wenn das Skript geladen wird, nicht beim Start einer Seite. Der Unterbau räumt beim
+  // Verlassen einer Seite alle Stile ab, die während ihres Besuchs in den Kopf kamen. Wurde galerie.js auf der Startseite vorgeladen, ging dieser
+  // Stil mit der Startseite weg: Die Zeichenfläche des Hinweises stand dann im Textfluss, ihr Kasten wuchs bei jedem Neuzeichnen (gemessen:
+  // 19 px → 14 435 px in 18 s, rund 20 Neuzeichnungen je Sekunde), der Hinweis hinten in der Galerie fehlte und die Galerie ruckelte
+  // (Hugos Aufnahmen 20:44 und 20:50: 16 bis 20 statt 60 Bilder je Sekunde beim Ziehen). Mit data-hs-fest bleibt er stehen.
+  css.setAttribute('data-hs-fest', '');
   css.textContent = '.hs-sf-l{visibility:hidden}.hs-sf-l .hs-sf-w{white-space:nowrap}.hs-sf-cv{position:absolute;pointer-events:none;max-width:none!important}';
   (document.head || document.documentElement).appendChild(css);
 

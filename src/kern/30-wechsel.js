@@ -118,11 +118,32 @@
 
   // ---------- Wechsel anmelden ----------
   // plan: { art: 'crt' | 'bild' | 'fade' }. Ohne Unterbau-Fähigkeit (fremde Adresse, Barba läuft gerade) lädt der Browser normal.
+  // DER EINTRAG IM VERLAUF ENTSTEHT IM TIPP (5.12.2026, Hugos Aufnahme 20:50, Chrome am iPhone: «Zurück» vom Projekt landete auf der Startseite
+  // statt in der Galerie). WebKit (Safari und Chrome am iPhone) überspringt beim Zurück-Knopf und beim Zurück-Wischen Einträge, die eine Seite
+  // ohne Tipp in den Verlauf schreibt (Schutz gegen gekaperte Zurück-Knöpfe; history.back() im Code ist davon nicht betroffen, darum sahen es
+  // die Test-Browser nicht). Ein Wechsel mit Abgang (Fernseher, Bildflug, Weiche) schrieb seinen Eintrag erst nach dem Abgang, rund 1 s nach
+  // dem Tipp, aus dem Ende einer Animation heraus: Für WebKit ist das «ohne Tipp».
+  // Darum zwei Schritte: hs.tipp() gleich im Klick legt den Eintrag an (noch mit der alten Adresse, man sieht nichts davon). Der nächste
+  // Wechsel (hs.geh nach dem Abgang oder ein gewöhnlicher Link) füllt ihn mit Adresse und Stand der neuen Seite, statt einen zweiten anzulegen
+  // (barbaStart: history.add). Geht jemand während des Abgangs zurück, gilt der Wechsel als abgesagt: hs.geh lädt die Seite dann frisch.
+  var vorgemerkt = null, eintragIm = null;   // eintragIm: kam der Eintrag des laufenden Wechsels im Tipp zustande? (für die Mess-Anzeige)
+  function imTipp() { var e = window.event; return !!(e && e.isTrusted && /^(click|pointerup|touchend|mouseup|keydown)$/.test(e.type)); }
+  hs.tipp = function () {
+    var b = window.barba;
+    if (vorgemerkt || !b || !jetzt || b.transitions.isRunning) return;
+    leise(function () { b.history.add(location.href, 'barba'); vorgemerkt = { im: imTipp() }; });
+  };
   hs.geh = function (href, p) {
     var u; try { u = new URL(href, location.href); } catch (e) { return; }
-    if (!window.barba || !jetzt || u.origin !== location.origin || window.barba.transitions.isRunning) { location.href = u.href; return; }
+    var b = window.barba, v = vorgemerkt;
+    if (v && v.weg) { vorgemerkt = null; location.reload(); return; }   // während des Abgangs ging jemand zurück: abgesagt, Seite frisch
+    if (!b || !jetzt || u.origin !== location.origin || b.transitions.isRunning) {
+      vorgemerkt = null;
+      if (v) location.replace(u.href); else location.href = u.href;   // der Eintrag vom Tipp ist schon da: füllen statt einen zweiten anlegen
+      return;
+    }
     plan = p || {};
-    window.barba.go(u.href);
+    b.go(u.href);
   };
   // Seite und Skript schon holen, bevor getippt wird (ersetzt die früheren Vorlader der einzelnen Seiten)
   hs.vorladen = function (href) {
@@ -140,6 +161,7 @@
     var ziel = pfad(d.next.url.href);
     d.__zurueck = /^(back|forward|popstate)$/.test(d.trigger);
     d.__t0 = performance.now();
+    d.__tipp = d.__zurueck ? null : eintragIm; eintragIm = null;
     melde('abgang', { nach: ziel, art: p.art || '' });
     roll[idx] = window.pageYOffset; verlassen[idx] = p.art || '';
     // Zurück oder Vor auf einen Eintrag, dessen Seite im Hintergrund liegt: Sie kommt wieder, wie sie verlassen wurde.
@@ -222,7 +244,7 @@
       Promise.race([jetzt.modul.bereit, new Promise(function (r) { setTimeout(r, STELL.bildWarten); })]).then(los, los);
     } else d.__fertig();
     d.__t2 = performance.now();
-    melde('wechsel', { von: K.von, nach: jetzt.pfad, art: p.art || '', vt: !!d.__vt, laden: Math.round(d.__t1 - d.__t0), tausch: Math.round(d.__t2 - d.__t1), hintergrund: hinter, zurueck: d.__zurueck });
+    melde('wechsel', { von: K.von, nach: jetzt.pfad, art: p.art || '', vt: !!d.__vt, laden: Math.round(d.__t1 - d.__t0), tausch: Math.round(d.__t2 - d.__t1), hintergrund: hinter, zurueck: d.__zurueck, tipp: d.__tipp });
     return d.__vt ? d.__vt.finished.then(null, function () {}) : undefined;
   }
 
@@ -244,7 +266,16 @@
     window.addEventListener('hashchange', function () {
       if (!(history.state && history.state.index != null) && letzter) leise(function () { history.replaceState(letzter, ''); });
     });
+    // Der Eintrag vom Tipp (hs.tipp) wird gefüllt statt verdoppelt: Der nächste Eintrag, den Barba anlegen will, ersetzt ihn.
+    var addAlt = b.history.add;
+    b.history.add = function (url, trigger, action, data) {
+      var v = vorgemerkt;
+      if (v && !action) { vorgemerkt = null; if (!v.weg) action = 'replace'; }
+      if (action !== 'replace' || (v && !v.weg)) eintragIm = v && !v.weg ? v.im : imTipp();
+      return addAlt.call(this, url, trigger, action, data);
+    };
     window.addEventListener('popstate', function (e) {   // vor b.init angehängt: läuft vor Barbas eigenem Zuhörer
+      if (vorgemerkt) vorgemerkt.weg = true;   // Zurück oder Vor, während ein Eintrag vom Tipp noch offen war: Der Wechsel ist abgesagt
       if (e.state && e.state.index != null) return;
       e.stopImmediatePropagation();
       if (jetzt && pfad(location.href) !== jetzt.pfad) location.reload();

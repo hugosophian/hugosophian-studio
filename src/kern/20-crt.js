@@ -2,12 +2,12 @@
   // ============================================================
   // 20 · FERNSEHER AUS / AN – eine Fassung für alle Seiten (bis 5.12.2026 stand derselbe Code dreimal: home.js, galerie.js, galerie-menue.js)
   //   hs.crt.aus(fertig, zu)   Bild klappt zu, Blitz, Nadel, Lichtpunkt. zu(): sobald die Maske zu ist. fertig(): sobald der Punkt steht.
-  //   hs.crt.punktAus(fertig)  der Lichtpunkt geht kurz und knapp aus (Weg zum Studio)
+  //   hs.crt.punktAus(fertig)  Weg zum Studio: Der Lichtpunkt blendet aus, sobald die Startseite darunter einblendet (kein Warten mehr)
   //   hs.crt.weg()             alles zurücksetzen (die neue Seite ist da)
   //   hs.crt.an()              die Seite blendet aus dem Schwarz ein (Zurück auf eine Seite, die mit dem Fernseher verlassen wurde)
   // Der Lichtpunkt gehört dem Unterbau (data-hs-fest): Er bleibt stehen, während darunter die Seite getauscht wird.
   // ============================================================
-  var CRT = { squashMs: 220, lineMs: 440, punktAus: false };   // Stellwerte: Zuklappen und Nadel in ms (seit 24.11.2026 unverändert); punktAus: siehe unten
+  var CRT = { squashMs: 220, lineMs: 440, punktMs: 200 };   // Stellwerte: Zuklappen und Nadel in ms (seit 24.11.2026 unverändert); punktMs: so lange blendet der Lichtpunkt auf dem Weg zum Studio aus
   var reduziert = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // TV-AUS, Fassung 2 (Hugo 2.12.2026: «überall, wo es eingesetzt wird, perfekt schliessen»).
   //
@@ -58,8 +58,18 @@
   ].join('\n');
   var crtFx = null;
   function crtReset() {
-    if (crtFx) { crtFx.remove(); crtFx = null; }
+    var fx = crtFx; crtFx = null;
     document.documentElement.classList.remove('hp-crt-on');
+    if (!fx) return;
+    var d = fx.__sanft && !reduziert && fx.children[5];
+    if (!d || !d.animate) { fx.remove(); return; }
+    // WEG ZUM STUDIO (Hugo 5.12.2026, 20:53: «den Punkt die 200ms wegmachen und direkt den fade ansetzen damit es smooth alles ineinander
+    // gleitet»): Die Maske ist sofort weg (die Startseite darunter beginnt im Schwarz), der Lichtpunkt blendet darüber aus, während die
+    // Startseite schon einblendet. Er pulsiert dabei weiter; es ändert sich nur seine Deckkraft.
+    for (var i = 0; i < 5; i++) fx.children[i].style.display = 'none';
+    var weg = function () { fx.remove(); };
+    d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CRT.punktMs, easing: 'ease-out', fill: 'forwards' }).onfinish = weg;
+    setTimeout(weg, CRT.punktMs + 300);
   }
   // done: läuft, wenn der Lichtpunkt steht. pre (optional): läuft, sobald die Maske zu und die Seite «aus» ist (z. B. Menü schliessen).
   function crtOff(done, pre) {
@@ -119,17 +129,10 @@
     aus: crtOff, weg: crtReset,
     NADEL: NEEDLE_D, KERN: CORE_D,   // die Form der Nadel: Die Galerie zeichnet damit den Knall weiter
     da: function () { return !!crtFx || R.classList.contains('hp-crt-on'); },
-    // Der Lichtpunkt geht aus (Weg zum Studio). STAND WIE BISHER: Seit der Fassung 2 (2.12.2026) griff der alte Code hier das falsche Kind
-    // (children[3] ist der Lichtstreif, der Punkt ist children[5]). Sichtbar lief darum nichts: Der Punkt blieb 200 ms stehen und verschwand mit
-    // dem Seitenwechsel. Der Umbau soll optisch nichts ändern, also bleibt genau das. CRT.punktAus = true lässt den Punkt wirklich
-    // zusammenfallen (so war es am 25.11. gedacht) – das entscheidet Hugo.
-    punktAus: function (fertig) {
-      var d = crtFx && crtFx.children[5], los = function () { if (los.war) return; los.war = true; fertig(); };
-      if (!CRT.punktAus || !d || !d.animate) { setTimeout(los, 200); return; }
-      d.classList.remove('is-hold');
-      var an = d.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-      an.onfinish = los; setTimeout(los, 400);
-    },
+    // Weg zum Studio. Bis 5.12.2026 blieb der Punkt hier 200 ms stehen und verschwand dann auf einen Schlag mit dem Seitenwechsel (seit der
+    // Fassung 2 vom 2.12. griff der alte Code das falsche Element; das Ausblenden lief nie sichtbar). Jetzt ohne Warten: Der Wechsel beginnt
+    // sofort, und der Punkt blendet aus, sobald die Startseite da ist (crtReset oben). Dauert das Laden, pulsiert er so lange weiter.
+    punktAus: function (fertig) { if (crtFx) crtFx.__sanft = true; fertig(); },
     // Hugo 30.11.2026, 15:15: Die ganze Seite blendet gemeinsam aus dem Schwarz ein. Ein schwarzer Schleier über allem blendet aus.
     an: function () {
       crtReset();

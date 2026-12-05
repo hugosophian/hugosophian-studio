@@ -6,13 +6,15 @@
 #   warte:<ms>           warten                        zurueck / vor       Verlauf
 #   bild:<name>          Bildschirmfoto nach /home/claude/bau/bilder/<name>.jpg
 #   taste:<Taste>        Tastendruck (z. B. Escape, Tab)
+#   knopfzurueck / knopfvor   Zurück/Vor über den KNOPF des Browsers (nicht history.back()). Nur so greift die Regel von WebKit (Safari, Chrome am
+#                        iPhone), die beim Zurück Einträge überspringt, die ohne Tipp in den Verlauf kamen. Im Test-WebKit fahren (Aufruf mit webkit).
 import asyncio, io, os, sys, json
 from playwright.async_api import async_playwright
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stand
 G = sys.argv[1]; arg = sys.argv[2:]; WK = 'webkit' in arg; RED = 'reduziert' in arg
 ECHT = ([a[5:] for a in arg if a.startswith('echt=')] or [None])[0]
-schritte = [a for a in arg if ':' in a and not a.startswith('echt=') or a in ('zurueck', 'vor')]
+schritte = [a for a in arg if ':' in a and not a.startswith('echt=') or a in ('zurueck', 'vor', 'knopfzurueck', 'knopfvor')]
 BASIS = stand.LIVE if ECHT == 'live' else stand.STAGING
 async def main():
     os.makedirs('/home/claude/bau/bilder', exist_ok=True)
@@ -31,6 +33,9 @@ async def main():
                 elif k == 'zurueck': await pg.evaluate('history.back()'); await pg.wait_for_timeout(60)      # über den Verlauf der Seite: geht auch, wenn die Seite aus dem Speicher kommt
                 elif k == 'vor': await pg.evaluate('history.forward()'); await pg.wait_for_timeout(60)
                 elif k == 'taste': await pg.keyboard.press(v)
+                elif k in ('knopfzurueck', 'knopfvor'):
+                    try: await asyncio.wait_for(pg.go_back(wait_until='commit') if k == 'knopfzurueck' else pg.go_forward(wait_until='commit'), 4)
+                    except asyncio.TimeoutError: aus = '(Knopf: keine Rückmeldung vom Browser, weiter)'
                 elif k == 'bild':
                     im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB'); im.resize((im.width // 2, im.height // 2)).save('/home/claude/bau/bilder/%s.jpg' % v, quality=70); aus = 'gespeichert'
             except Exception as e: aus = 'FEHLER ' + str(e).split('\n')[0][:160]

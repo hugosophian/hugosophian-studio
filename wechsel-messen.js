@@ -1,6 +1,6 @@
 /*! hugosophian.studio – wechsel-messen.js */
 /* ============================================================
-   MESS-ANZEIGE SEITENWECHSEL  ·  nur zum Prüfen  ·  Version 1.1.0 (5.12.2026)
+   MESS-ANZEIGE SEITENWECHSEL  ·  nur zum Prüfen  ·  Version 1.2.0 (5.12.2026)
    ------------------------------------------------------------
    Lädt nur auf der webflow.io-Adresse und nur mit ?wechsel in der Adresse (Website-Head, Block «UNTERBAU LADEN», letzte Zeile).
    Einmal aufrufen genügt, die Anzeige bleibt für diese Sitzung an; ?wechsel=0 schaltet sie wieder aus. Auf hugosophian.studio lädt sie nie.
@@ -12,6 +12,8 @@
    und was gerade lebt: E Ereignisse, Z Zeitgeber, B Bild-Schleifen, O Beobachter, F Zeichenflächen der Seite; Knoten und Flächen im Dokument;
    html+/body+ = was neben der Seite am Dokument hängt. Diese Zahlen müssen nach vielen Wechseln gleich bleiben.
    Knopf «30×»: Dauerlauf, 30 Wechsel am Stück über sechs Seiten. Am Ende: Zähler der fünften Runde gegen die erste, Zeiten ebenso.
+   1.2.0: Hinter jedem Wechsel steht, ob sein Eintrag im Verlauf im Tipp entstand («Verlauf im Tipp») oder nicht («VERLAUF OHNE TIPP»).
+   Ohne Tipp überspringt das iPhone den Eintrag beim Zurück-Knopf (Hugos Aufnahme 5.12., 20:50). Zurück/Vor legen keinen Eintrag an.
    1.1.0: Der Dauerlauf zählt jede Seite erst, wenn ihre Zeitgeber zur Ruhe gekommen sind. Gemessen am veröffentlichten Staging: Eine Projektseite
    hält in den ersten 1.4 bis 2 s je Kachel einen Zeitgeber (Z 11 bis 14, danach 0, bei jedem Besuch gleich). 1.0.0 zählte mitten in dieser Zeit
    und meldete darum «UNGLEICH» (Z10 gegen Z7), obwohl nichts hängen blieb.
@@ -59,6 +61,7 @@
     if (was !== 'wechsel') return;
     var t2 = performance.now(), tT = t2 - d.tausch, tL = tT - d.laden, eintrag = { von: d.von, nach: d.nach, laden: d.laden, tausch: d.tausch };
     var i = zeilen.push(kurz(d.von) + ' → ' + kurz(d.nach) + ' ' + (d.art || '–') + (d.zurueck ? ' ←' : '') + (d.hintergrund ? ' (Hintergrund)' : '') +
+      (lauf || d.tipp == null ? '' : d.tipp ? ' · Verlauf im Tipp' : ' · VERLAUF OHNE TIPP') +
       '\n laden ' + d.laden + ' · tausch ' + d.tausch + ' · ab ' + abstand(t0 || tL, tL) + ' · auf …') - 1;
     zeig();
     window.setTimeout(function () {   // Auftritt abwarten, dann die Bildabstände danach eintragen

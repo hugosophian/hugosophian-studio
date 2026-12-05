@@ -51,6 +51,7 @@
     if (k === 'kurz') S.merker.setItem('ak-fly', '1'); else if (!red) S.merker.setItem('al-in', String(Date.now()));
     if (red) { S.geh(u); return; }
     r.classList.add('is-going', 'go-' + k); H.classList.add('al-go');
+    S.tipp();   // Eintrag im Verlauf jetzt, im Tipp (der Wechsel kommt erst, wenn die Hälfte gewachsen ist)
     setTimeout(function () { S.geh(u); }, STELL.gehMs);
   }, true);
 

@@ -14,6 +14,7 @@
   'use strict';
   if (window.hsLeiste) return;
   var css = document.createElement('style');
+  css.setAttribute('data-hs-fest', '');   // entsteht beim Laden des Skripts, nicht beim Start einer Seite: Der Unterbau darf ihn nicht mit einer Seite abräumen (siehe schrift.js)
   css.textContent = '.hs-sbar{position:absolute;width:4px;opacity:0;transition:opacity .4s ease;pointer-events:none}.hs-sbar.is-on{opacity:.85}.hs-sbar.is-on.is-active{opacity:1}'
     + '.hs-sbar i{position:absolute;left:-9px;width:22px;top:0;will-change:transform;background-color:transparent;'
     + '-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 38%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 38%,transparent 100%)}';

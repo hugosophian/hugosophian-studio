@@ -2001,6 +2001,7 @@
       if (!reduce && (CRT.paths.indexOf(clean) > -1 || CRT.off.indexOf(clean) > -1)) {
         if (window.hs && hs.vorladen) hs.vorladen(href);   // Seite schon jetzt laden, damit der Punkt nicht lange steht
         tvWeg = true;
+        S.tipp();   // Eintrag im Verlauf jetzt, im Tipp (der Wechsel selbst kommt erst nach dem Fernseher)
         hs.crt.aus(function () { S.geh(href, { art: 'crt' }); });
         return;
       }

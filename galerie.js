@@ -1972,7 +1972,10 @@
       if (!to) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (flug) return;   // der Flug läuft schon
-      if (img && img.tagName === 'IMG' && img.naturalWidth && !img.classList.contains('is-wait') && img.animate && same && !reduce) { flugHin(img, href, to); return; }
+      if (img && img.tagName === 'IMG' && img.naturalWidth && !img.classList.contains('is-wait') && img.animate && same && !reduce) {
+        S.tipp();   // Eintrag im Verlauf jetzt, im Tipp: Der Wechsel kommt erst nach dem Flug (sonst überspringt das iPhone die Galerie beim Zurück)
+        flugHin(img, href, to); return;
+      }
       // Ohne Flug (Bewegung reduzieren, Foto noch nicht da, andere Adresse): Die Seite wechselt sofort, mit dem kurzen Überblenden.
       var da = !!(img && img.naturalWidth);
       if (da) S.merker.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() }));
@@ -2006,6 +2009,7 @@
         S.merker.setItem('hp-return', location.pathname); S.merker.setItem('hp-backin', '1');
         var heim = function () { S.geh('/', { art: 'crt' }); };
         if (reduce) { heim(); return; }
+        S.tipp();   // Eintrag im Verlauf jetzt, im Tipp
         // Hugo 09:29: nur das Fernseher-Schliessen, dann geht der Punkt hier aus; die Homepage blendet danach ein
         hs.crt.aus(function () { hs.crt.punktAus(heim); });   // der Punkt geht hier aus (Stand und Hinweis dazu: kern.js, hs.crt.punktAus)
       };

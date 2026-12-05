@@ -90,6 +90,7 @@
     };
     S.raeum = function (f) { A.push(f); };                    // eigener Abräumer einer Seite
     S.geh = function (href, plan) { hs.geh(href, plan); };    // Seitenwechsel über den Unterbau
+    S.tipp = function () { hs.tipp(); };                      // gleich im Klick aufrufen, wenn S.geh erst nach einem Abgang kommt (Verlauf, siehe 30-wechsel.js)
 
     function leise(f) { try { f(); } catch (e) { if (window.console) console.error('[hs]', e); } }
     function frei(c) {

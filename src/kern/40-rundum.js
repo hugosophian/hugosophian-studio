@@ -53,6 +53,7 @@
         hs.merker.removeItem('hp-return'); hs.merker.removeItem('hp-backin');   // Hugo 09:47: studio = normaler Aufbau, Alchemist zuerst
         var heim = function () { hs.geh(u.href, { art: 'crt' }); };
         if (reduziert) { klasseWeg(); heim(); return; }
+        hs.tipp();   // Eintrag im Verlauf jetzt, im Tipp (siehe 30-wechsel.js)
         hs.crt.aus(function () { hs.crt.punktAus(heim); }, klasseWeg);
         return;
       }
@@ -61,6 +62,7 @@
         unterwegs = true;
         var zurGalerie = function () { hs.geh(u.href, { art: 'crt' }); };
         if (reduziert) { klasseWeg(); zurGalerie(); return; }
+        hs.tipp();
         hs.crt.aus(zurGalerie, klasseWeg);
         return;
       }
@@ -73,6 +75,7 @@
       // jede andere Seite: Menü schliessen, warten, bis die Unschärfe weg ist, dann wechseln (die alte Seite blendet aus)
       unterwegs = true;
       if (zu) zu.click();
+      hs.tipp();
       setTimeout(function () { hs.geh(u.href, { art: 'fade' }); }, menueDauer());
     }, true);
 
