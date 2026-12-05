@@ -1,0 +1,59 @@
+# Übergang Galerie → Projektseite und zurück (Bild fliegt ins Titelbild): läuft der Seitenübergang (View Transition) oder wird nur eingeblendet?
+# Aufruf: flug.py <Basis> [?messen] [pc] [frueh] [netz] [ruhig] [seite=/singer]
+#   frueh = «Galerie öffnen» schon 0.35 s nach dem Antippen der Karte (Vorschau geht noch auf) · netz = gedrosselt (1.6 Mbit/s, 150 ms)
+#   ruhig = «Bewegung reduzieren»
+# Gemessen wird auf der Zielseite im Ereignis pagereveal: gab es einen Übergang, lief er an (ready) oder wurde er übersprungen, welche Teile flogen.
+import asyncio, io, os, sys, json
+from playwright.async_api import async_playwright
+from PIL import Image
+BASIS = [a for a in sys.argv[1:] if a.startswith('http')][0].rstrip('/'); Q = '?messen' if '?messen' in sys.argv else ''
+PC = 'pc' in sys.argv; FRUEH = 'frueh' in sys.argv; NETZ = 'netz' in sys.argv; RUHIG = 'ruhig' in sys.argv
+SEITE = ([a[6:] for a in sys.argv if a.startswith('seite=')] or ['/creator'])[0]
+VW, VH, D = (1440, 900, 2) if PC else (393, 729, 3)
+INIT = """(function(){var L=[];try{L=JSON.parse(sessionStorage.getItem('__flug')||'[]')}catch(e){}
+function save(){try{sessionStorage.setItem('__flug',JSON.stringify(L))}catch(e){}}
+addEventListener('pagereveal',function(e){var v=e.viewTransition,r={seite:location.pathname,host:location.host,vt:!!v,nav:(performance.getEntriesByType('navigation')[0]||{}).type,t0:Math.round(performance.now())};L.push(r);save();
+ if(!v)return;
+ v.ready.then(function(){r.lief=true;r.teile=document.getAnimations().map(function(a){return a.effect&&a.effect.pseudoElement}).filter(Boolean).filter(function(x,i,s){return s.indexOf(x)===i});
+   var im=document.querySelector('[data-pg] .pg-hero-img');r.titelbild=im?(im.naturalWidth?'geladen '+im.naturalWidth:'noch nicht geladen'):'–';r.klassen=document.documentElement.className.split(' ').filter(function(c){return /^hs-/.test(c)}).join(' ');save()},function(){r.lief=false;save()});
+ v.finished.then(function(){r.dauer=Math.round(performance.now()-r.t0);save()},function(){})});
+addEventListener('pageswap',function(e){L.push({seite:location.pathname,weg:true,vt:!!e.viewTransition,nach:e.activation?e.activation.entry.url:null});save()});
+addEventListener('pageshow',function(e){if(e.persisted){L.push({seite:location.pathname,ausSpeicher:true});save()}})})();"""
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors', '--enable-features=BackForwardCache'], ignore_default_args=['--disable-back-forward-cache'], proxy={'server': os.environ['HTTPS_PROXY']})
+        kw = dict(viewport={'width': VW, 'height': VH}, device_scale_factor=D)
+        if not PC: kw.update(has_touch=True, is_mobile=True)
+        if RUHIG: kw.update(reduced_motion='reduce')
+        ctx = await b.new_context(**kw); pg = await ctx.new_page(); errs = []
+        await ctx.add_init_script(INIT)
+        pg.on('pageerror', lambda e: errs.append(str(e)[:160]))
+        if NETZ:
+            cdp = await ctx.new_cdp_session(pg); await cdp.send('Network.enable')
+            await cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 150, 'downloadThroughput': 200000, 'uploadThroughput': 93750})
+        await pg.goto(BASIS + SEITE + Q, wait_until='domcontentloaded', timeout=90000); await pg.wait_for_timeout(11000 if NETZ else 6500)
+        im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); W, H = im.size; px = im.load(); ziel = None
+        for y in range(int(H * .3), int(H * .7), 9):
+            for x in range(int(W * .25), int(W * .75), 9):
+                if all(px[x + dx, y + dy] > 60 for dx in (-12, 0, 12) for dy in (-12, 0, 12)): ziel = (x / D, y / D); break
+            if ziel: break
+        if PC: await pg.mouse.click(*ziel)
+        else: await pg.touchscreen.tap(*ziel)
+        await pg.wait_for_timeout(350 if FRUEH else 1800)
+        go = await pg.evaluate("(function(){var a=document.querySelector('.lib-pv-go');if(!a)return null;var r=a.getBoundingClientRect(),i=document.querySelector('.lib-pv-media img');return {href:a.href,x:r.left+r.width/2,y:r.top+r.height/2,offen:document.querySelector('[data-lib]').className,bild:i?[i.naturalWidth,(i.currentSrc||i.src).slice(-24)]:null}})()")
+        print('== %s%s%s | %s%s%s%s | Vorschau: %s' % (BASIS.split('//')[1], SEITE, Q, 'Computer' if PC else 'Handy', ' · früh' if FRUEH else '', ' · gedrosselt' if NETZ else '', ' · Bewegung reduziert' if RUHIG else '', go and (go['href'], go['bild'])))
+        if not go: await b.close(); return
+        t = asyncio.get_event_loop().time()
+        if PC: await pg.mouse.click(go['x'], go['y'])
+        else: await pg.touchscreen.tap(go['x'], go['y'])
+        try: await pg.wait_for_url(lambda u: SEITE not in u.split('?')[0].rstrip('/')[-len(SEITE):], timeout=30000)
+        except Exception as e: print('   kein Seitenwechsel:', str(e)[:80])
+        await pg.wait_for_timeout(9000 if NETZ else 3500)
+        if BASIS.split('//')[1] not in pg.url: print('   HIN   andere Domain:', pg.url.split('//')[1][:70], '→ der Browser macht zwischen zwei Domains keinen Seitenübergang'); await b.close(); return
+        hin = json.loads(await pg.evaluate("sessionStorage.getItem('__flug')||'[]'")); print('   HIN  ', pg.url.split('//')[1][:60]); [print('      ', r) for r in hin]
+        await pg.evaluate("sessionStorage.setItem('__flug','[]')")
+        await pg.evaluate("history.back()"); await pg.wait_for_timeout(9000 if NETZ else 3500)
+        zur = json.loads(await pg.evaluate("sessionStorage.getItem('__flug')||'[]'")); print('   ZURÜCK', pg.url.split('//')[1][:60]); [print('      ', r) for r in zur]
+        print('   Galerie danach:', await pg.evaluate("(function(){var r=document.querySelector('[data-lib]');return r?r.className:'–'})()"), '| Fehler:', errs or 'keine')
+        await b.close()
+asyncio.run(main())
