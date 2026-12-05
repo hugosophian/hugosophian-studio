@@ -22,6 +22,7 @@
    ============================================================ */
 (function () {
   'use strict';
+  var SRC = (document.currentScript || {}).src || '';   // Adresse dieser Datei (für die Mess-Anzeige: welcher Stand läuft)
 
   var CONFIG = {
     // Fläche
@@ -323,6 +324,7 @@
       var px = VW * VH;
       if (px * DPR * DPR > 9e6) DPR = Math.sqrt(9e6 / px);
       var w = Math.round(VW * DPR), h = Math.round(VH * DPR);
+      messNote('Fläche ' + w + '×' + h);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
       if (hint) { hint.style.width = VW + 'px'; hint.style.top = (VH / 2) + 'px'; }   // gleiche Mitte wie die Bilder
@@ -821,6 +823,7 @@
         ctx.strokeRect(q.x - hw, q.y - hh, hw * 2, hh * 2);
       }
       ctx.globalAlpha = 1;
+      if (MESS) { messStripes(ctx, Math.round(6 * DPR), Math.round(250 * DPR), DPR); messShow(); }
     }
     // Lage einer Karte auf dem Bildschirm als Rechteck (für die Vorschau)
     function slotRect(sl) {
@@ -895,7 +898,7 @@
       if (dot) { dot.remove(); dot = null; }
       vel.x = vel.y = 0;
       if ((window.devicePixelRatio || 1) !== DENS) { sizeCanvas(); bitmaps(); }   // Dichte hat sich seit dem Aufbau geändert: vor dem ersten Bild richtigstellen (siehe dense)
-      mark('gx-knall');
+      mark('gx-knall'); messNote('Knall');
       if (reduce || !slots.length) {
         mode = 'idle'; paintIdle(); root.classList.add('is-in'); mbShow(); autoSharp(); pumpDec(); return;
       }
@@ -921,6 +924,52 @@
     //  – Umsortieren mitten in der Explosion: erst fertig fliegen lassen, dann zurück in den Punkt (vorher sprangen die Karten)
     //  – Handy gedreht: neu einpassen (vorher blieb die Fläche im alten Format, verzerrt und halb leer)
     var filterPending = false, resizePending = false;
+    // MESS-ANZEIGE (nur mit ?messen in der Adresse; Hugos Regel: Mess-Anzeige bauen statt raten). 5.12.2026: Auch mit dense() blieb die
+    // Fläche in Chrome am iPhone bei 1 Bildpunkt pro CSS-Pixel (Hugos Bildschirmfoto 5:49: 12 % harte Kartenkanten, 3er-Raster 0.72), der
+    // Hinweis daneben war scharf. Die Anzeige schreibt hin, welche Dichte der Browser wann gemeldet hat und wie gross die Fläche wirklich
+    // ist. Dazu drei Prüfmuster aus 1 Bildpunkt breiten Streifen: A auf der Galerie-Fläche, B auf einer kleinen neuen Fläche, C auf einer
+    // neuen Fläche so gross wie der Bildschirm. Sind die Streifen im Bildschirmfoto einzeln zu sehen, kommt diese Fläche Punkt für Punkt an.
+    var MESS = /[?&]messen\b/.test(location.search), messEl = null, messB = null, messC = null, messLog = [];
+    function messNote(was) {
+      if (!MESS) return;
+      messLog.push((performance.now() / 1000).toFixed(1) + ' s ' + was + ', Dichte ' + window.devicePixelRatio + (document.hidden ? ', verdeckt' : ''));
+      if (messLog.length > 7) messLog.shift();
+    }
+    function messStripes(g, x, y, d) {   // 40 × 24 CSS-Pixel: links senkrechte, rechts waagrechte Streifen
+      var i, w = Math.round(20 * d), h = Math.round(24 * d);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+      for (i = 0; i < w; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + i, y, 1, h); }
+      for (i = 0; i < h; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + w, y + i, w, 1); }
+    }
+    function messCanvas(css, w, h, d) {
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * d); c.height = Math.round(h * d); c._d = d; c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;width:' + w + 'px;height:' + h + 'px;' + css;
+      document.body.appendChild(c); return c;
+    }
+    function messShow() {
+      if (!MESS || !DENS) return;
+      var d = Math.min(window.devicePixelRatio || 1, 3), r = cv.getBoundingClientRect(), vv = window.visualViewport, s0 = slots[0];
+      var b = /CriOS\/\d+|FxiOS\/\d+|EdgiOS\/\d+|Version\/[\d.]+|Chrome\/\d+/.exec(navigator.userAgent), v = /[@\/]([0-9a-f]{7})[0-9a-f]{33}\//.exec(SRC);
+      if (!messEl) {
+        messEl = document.createElement('pre'); messEl.setAttribute('aria-hidden', 'true');
+        messEl.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;margin:0;padding:6px 8px;max-width:calc(100vw - 12px);box-sizing:border-box;background:rgba(0,0,0,.85);color:#fff;font:10px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none';
+        document.body.appendChild(messEl);
+      }
+      if ((mode === 'idle' || mode === 'pv') && (!messB || messB._d !== d)) {   // neue Flächen erst nach der Landung anlegen, mit der Dichte von jetzt
+        if (messB) { messB.remove(); messC.remove(); }
+        messB = messCanvas('left:56px;top:250px;', 40, 24, d); messStripes(messB.getContext('2d'), 0, 0, d);
+        messC = messCanvas('left:0;top:0;', window.innerWidth, window.innerHeight, d); messStripes(messC.getContext('2d'), Math.round(106 * d), Math.round(250 * d), d);
+      }
+      messEl.textContent = 'Galerie @' + (v ? v[1] : '?') + ' · ' + (b ? b[0] : '?') + ' · ' + mode +
+        '\nBrowser meldet jetzt Dichte ' + window.devicePixelRatio + ' · Fläche gebaut mit ' + DENS + ' (gerechnet ' + DPR.toFixed(2) + ')' +
+        '\nA Galerie-Fläche ' + cv.width + '×' + cv.height + ' Punkte auf ' + Math.round(r.width) + '×' + Math.round(r.height) + ' CSS' +
+        (messB ? '\nB neu klein ' + messB.width + '×' + messB.height + ' · C neu gross ' + messC.width + '×' + messC.height : '') +
+        '\nFenster ' + window.innerWidth + '×' + window.innerHeight + (vv ? ' · sichtbar ' + Math.round(vv.width) + '×' + Math.round(vv.height) + ' ×' + vv.scale.toFixed(2) : '') + ' · Schirm ' + screen.width + '×' + screen.height +
+        (s0 && s0.img ? '\nKarte 1: Datei ' + s0.img.naturalWidth + ' · Kartenbild ' + (s0.bmp ? s0.bmp.width + '×' + s0.bmp.height + ' aus ' + s0.p.bmpN : 'keins') + ' · gross ' + (s0.p.big ? s0.p.big.naturalWidth : 'noch nicht') : '') +
+        '\n' + messLog.join('\n') + '\nMuster darunter: A  B  C';
+    }
+    if (MESS) { messNote('Skript läuft'); setInterval(messShow, 1000); }
     function settle() {
       if (mode !== 'idle') return;
       if (filterPending) { filterPending = false; applyFilter(); return; }
@@ -945,6 +994,7 @@
     function dense() {
       if (!started || !DENS || (window.devicePixelRatio || 1) === DENS) return;
       if (mode !== 'idle' && mode !== 'pv') { resizePending = true; return; }   // Knall oder Umsortieren läuft: settle() holt es nach
+      messNote('Dichte nachgeführt');
       sizeCanvas(); bitmaps();
       slots.forEach(function (sl) { sl.b1 = sl.b2 = undefined; sl.fo = null; });   // Unschärfe-Stufen gehören zur alten Dichte
       dirty = true; paintIdle();
