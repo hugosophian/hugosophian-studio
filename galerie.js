@@ -837,7 +837,7 @@
     // ---------- Schleife ----------
     // Ein Takt für alles. Explosion und Sortieren laufen auf einer eigenen Uhr: pro gezeichnetem Bild höchstens
     // CONFIG.maxStep ms weiter. Stockt das Handy kurz, wird die Bewegung langsamer, aber es fehlt nie ein Stück.
-    var bt = 0, bangEnd = 0, gt = 0, bangFirst = false;
+    var bt = 0, bangEnd = 0, gt = 0, bangFirst = false, bangSwap = 0;
     function kick() { if (!raf) { dense(); last = 0; raf = requestAnimationFrame(frame); } }
     function frame(now) {
       raf = 0;
@@ -846,6 +846,7 @@
 
       if (mode === 'bang') {
         if (bangFirst) { bangFirst = false; bt = 0; } else bt += Math.min(dms, CONFIG.maxStep);
+        if (bangSwap && bt > bangSwap) { bangSwap = 0; freshNow(); }   // das Licht ist aus: noch einmal eine frische Fläche (Erklärung bei freshNow)
         paintBang(bt);
         if (bt >= bangEnd) { endBang(); return; }
         more = true;
@@ -896,21 +897,39 @@
       if (freshAn) { freshAn.onfinish = null; try { freshAn.cancel(); } catch (e) {} freshAn = null; }
       if (freshOld) { if (freshOld.parentNode) freshOld.parentNode.removeChild(freshOld); freshOld.width = freshOld.height = 0; freshOld = null; }   // alte Fläche freigeben (am iPhone ist der Speicher für Zeichenflächen knapp)
     }
-    function fresh() {
-      var n = document.createElement('canvas'), g;
-      freshEnd();
+    // Neue Fläche mit demselben Bild, UNTER der alten. Gibt die alte zurück (sie liegt noch darüber).
+    function freshSwap() {
+      var n = document.createElement('canvas'), g, o = cv;
       n.className = cv.className; n.setAttribute('aria-hidden', 'true');
       n.width = cv.width; n.height = cv.height; n.style.width = cv.style.width; n.style.height = cv.style.height;
       g = n.getContext('2d');
-      try { g.drawImage(cv, 0, 0); } catch (e) { return; }
+      try { g.drawImage(cv, 0, 0); } catch (e) { return null; }
+      cv.parentNode.insertBefore(n, cv);
+      cv = n; ctx = g; freshN++;
+      return o;
+    }
+    function fresh() {
+      freshEnd();
       // Die frische Fläche liegt UNTER der alten und steht still; die alte blendet darüber aus. Umgekehrt (frische blendet ein) zeigte
       // das iPhone auch die frische Fläche verkleinert, solange sie sich veränderte: In Hugos Aufnahme 7:10 stieg der Anteil harter
       // Kanten während der Blende nur von 5 auf 28 % und sprang an ihrem Ende in einem Bild auf 70 %.
-      cv.parentNode.insertBefore(n, cv);
-      freshOld = cv; cv = n; ctx = g; freshN++;
+      freshOld = freshSwap();
+      if (!freshOld) return;
       if (reduce || !freshOld.animate || !(CONFIG.freshFade > 0)) { freshEnd(); return; }
       freshAn = freshOld.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CONFIG.freshFade, easing: 'ease-in-out', fill: 'forwards' });
       freshAn.onfinish = freshEnd;
+    }
+    // FRISCHE FLÄCHE SCHON ZUM AUFTAUCHEN (5.12.2026, 07:37). Hugos Aufnahme 7:32 aus Safari mit der Mess-Anzeige: Das Prüfmuster auf der
+    // Galerie-Fläche ist vom ersten Bild des Auftauchens an verschmiert (96 ms nach dem Knall, bevor Texte und Menü-Knopf kommen), jede
+    // später angelegte Fläche ist scharf, auch wenn sie sich bewegt oder blendet, und bleibt es beim Ziehen und Zoomen. Der weiche
+    // Wechsel nach der Landung ruckte am iPhone trotzdem (Aufnahme 7:20: die alte Fläche wird beim Ausblenden in einem Bild klotzig).
+    // Darum tritt die frische Fläche schon an, bevor das Auftauchen malt – dann gibt es nach der Landung nichts mehr zu wechseln.
+    // Zweimal: beim Knall und noch einmal, sobald Lichtkugel und Nadel aus sind (sie malen als einzige mit dem Mischmodus «screen»;
+    // falls der die Fläche verkleinert, ist sie ab dort scharf, mitten im Flug der Karten). Ohne Blende, im selben Bild.
+    function freshNow() {
+      var o;
+      freshEnd(); o = freshSwap();
+      if (o) { if (o.parentNode) o.parentNode.removeChild(o); o.width = o.height = 0; }
     }
     var dirty = false, moving = false;
     function redraw() { dirty = true; kick(); }
@@ -947,6 +966,7 @@
       debrisEls.forEach(function (d) { longest = Math.max(longest, d.dur + d.dl); });
       bangEnd = Math.max(longest, CONFIG.sphereMs + CONFIG.fadeMs) + 20;
       mode = 'bang'; bangFirst = true;
+      bangSwap = Math.max(CONFIG.sphereMs + CONFIG.fadeMs, CONFIG.needleMs) + 20; freshNow();
       clearTimeout(bangT);
       bangT = setTimeout(function () { root.classList.add('is-in'); }, 300);
       setTimeout(mbShow, CONFIG.menuDelay);
