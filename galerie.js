@@ -837,7 +837,7 @@
     // ---------- Schleife ----------
     // Ein Takt für alles. Explosion und Sortieren laufen auf einer eigenen Uhr: pro gezeichnetem Bild höchstens
     // CONFIG.maxStep ms weiter. Stockt das Handy kurz, wird die Bewegung langsamer, aber es fehlt nie ein Stück.
-    var bt = 0, bangEnd = 0, gt = 0, bangFirst = false, bangSwap = 0;
+    var bt = 0, bangEnd = 0, gt = 0, bangFirst = false;
     function kick() { if (!raf) { dense(); last = 0; raf = requestAnimationFrame(frame); } }
     function frame(now) {
       raf = 0;
@@ -846,7 +846,6 @@
 
       if (mode === 'bang') {
         if (bangFirst) { bangFirst = false; bt = 0; } else bt += Math.min(dms, CONFIG.maxStep);
-        if (bangSwap && bt > bangSwap) { bangSwap = 0; freshNow(); }   // das Licht ist aus: noch einmal eine frische Fläche (Erklärung bei freshNow)
         paintBang(bt);
         if (bt >= bangEnd) { endBang(); return; }
         more = true;
@@ -924,8 +923,9 @@
     // später angelegte Fläche ist scharf, auch wenn sie sich bewegt oder blendet, und bleibt es beim Ziehen und Zoomen. Der weiche
     // Wechsel nach der Landung ruckte am iPhone trotzdem (Aufnahme 7:20: die alte Fläche wird beim Ausblenden in einem Bild klotzig).
     // Darum tritt die frische Fläche schon an, bevor das Auftauchen malt – dann gibt es nach der Landung nichts mehr zu wechseln.
-    // Zweimal: beim Knall und noch einmal, sobald Lichtkugel und Nadel aus sind (sie malen als einzige mit dem Mischmodus «screen»;
-    // falls der die Fläche verkleinert, ist sie ab dort scharf, mitten im Flug der Karten). Ohne Blende, im selben Bild.
+    // Ohne Blende, im selben Bild. Bestätigt in Hugos Aufnahme 7:46 (Safari, drei Ladevorgänge): Das Prüfmuster ist vom ersten Bild
+    // des Auftauchens an aufgelöst und bleibt es. Ein zweiter Wechsel mitten im Flug (Stand 07:38, für den Fall, dass das Licht des
+    // Knalls die Fläche verkleinert) war damit unnötig und kostete in der Aufnahme ein stehendes Bild; er ist wieder weg.
     function freshNow() {
       var o;
       freshEnd(); o = freshSwap();
@@ -966,7 +966,7 @@
       debrisEls.forEach(function (d) { longest = Math.max(longest, d.dur + d.dl); });
       bangEnd = Math.max(longest, CONFIG.sphereMs + CONFIG.fadeMs) + 20;
       mode = 'bang'; bangFirst = true;
-      bangSwap = Math.max(CONFIG.sphereMs + CONFIG.fadeMs, CONFIG.needleMs) + 20; freshNow();
+      freshNow();   // frische Zeichenfläche, bevor das Auftauchen malt (Erklärung bei freshNow)
       clearTimeout(bangT);
       bangT = setTimeout(function () { root.classList.add('is-in'); }, 300);
       setTimeout(mbShow, CONFIG.menuDelay);
