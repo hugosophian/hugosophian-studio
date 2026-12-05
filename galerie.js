@@ -874,7 +874,27 @@
       } else if (dirty || (mode === 'pv' && fading)) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet, scharfe Version blendet ein)
         paintIdle(); dirty = false; more = mode === 'pv' && fading;
       }
+      if (mode === 'bang' || mode === 'gather' || drag || moving) stale = true;
       if (more) raf = requestAnimationFrame(frame);
+      else if (stale && mode === 'idle') { stale = false; fresh(); }
+    }
+    // FRISCHE FLÄCHE, SOBALD DIE GALERIE RUHT (5.12.2026). Befund am iPhone, Safari und Chrome gleich (Hugos Bildschirmfotos und Aufnahmen
+    // mit der Mess-Anzeige): Die Fläche hat volle Auflösung (1179 Bildpunkte breit, Dichte 3), der Browser zeigt sie aber oft über einen
+    // Zwischenschritt mit 1 Bildpunkt pro CSS-Pixel – alle Karten unscharf (10 bis 26 % harte Kanten statt 80 bis 87 %). Nicht bei jedem
+    // Laden. Im Durchlauf der Mess-Anzeige half nichts an Einstellungen (Schleier, Mischmodus, transition, overflow, eigene Ebene,
+    // will-change); scharf wurde sie in dem Moment, in dem der Browser die Fläche neu anlegen musste (kurz ausgeblendet), und eine neu
+    // angelegte Fläche am selben Ort war von Anfang an scharf. Darum: Kommt die Galerie nach Bewegung zur Ruhe (Landung, Ziehen, Zoomen,
+    // Umsortieren), tritt eine neue Fläche mit demselben Bild an die Stelle der alten. Der Tausch geschieht in einem Zug, ohne leeres Bild.
+    var stale = false, freshN = 0;
+    function fresh() {
+      var n = document.createElement('canvas'), g;
+      n.className = cv.className; n.setAttribute('aria-hidden', 'true');
+      n.width = cv.width; n.height = cv.height; n.style.width = cv.style.width; n.style.height = cv.style.height;
+      g = n.getContext('2d');
+      try { g.drawImage(cv, 0, 0); } catch (e) { return; }
+      cv.parentNode.replaceChild(n, cv);
+      cv.width = cv.height = 0;   // alte Fläche sofort freigeben (am iPhone ist der Speicher für Zeichenflächen knapp)
+      cv = n; ctx = g; freshN++;
     }
     var dirty = false, moving = false;
     function redraw() { dirty = true; kick(); }
@@ -936,7 +956,7 @@
     // Zwei weitere Prüfmuster trennen die übrigen Möglichkeiten: D ist eine neue grosse Fläche, auf die auch ein Foto gemalt ist (wie
     // die Galerie-Fläche), E eine neue Fläche am selben Ort im Dokument wie die Galerie-Fläche (gleiche Klasse, gleiche Eltern).
     var MESS = /[?&]messen\b/.test(location.search), messEl = null, messEl2 = null, messB = null, messC = null, messD = null, messE = null, messLog = [], messT = {};
-    var messStep = '0 normal (Durchlauf beginnt 2.5 s nach der Landung)';
+    var messStep = '– (kein Durchlauf)';
     function messNote(was) {
       if (!MESS) return;
       messLog.push((performance.now() / 1000).toFixed(1) + ' s ' + was + ', Dichte ' + window.devicePixelRatio + (document.hidden ? ', verdeckt' : ''));
@@ -1005,7 +1025,7 @@
         cv.parentNode.insertBefore(messE, cv.nextSibling); messStripes(messE.getContext('2d'), Math.round(206 * DPR), Math.round(300 * DPR), DPR);
         messEl2.textContent = messStyles();
       }
-      messEl.textContent = 'SCHRITT ' + messStep +
+      messEl.textContent = 'FLÄCHE ERNEUERT: ' + freshN + '-mal · Schritt ' + messStep +
         '\nGalerie @' + (v ? v[1] : '?') + ' · ' + (b ? b[0] : '?') + ' · Dichte jetzt ' + window.devicePixelRatio + ', gebaut mit ' + DENS +
         '\nA Galerie-Fläche ' + cv.width + '×' + cv.height + ' auf ' + Math.round(r.width) + '×' + Math.round(r.height) + ' CSS · B ' + (messB ? messB.width + '×' + messB.height : '–') + ' · C ' + (messC ? messC.width + '×' + messC.height : '–') +
         (s0 && s0.img ? '\nKarte 1: Datei ' + s0.img.naturalWidth + ', Kartenbild aus ' + (s0.bmp ? s0.p.bmpN : '–') + ', gross ' + (s0.p.big ? s0.p.big.naturalWidth : 'noch nicht') : '') +
@@ -1040,7 +1060,7 @@
     if (MESS) { messNote('Skript läuft'); setInterval(messShow, 500); }
     function settle() {
       if (mode !== 'idle') return;
-      if (MESS && !messT.land) { messT.land = performance.now(); setTimeout(messRun, 2500); }
+      if (MESS && !messT.land) messT.land = performance.now();   // der Durchlauf (messRun) ist seit 5.12., 06:50 aus: Ursache gefunden, siehe fresh
       if (filterPending) { filterPending = false; applyFilter(); return; }
       if (resizePending) { resizePending = false; refit(); }
       dense();
