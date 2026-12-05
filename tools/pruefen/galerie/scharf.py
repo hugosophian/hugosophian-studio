@@ -1,13 +1,17 @@
 # Galerie: klein zuerst, dann von selbst scharf – misst erste Ansicht, Nachladen, Überblenden und die Bildschirmdichte.
-# Aufruf: scharf.py [handy|pc] [staging|lokal] [dichte]
+# Aufruf: scharf.py [handy|pc] [staging|lokal] [dichte] [mini500] [netz] [singer|model]
 #   staging = die Seite, wie sie auf Staging liegt · lokal = galerie.min.js aus dem Repo über die Staging-Seite gelegt
 #   dichte  = Start mit Bildschirmdichte 1, danach die echte Dichte bei gleicher Fenstergrösse (bleibt die Fläche unscharf?)
+#   mini500 = Website-Head so, als lüden die Karten die 500er (nur nötig, solange der Head auf Staging das noch nicht tut)
+#   netz    = gedrosselte Leitung (4 Mbit/s herunter, 100 ms Laufzeit), sonst die volle des Testrechners
 import asyncio, io, re, hashlib, base64, sys, os, json
 from playwright.async_api import async_playwright
 from PIL import Image, ImageFilter, ImageStat
 import numpy as np
 REPO = '/home/claude/hugosophian-studio/'
-URL = 'https://hugo-portfolio-daa8a9.webflow.io/creator'
+PFAD = '/singer' if 'singer' in sys.argv else '/model-2027' if 'model' in sys.argv else '/creator'
+URL = 'https://hugo-portfolio-daa8a9.webflow.io' + PFAD
+MINI = 'mini500' in sys.argv; NETZ = 'netz' in sys.argv
 DEV = 'pc' if 'pc' in sys.argv else 'handy'; LOKAL = 'lokal' in sys.argv; DICHTE = 'dichte' in sys.argv
 VW, VH, D = (1440, 900, 2) if DEV == 'pc' else (393, 729, 3)
 def sri(f): return 'sha384-' + base64.b64encode(hashlib.sha384(open(REPO + f, 'rb').read()).digest()).decode()
@@ -33,16 +37,22 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.on('console', lambda m: errs.append('console: ' + m.text[:160]) if m.type == 'error' else None)
         pg.on('response', lambda r: reqs.append((r.url, int(r.headers.get('content-length') or 0), r.status)) if r.request.resource_type == 'image' else None)
-        if LOKAL:
+        if LOKAL or MINI:
             async def doc(route):
                 r = await route.fetch(); t = await r.text(); k = t.find("F='galerie.min.js'")
-                m = re.search(r"I='(sha384-[^']+)'", t[k:k + 300]); t = t.replace(m.group(1), sri('galerie.min.js'))
+                if LOKAL: m = re.search(r"I='(sha384-[^']+)'", t[k:k + 300]); t = t.replace(m.group(1), sri('galerie.min.js'))
+                if MINI:
+                    a = "return version(u, need || (MOBILE.matches"; assert t.count(a) == 1; t = t.replace(a, "return version(u, need || 500 || (MOBILE.matches")
                 await route.fulfill(response=r, body=t)
-            await pg.route(lambda u: u.rstrip('/').endswith('/creator'), doc)
+            await pg.route(lambda u: u.rstrip('/').endswith(PFAD), doc)
+        if LOKAL:
             async def js(route): await route.fulfill(status=200, content_type='application/javascript', headers={'access-control-allow-origin': '*'}, body=open(REPO + 'galerie.min.js', encoding='utf-8').read())
             await pg.route(re.compile(r'galerie\.min\.js'), js)
+        if NETZ:
+            cdp0 = await ctx.new_cdp_session(pg); await cdp0.send('Network.enable')
+            await cdp0.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 100, 'downloadThroughput': 500000, 'uploadThroughput': 375000})
         await pg.goto(URL, wait_until='domcontentloaded', timeout=60000)
-        name = '%s-%s%s' % (DEV, 'lokal' if LOKAL else 'staging', '-dichte' if DICHTE else '')
+        name = '%s-%s%s%s%s%s' % (DEV, 'lokal' if LOKAL else 'staging', '-dichte' if DICHTE else '', '-mini500' if MINI else '', '-netz' if NETZ else '', PFAD.replace('/', '-') if PFAD != '/creator' else '')
         if DICHTE:
             await pg.wait_for_timeout(6500)
             print(name, '| nach dem Start:', await pg.evaluate("[devicePixelRatio, document.querySelector('.gx-canvas').width, document.querySelector('.gx-canvas').height]"))

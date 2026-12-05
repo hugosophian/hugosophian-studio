@@ -605,7 +605,10 @@
       if (!from) { sl.bmp = null; return; }
       var src = from, sw = from.naturalWidth, sh = from.naturalHeight;
       try {
-        while (sw > W * 2.2 && sh > H * 2.2) {   // grosse Bilder in Stufen halbieren (sauberer als ein grosser Schritt)
+        // Grosse Bilder in Stufen halbieren (sauberer als ein grosser Schritt), aber erst ab dem 3.4-Fachen (bis 5.12.2026: 2.2-fach).
+        // Grund: Seit die Karten als 500er starten, wird das Ruhebild aus der 1600er gemalt. Mit einer Halbierung davor war es am Computer
+        // 4 % weicher als früher aus der 800er (Feinzeichnung 5.59 statt 5.83), ohne sie 5.79; am Handy 8.48 statt 8.35 (Test-Chrome).
+        while (sw > W * 3.4 && sh > H * 3.4) {
           var t = document.createElement('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2);
           var tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(src, 0, 0, t.width, t.height);
           src = t; sw = t.width; sh = t.height;
@@ -657,14 +660,20 @@
     function pumpDec() {
       if (decBusy || !decQ.length || (mode !== 'idle' && mode !== 'pv')) return;
       decBusy = true;
+      decQ.sort(function (a, b) { return (a[0].ord || 0) - (b[0].ord || 0); });   // von der Mitte nach aussen (Reihenfolge aus autoSharp), nicht in der Reihenfolge, in der die Dateien ankamen
       var e = decQ.shift(), t = e[1];
       (t.decode ? t.decode() : Promise.resolve()).catch(function () {}).then(function () { decBusy = false; arrive(e[0], t); pumpDec(); });
     }
     // Eine grössere Version ist da: merken (p.imgs aufsteigend, p.big = die grösste). drawCard blendet weich vom bisherigen Bild auf das
     // neue (sl.fo), wo das neue gebraucht wird: Lage und Grösse bleiben gleich, nur die Feinzeichnung kommt dazu.
-    // Das Ruhebild (100 %) bleibt aus der Datei der Karte gemalt, solange sie reicht (bmpFrom). Gemessen 4.12.2026 bei gleicher Anordnung:
-    // aus der 1600er neu gemalt war es am Computer 4 % weicher (Feinzeichnung 5.59 statt 5.83), am Handy gleich (8.35 statt 8.32) – die
-    // Datei der Karte ist dort schon die schärfste Quelle. Die grössere Version wirkt beim Reinzoomen und in der Vorschau.
+    // MINI-BILDER ZUERST, DANN ÜBERALL DIE SCHARFEN (Hugo 5.12.2026, 06:09 und 06:37, 08:01: «du kannst auch die 500er Bilder nutzen»):
+    // Die Karten laden seit 5.12. die 500er (Website-Head, PG.lib). Die reicht für das Ruhebild nicht (bmpFrom), darum wird das
+    // Kartenbild neu aus der 1600er gemalt, sobald sie da ist, und blendet in sharpFade weich über das bisherige: jede Karte, auch
+    // ausserhalb des Bildschirms, von der Mitte nach aussen (autoSharp, pumpDec). Reicht die Datei der Karte (Head ohne PG.lib),
+    // bleibt das Ruhebild aus ihr gemalt, und die grössere Version wirkt nur beim Reinzoomen und in der Vorschau.
+    // Zeitpunkt: gleich nach der Landung, nicht schon im Flug. Am iPhone sind die 1600er 0.05 bis 0.3 s nach der Landung ausgepackt
+    // (Hugos Aufnahmen 7:32 und 7:46); das Auspacken im Flug brächte höchstens diese Zehntel und kostet dort Bilder (schon ein
+    // einzelner Flächenwechsel im Flug liess in der Aufnahme 7:46 ein Bild stehen).
     var sharp1 = false;
     function arrive(p, t) {
       if (p.big && p.big.naturalWidth >= t.naturalWidth) return;
@@ -702,6 +711,7 @@
         var out = Math.max(0, f.x - hw - VW, -f.x - hw) + Math.max(0, f.y - hh - VH, -f.y - hh);   // 0 = die Karte liegt im Bild
         return { sl: sl, k: out > 0 ? 1e5 + out : Math.hypot(f.x - VW / 2, f.y - VH / 2) };
       }).sort(function (a, b) { return a.k - b.k; });
+      autoQ.forEach(function (q, i) { q.sl.p.ord = i + 1; });
       autoNext();
     }
     function autoNext() {
