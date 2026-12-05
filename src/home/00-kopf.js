@@ -29,6 +29,12 @@
    und a.hp-intro-open (gleiches Aussehen wie im Designer). Farben: CSS-Variablen --hp-side-bg (Standard weiss), --hp-side-fg (Standard schwarz).
    Optional am Abschnitt: data-hp-links='{"kunst":"/lab-creator"}' (Name → anderer Link, zum Testen)
    ============================================================ */
-(function () {
+(window.hs = window.hs || { m: {}, modul: function (n, f) { this.m[n] = f; } }).modul('start', function (S, wurzel, K) {
   'use strict';
+  // MODUL «start» (seit dem Umbau auf Barba.js, 5.12.2026): startet, wenn die Startseite geladen oder vom Unterbau eingesetzt wird (kern.js).
+  // S = Lebenszyklus der Seite, wurzel = Element «Seite», K = woher man kommt (K.zurueck: Zurück oder Vor im Browser).
+  // Zeitgeber, Bild-Schleifen und Beobachter dieser Seite laufen über den Lebenszyklus S des Unterbaus (kern.js, Teil 10): Wird die Seite
+  // verlassen, enden sie von selbst; liegt sie im Hintergrund, ruhen sie. Darum heissen sie hier wie die des Browsers, sind aber die von S.
+  var setTimeout = S.zeit, clearTimeout = S.zeitAus, setInterval = S.takt, clearInterval = S.taktAus, requestAnimationFrame = S.bild, cancelAnimationFrame = S.bildAus,
+      MutationObserver = S.Beobachter.Mutation, ResizeObserver = S.Beobachter.Resize, IntersectionObserver = S.Beobachter.Intersection;
 

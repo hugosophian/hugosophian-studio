@@ -56,8 +56,8 @@
     }
     function linesKick() { if (!linesRaf) linesRaf = requestAnimationFrame(linesTick); }
     infoPanel.addEventListener('scroll', linesKick, { passive: true });
-    window.addEventListener('resize', function () { if (linesOrig && root.classList.contains('is-info')) { infoText.innerHTML = linesOrig; infoLines(); wordsT0 = 0; linesKick(); } });
-    window.addEventListener('resize', stuckCheck);
+    S.an(window, 'resize', function () { if (linesOrig && root.classList.contains('is-info')) { infoText.innerHTML = linesOrig; infoLines(); wordsT0 = 0; linesKick(); } });
+    S.an(window, 'resize', stuckCheck);
     info.appendChild(infoBg); info.appendChild(infoPanel); info.appendChild(infoSbW); info.appendChild(infoFix); infoSb = makeSbar(infoSbW); root.appendChild(info);
     setDialog(info, false);
 

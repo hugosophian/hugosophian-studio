@@ -7,7 +7,7 @@
       msMark('ab');
       moved = false;
     });
-    window.addEventListener('pointermove', function (e) {
+    S.an(window, 'pointermove', function (e) {
       if (!down || e.pointerId !== down.id) return;
       var dy = e.clientY - down.y;
       if (!moved) {
@@ -30,8 +30,8 @@
         setTimeout(function () { infoFrom = { x: tx, y: ty, t: tb0 }; openInfo(); }, (reduce || !CONFIG.aboutSun) ? 0 : 200);
       }   // Hugo 23.11.: About öffnet 0.2 s später, damit die Welle zuerst sichtbar ist; die Sonne kommt von dieser Stelle
     }
-    window.addEventListener('pointerup', function (e) { release(e, false); });
-    window.addEventListener('pointercancel', function (e) { release(e, true); });
+    S.an(window, 'pointerup', function (e) { release(e, false); });
+    S.an(window, 'pointercancel', function (e) { release(e, true); });
     root.addEventListener('dragstart', function (e) { e.preventDefault(); });
     root.addEventListener('touchstart', function (e) {
       if (desk || e.touches.length !== 1 || busy()) return;
@@ -58,7 +58,7 @@
     }, { passive: false });
 
     // Tastatur
-    document.addEventListener('keydown', function (e) {
+    S.an(document, 'keydown', function (e) {
       if (html.classList.contains('menu-open')) return;
       if (e.key === 'Escape') { if (root.classList.contains('is-info')) closeInfo(); else if (desk) setHov(-1); return; }
       if (busy()) return;

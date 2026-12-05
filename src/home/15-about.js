@@ -47,7 +47,7 @@
       tween(ip, 0, CONFIG.infoMs, easeInfo);
       root.classList.add('is-info'); setDialog(info, true);
       mbPop(true);
-      if (s.href && !s.pref) { s.pref = true; var l = document.createElement('link'); l.rel = 'prefetch'; l.href = s.href; document.head.appendChild(l); }
+      if (s.href && !s.pref) { s.pref = true; if (window.hs && hs.vorladen) hs.vorladen(s.href); }
     }
     function closeInfoPlain() {
       if (!root.classList.contains('is-info')) return;
@@ -84,19 +84,6 @@
       var c = tClone, o = tOrig; tClone = null; tOrig = null; clearTimeout(infoT);
       c.remove();
       if (o) { o.style.visibility = ''; if (!reduce && o.animate) try { o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); } catch (er) {} }
-    }
-    // About ohne Animation schliessen (Rückkehr aus der Galerie)
-    function infoInstantClose() {
-      if (!root.classList.contains('is-info') && !infoSlide) return;
-      root.classList.remove('is-info', 'hp-info-anim'); setDialog(info, false);
-      clearTimeout(infoT); iz.a = ix.a = ip.a = null; iz.v = 0; ix.v = 0; ip.v = 1; infoClosing = false;
-      if (infoSlide) { infoSlide.el.style.transform = 'translate3d(0,0,0)'; if (infoSlide.media) infoSlide.media.style.transform = 'scale(' + CONFIG.imgBase + ')'; infoSlide = null; }
-      if (tClone) { tClone.remove(); tClone = null; }
-      if (tOrig) { tOrig.style.visibility = ''; tOrig = null; }
-      info.style.transition = 'none'; info.getBoundingClientRect(); info.style.transition = '';   // sofort weg, ohne 1.5 s Nachlauf
-      applyPanel(); if (brand) brand.classList.remove('hp-on-white');
-      mbPop(false);
-      kick();
     }
     function openInfo() {
       if (!CONFIG.aboutSun) { openInfoPlain(); return; }
@@ -199,7 +186,7 @@
       root.classList.add('is-info'); setDialog(info, true);
       brandTopOn(); brandTopFade();
       mbPop(true);
-      if (s.href && !s.pref) { s.pref = true; var l = document.createElement('link'); l.rel = 'prefetch'; l.href = s.href; document.head.appendChild(l); }   // Audit 24.11.: nur einmal pro Bereich (vorher bei jedem Öffnen ein weiteres <link>)
+      if (s.href && !s.pref) { s.pref = true; if (window.hs && hs.vorladen) hs.vorladen(s.href); }   // Audit 24.11.: nur einmal pro Bereich (vorher bei jedem Öffnen ein weiteres <link>)
     }
     function closeInfo() {
       if (!CONFIG.aboutSun) { closeInfoPlain(); return; }

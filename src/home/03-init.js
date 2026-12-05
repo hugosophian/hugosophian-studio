@@ -5,6 +5,11 @@
     var stage = root.querySelector('.hp-stage');
     if (!stage) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Merker des Unterbaus (früher sessionStorage): hp-return = Bereich, bei dem die Seite startet; hp-backin = man kommt über den Bereichsnamen der Galerie.
+    var mZiel = S.merker.getItem('hp-return'), mBackin = !!S.merker.getItem('hp-backin');
+    S.merker.removeItem('hp-return'); S.merker.removeItem('hp-backin');
+    // Zurück oder Vor im Browser: Die Seite steht sofort da, ohne Ladeanimation und beim Bereich, bei dem man sie verliess (wie früher aus dem Speicher des Browsers).
+    var wieder = !!K.zurueck;
     // ---------- Messanzeige ?hp-ms=1 (30.11.2026): Zahlen vom echten Gerät, zum Ablesen aus einer Bildschirmaufnahme ----------
     //   js    Rechenzeit der Seite je Bild (Mittel / grösste der letzten 30), in ms
     //   bild  Abstand der Bilder (Mittel / grösster), dahinter wie viele der letzten 30 über 20 ms lagen

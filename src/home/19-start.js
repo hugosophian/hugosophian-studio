@@ -84,11 +84,11 @@
     var fitSidesT = 0;
     function fitSidesSoon() { clearTimeout(fitSidesT); fitSidesT = setTimeout(fitSides, 150); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSidesSoon); else fitSidesSoon();
-    window.addEventListener('load', fitSidesSoon);
-    window.addEventListener('resize', function () { sizeDirty = mobDirty = true; brandL = -1; fitTitles(); render(); fitSidesSoon(); });
-    window.addEventListener('scroll', function () { stageBox = null; }, { passive: true });
+    S.an(window, 'load', fitSidesSoon);
+    S.an(window, 'resize', function () { sizeDirty = mobDirty = true; brandL = -1; fitTitles(); render(); fitSidesSoon(); });
+    S.an(window, 'scroll', function () { stageBox = null; }, { passive: true });
     if (window.ResizeObserver) try { new ResizeObserver(function () { sizeDirty = mobDirty = true; brandL = -1; }).observe(stage); sizeRO = true; } catch (er) {}   // die Bühne kann auch ohne Fensteränderung wachsen (Leisten, Zoom)
-    window.addEventListener('pageshow', function (e) { if (e.persisted) { mobDirty = true; brandL = -1; render(); if (!introOn) mbShow(); } });
+    S.an(window, 'pageshow', function (e) { if (e.persisted) { mobDirty = true; brandL = -1; render(); if (!introOn) mbShow(); } });
     fitViewport();
   }
 
@@ -97,7 +97,7 @@
   // wirklich sichtbaren Bereich binden (ein unsichtbares, festes Element über die ganze Höhe misst ihn).
   // Prüfwerte einblenden: einmal hugosophian.studio/#diag öffnen (wieder aus: #nodiag).
   function fitViewport() {
-    var hp = document.querySelector('[data-hp]');
+    var hp = wurzel.querySelector('[data-hp]');
     if (!hp || !document.body) return;
     var probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:1px;visibility:hidden;pointer-events:none;z-index:-1';
@@ -151,10 +151,10 @@
       }
     }
     sync();
-    ['resize', 'orientationchange', 'pageshow', 'load', 'touchend'].forEach(function (ev) { window.addEventListener(ev, function () { sync(); setTimeout(sync, 120); }); });
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', sync);
+    ['resize', 'orientationchange', 'pageshow', 'load', 'touchend'].forEach(function (ev) { S.an(window, ev, function () { sync(); setTimeout(sync, 120); }); });
+    if (window.visualViewport) S.an(window.visualViewport, 'resize', sync);
     // nach dem Laden bzw. nach dem Seitenübergang (≈ 0.9 s) sicherheitshalber auch einmal
-    window.addEventListener('pageshow', nudge);
+    S.an(window, 'pageshow', nudge);
     setTimeout(nudge, 400); setTimeout(nudge, 1300);
     if (touch) setInterval(sync, 400);   // nur Handy/Tablet (Leisten von Safari); am Computer meldet «resize» jede Änderung, dort würde das Nachmessen nur stören
   }

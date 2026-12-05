@@ -6,7 +6,7 @@
     // Ausserhalb der Wellen ist die Leinwand durchsichtig, man sieht das normale Bild.
     var ripple = (function () {
       if (reduce) return null;
-      var cv = document.createElement('canvas'), c = null;
+      var cv = S.neu('canvas'), c = null;
       cv.className = 'hp-ripple'; cv.setAttribute('aria-hidden', 'true');
       // liegt im berührten Bild, direkt über dem Foto und unter der Überschrift; wird mit dem Bild beschnitten
       cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
@@ -536,7 +536,7 @@
         if (cv.parentNode !== stage) stage.appendChild(cv);
         cv.style.zIndex = '4';
       }
-      var comp = document.createElement('canvas'), cctx = comp.getContext('2d'), compSig = '', compOk = false, compCrop = null, compFull = false;
+      var comp = S.neu('canvas'), cctx = comp.getContext('2d'), compSig = '', compOk = false, compCrop = null, compFull = false;
       function srcOf(img) { return img && (img.currentSrc || img.src); }
       function loadAll() {
         slides.forEach(function (sl) {
@@ -547,7 +547,7 @@
             // Hugo 25.11. (17:19): erst entpacken lassen (decode, nicht im Haupt-Thread) und in einer ruhigen Lücke kopieren –
             // beim ersten Start musste Safari sonst genau beim Aufprall das ganze Foto entpacken (Stillstand)
             function mk() {
-              try { var nw = e.im.naturalWidth, nh = e.im.naturalHeight, k = Math.min(1, (weak ? 1400 : 1800) / Math.max(nw, nh)); var sc0 = document.createElement('canvas'); sc0.width = Math.round(nw * k); sc0.height = Math.round(nh * k); sc0.getContext('2d').drawImage(e.im, 0, 0, sc0.width, sc0.height); e.sm = sc0; } catch (er) {}
+              try { var nw = e.im.naturalWidth, nh = e.im.naturalHeight, k = Math.min(1, (weak ? 1400 : 1800) / Math.max(nw, nh)); var sc0 = S.neu('canvas'); sc0.width = Math.round(nw * k); sc0.height = Math.round(nh * k); sc0.getContext('2d').drawImage(e.im, 0, 0, sc0.width, sc0.height); e.sm = sc0; } catch (er) {}
               e.ok = true; compSig = '';
               idle(function () { upHi(e); });   // Hugo 25.11. (20:54): danach das Foto in voller Schärfe auf die Grafikkarte (eigene ruhige Lücke)
             }
@@ -571,7 +571,7 @@
           var dm = Math.min(weak ? 2 : 3, window.devicePixelRatio || 1), sW = Math.max(screen.width || 0, W) * dm * 1.15, sH = Math.max(screen.height || 0, H) * dm * 1.15;
           var cap = Math.min(maxTex, desk ? 4096 : (weak ? 1600 : 2560));
           var k = Math.min(1, Math.max(sW / nw, sH / nh), cap / Math.max(nw, nh)), src = e.im;
-          if (k < 0.999) { src = document.createElement('canvas'); src.width = Math.max(1, Math.round(nw * k)); src.height = Math.max(1, Math.round(nh * k)); var x2 = src.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.drawImage(e.im, 0, 0, src.width, src.height); }
+          if (k < 0.999) { src = S.neu('canvas'); src.width = Math.max(1, Math.round(nw * k)); src.height = Math.max(1, Math.round(nh * k)); var x2 = src.getContext('2d'); x2.imageSmoothingQuality = 'high'; x2.drawImage(e.im, 0, 0, src.width, src.height); }
           var t = c.createTexture(); c.bindTexture(c.TEXTURE_2D, t);
           c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MIN_FILTER, c.LINEAR); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MAG_FILTER, c.LINEAR);
           c.texParameteri(c.TEXTURE_2D, c.TEXTURE_WRAP_S, c.CLAMP_TO_EDGE); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_WRAP_T, c.CLAMP_TO_EDGE);
@@ -858,7 +858,7 @@
           var vis = on && sl.vis && sl !== direct;
           if (!sl.fx) {
             if (!vis) return;
-            var f = document.createElement('canvas'); f.className = 'hp-fx'; f.setAttribute('aria-hidden', 'true');
+            var f = S.neu('canvas'); f.className = 'hp-fx'; f.setAttribute('aria-hidden', 'true');
             f.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;';
             if (sl.media && sl.media.nextSibling) sl.el.insertBefore(f, sl.media.nextSibling); else sl.el.appendChild(f);
             sl.fx = f; sl.fxc = f.getContext('2d');

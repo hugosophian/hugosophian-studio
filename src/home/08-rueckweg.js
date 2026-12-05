@@ -2,9 +2,9 @@
     // Die Galerie schaltet ab wie ein Röhren-TV und der Lichtpunkt geht dort aus. Hier keine Ladeanimation: Die Seite
     // bleibt schwarz, bis die Bilder bereit sind, dann blenden sie ein, beim Bild des Bereichs (hp-return).
     // Computer: die Bilder gleiten stufenweise von links nach rechts weich seitlich herein. Handy: aus dem Schwarz faden.
-    // Seiten-Head: html.hp-backin versteckt [data-hp], bis dieser Code übernimmt.
-    var backIn = false;
-    try { backIn = html.classList.contains('hp-backin') || !!sessionStorage.getItem('hp-backin'); sessionStorage.removeItem('hp-backin'); } catch (e) {}
+    // Seiten-Head: html.hp-backin versteckt [data-hp], bis backFade übernimmt.
+    var backIn = mBackin;
+    if (backIn) html.classList.add('hp-backin');   // [data-hp] bleibt schwarz, bis backFade einblendet (Stil im Seiten-Head)
     function backFade() {
       var go = function () {
         if (go.done) return; go.done = true;
@@ -28,18 +28,17 @@
     function startIntro() {
       // Hugo 09:36 (Video): startIntro läuft zweimal → das Einblenden begann zweimal (Bild kurz da, wieder schwarz, nochmal). Nur einmal.
       if (backIn) { backIn = false; introOn = false; backHold = true; endIntro(); render(); backFade(); return; }   // zurück aus der Galerie: einblenden statt Ladeanimation
+      if (wieder) { wieder = false; introOn = false; endIntro(); render(); return; }   // Zurück/Vor im Browser: sofort da
       if (!introOn) { render(); return; }
       root.classList.add('hp-run');
       var imgs = slides.map(function (s) { return s.img; }).filter(Boolean);
       var done = false;
       function go2() {
         if (done) return; done = true;
-        // Kommt man über „zum Studio“ (Seite gleitet nach oben weg), setzt die Animation leicht versetzt ein
-        var d = document.documentElement.classList.contains('hs-vt-studio') ? CONFIG.vtDelay : 0;
         setTimeout(function () {
           if (LD) LD.ready(function () { introT0 = 0; kick(); });   // Ladeanimation: erst wenn der Schriftzug lange genug leuchtete
           else { introT0 = 0; kick(); }
-        }, d);
+        }, 0);
       }
       Promise.all(imgs.map(function (im) {
         return im.decode ? im.decode().catch(function () {}) : Promise.resolve();

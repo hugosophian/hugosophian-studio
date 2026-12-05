@@ -99,7 +99,7 @@
     var backHold = false;
     function dsunWall() { if (sun && desk && !introOn && !dsunLive && !backHold) { sunHome(); sun.start(); } }
     var dsunRz = 0;
-    window.addEventListener('resize', function () { clearTimeout(dsunRz); dsunRz = setTimeout(dsunWall, 120); });
+    S.an(window, 'resize', function () { clearTimeout(dsunRz); dsunRz = setTimeout(dsunWall, 120); });
     function dsunArm() {
       clearTimeout(dsunT);
       if (!sun || !desk || busy() || hov < 0 || dsunOn) return;

@@ -12,6 +12,6 @@
       fitTitles(); render();
       mbShow();
     }
-    if (deskMQ.addEventListener) deskMQ.addEventListener('change', setMode); else if (deskMQ.addListener) deskMQ.addListener(setMode);
+    if (deskMQ.addEventListener) S.an(deskMQ, 'change', setMode);
 
 
