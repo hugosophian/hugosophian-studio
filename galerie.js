@@ -676,6 +676,7 @@
         if (ob && bmpFrom(sl).naturalWidth !== p.bmpN) { bitmap(sl); if (!sl.bmp) sl.bmp = p.bmp = ob; }   // die Datei der Karte reicht nicht: Kartenbild aus der neuen Version (misslingt es, bleibt das bisherige)
         if (!reduce && CONFIG.sharpFade > 0) sl.fo = { im: old, b: sl.bmp !== ob ? ob : null, t: performance.now() };
       }
+      if (MESS) { messT.sN = performance.now(); messT.s1 = messT.s1 || messT.sN; messT.n = (messT.n || 0) + 1; }
       if (!sharp1) { sharp1 = true; mark('gx-scharf-erstes'); }
       if (!autoQ.length && !autoN && !decQ.length) mark('gx-scharf-alle');
       redraw();
@@ -823,7 +824,7 @@
         ctx.strokeRect(q.x - hw, q.y - hh, hw * 2, hh * 2);
       }
       ctx.globalAlpha = 1;
-      if (MESS) { messStripes(ctx, Math.round(6 * DPR), Math.round(250 * DPR), DPR); messShow(); }
+      if (MESS) { messStripes(ctx, Math.round(6 * DPR), Math.round(300 * DPR), DPR); messShow(); }
     }
     // Lage einer Karte auf dem Bildschirm als Rechteck (für die Vorschau)
     function slotRect(sl) {
@@ -924,18 +925,24 @@
     //  – Umsortieren mitten in der Explosion: erst fertig fliegen lassen, dann zurück in den Punkt (vorher sprangen die Karten)
     //  – Handy gedreht: neu einpassen (vorher blieb die Fläche im alten Format, verzerrt und halb leer)
     var filterPending = false, resizePending = false;
-    // MESS-ANZEIGE (nur mit ?messen in der Adresse; Hugos Regel: Mess-Anzeige bauen statt raten). 5.12.2026: Auch mit dense() blieb die
-    // Fläche in Chrome am iPhone bei 1 Bildpunkt pro CSS-Pixel (Hugos Bildschirmfoto 5:49: 12 % harte Kartenkanten, 3er-Raster 0.72), der
-    // Hinweis daneben war scharf. Die Anzeige schreibt hin, welche Dichte der Browser wann gemeldet hat und wie gross die Fläche wirklich
-    // ist. Dazu drei Prüfmuster aus 1 Bildpunkt breiten Streifen: A auf der Galerie-Fläche, B auf einer kleinen neuen Fläche, C auf einer
-    // neuen Fläche so gross wie der Bildschirm. Sind die Streifen im Bildschirmfoto einzeln zu sehen, kommt diese Fläche Punkt für Punkt an.
-    var MESS = /[?&]messen\b/.test(location.search), messEl = null, messB = null, messC = null, messLog = [];
+    // MESS-ANZEIGE (nur mit ?messen in der Adresse; Hugos Regel: Mess-Anzeige bauen statt raten).
+    // 5.12.2026, 05:49: Auch mit dense() blieb die Fläche am iPhone bei 1 Bildpunkt pro CSS-Pixel. 06:02/06:03, erste Mess-Anzeige, Chrome
+    // und Safari gleich: Der Browser meldet von Anfang an Dichte 3, die Fläche hat 1179 Bildpunkte Breite – gezeigt wird sie trotzdem
+    // verkleinert (Prüfmuster A: Streifen zu Grau verschmiert). Eine neue Fläche gleicher Grösse (C) und eine kleine (B) kommen Punkt für
+    // Punkt an. Es liegt also nicht an der Dichte und nicht an der Grösse, sondern daran, wie der Browser genau diese Fläche zeigt.
+    // Darum der Durchlauf: 2.5 s nach der Landung schaltet die Anzeige nacheinander einen Verdächtigen aus (Schritt steht oben im Feld),
+    // stellt ihn zurück und nimmt den nächsten; die letzten drei Schritte bleiben. In einer Bildschirmaufnahme zeigt Muster A, bei welchem
+    // Schritt die Streifen einzeln sichtbar werden. Dazu ein zweites Feld: was an der Fläche und ihren Eltern vom Üblichen abweicht.
+    // Zwei weitere Prüfmuster trennen die übrigen Möglichkeiten: D ist eine neue grosse Fläche, auf die auch ein Foto gemalt ist (wie
+    // die Galerie-Fläche), E eine neue Fläche am selben Ort im Dokument wie die Galerie-Fläche (gleiche Klasse, gleiche Eltern).
+    var MESS = /[?&]messen\b/.test(location.search), messEl = null, messEl2 = null, messB = null, messC = null, messD = null, messE = null, messLog = [], messT = {};
+    var messStep = '0 normal (Durchlauf beginnt 2.5 s nach der Landung)';
     function messNote(was) {
       if (!MESS) return;
       messLog.push((performance.now() / 1000).toFixed(1) + ' s ' + was + ', Dichte ' + window.devicePixelRatio + (document.hidden ? ', verdeckt' : ''));
       if (messLog.length > 7) messLog.shift();
     }
-    function messStripes(g, x, y, d) {   // 40 × 24 CSS-Pixel: links senkrechte, rechts waagrechte Streifen
+    function messStripes(g, x, y, d) {   // 40 × 24 CSS-Pixel: links senkrechte, rechts waagrechte Streifen, je 1 Bildpunkt breit
       var i, w = Math.round(20 * d), h = Math.round(24 * d);
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
       for (i = 0; i < w; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + i, y, 1, h); }
@@ -947,31 +954,93 @@
       c.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;width:' + w + 'px;height:' + h + 'px;' + css;
       document.body.appendChild(c); return c;
     }
+    function messBox(css) {
+      var e = document.createElement('pre'); e.setAttribute('aria-hidden', 'true');
+      e.style.cssText = 'position:fixed;left:6px;z-index:99999;margin:0;padding:5px 7px;max-width:calc(100vw - 12px);box-sizing:border-box;background:rgba(0,0,0,.85);color:#fff;font:10px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none;text-transform:none;letter-spacing:0;' + css;
+      document.body.appendChild(e); return e;
+    }
+    function messStyles() {   // was am Aussehen der Fläche und ihrer Eltern vom Üblichen abweicht
+      var out = [], e = cv, c, a, n = 0;
+      while (e && e.nodeType === 1 && n++ < 9) {
+        c = getComputedStyle(e); a = [];
+        if (c.opacity !== '1') a.push('opacity ' + c.opacity);
+        if (c.filter && c.filter !== 'none') a.push('filter ' + c.filter);
+        if ((c.webkitBackdropFilter || c.backdropFilter || 'none') !== 'none') a.push('backdrop');
+        if (c.transform !== 'none') a.push('transform');
+        if (c.mixBlendMode !== 'normal') a.push('blend ' + c.mixBlendMode);
+        if (c.isolation !== 'auto') a.push('isolation');
+        if (c.willChange !== 'auto') a.push('will-change ' + c.willChange);
+        if (c.contain && c.contain !== 'none') a.push('contain ' + c.contain);
+        if (c.clipPath !== 'none') a.push('clip-path');
+        if ((c.webkitMaskImage || c.maskImage || 'none') !== 'none') a.push('mask');
+        if (c.overflow !== 'visible') a.push('overflow ' + c.overflow);
+        if (parseFloat(c.borderRadius)) a.push('radius');
+        if (c.position !== 'static') a.push(c.position + (c.zIndex !== 'auto' ? ' z' + c.zIndex : ''));
+        if (c.viewTransitionName && c.viewTransitionName !== 'none') a.push('vt ' + c.viewTransitionName);
+        out.push(e.tagName.toLowerCase() + (e.className && e.className.split ? '.' + e.className.split(' ')[0] : '') + ': ' + (a.join(', ') || '–'));
+        e = e.parentNode;
+      }
+      var v = document.querySelector('.mw-veil'), vs = v && getComputedStyle(v), vr = v && v.getBoundingClientRect(), t = root.querySelector('.lib-top');
+      var an = document.getAnimations ? document.getAnimations() : [], nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      out.push('Schleier: ' + (v ? Math.round(vr.width) + '×' + Math.round(vr.height) + ' bei ' + Math.round(vr.top) + ', opacity ' + vs.opacity + ', z' + vs.zIndex + ', ' + vs.position : 'keiner'));
+      out.push('Text oben: ' + (t ? 'blend ' + getComputedStyle(t).mixBlendMode + ', z' + getComputedStyle(t).zIndex : '–') + ' · Animationen: ' + an.length +
+        (an.length ? ' (' + an.slice(0, 3).map(function (x) { return (x.animationName || x.transitionProperty || '?') + ' ' + x.playState; }).join(', ') + ')' : ''));
+      out.push('Aufruf: ' + (nav ? nav.type : '?') + ', von ' + (document.referrer ? document.referrer.replace(/^https?:\/\/[^\/]+/, '') || '/' : 'aussen'));
+      return out.join('\n');
+    }
     function messShow() {
       if (!MESS || !DENS) return;
-      var d = Math.min(window.devicePixelRatio || 1, 3), r = cv.getBoundingClientRect(), vv = window.visualViewport, s0 = slots[0];
+      var d = Math.min(window.devicePixelRatio || 1, 3), r = cv.getBoundingClientRect(), s0 = slots[0];
       var b = /CriOS\/\d+|FxiOS\/\d+|EdgiOS\/\d+|Version\/[\d.]+|Chrome\/\d+/.exec(navigator.userAgent), v = /[@\/]([0-9a-f]{7})[0-9a-f]{33}\//.exec(SRC);
-      if (!messEl) {
-        messEl = document.createElement('pre'); messEl.setAttribute('aria-hidden', 'true');
-        messEl.style.cssText = 'position:fixed;left:6px;top:64px;z-index:99999;margin:0;padding:6px 8px;max-width:calc(100vw - 12px);box-sizing:border-box;background:rgba(0,0,0,.85);color:#fff;font:10px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none';
-        document.body.appendChild(messEl);
-      }
+      if (!messEl) { messEl = messBox('top:64px;'); messEl2 = messBox('top:336px;font-size:8px;'); }
       if ((mode === 'idle' || mode === 'pv') && (!messB || messB._d !== d)) {   // neue Flächen erst nach der Landung anlegen, mit der Dichte von jetzt
-        if (messB) { messB.remove(); messC.remove(); }
-        messB = messCanvas('left:56px;top:250px;', 40, 24, d); messStripes(messB.getContext('2d'), 0, 0, d);
-        messC = messCanvas('left:0;top:0;', window.innerWidth, window.innerHeight, d); messStripes(messC.getContext('2d'), Math.round(106 * d), Math.round(250 * d), d);
+        if (messB) { messB.remove(); messC.remove(); messD.remove(); messE.remove(); }
+        messB = messCanvas('left:56px;top:300px;', 40, 24, d); messStripes(messB.getContext('2d'), 0, 0, d);
+        messC = messCanvas('left:0;top:0;', window.innerWidth, window.innerHeight, d); messStripes(messC.getContext('2d'), Math.round(106 * d), Math.round(300 * d), d);
+        messD = messCanvas('left:0;top:0;', window.innerWidth, window.innerHeight, d);
+        try { if (s0 && s0.img) messD.getContext('2d').drawImage(s0.img, Math.round(156 * d), Math.round(326 * d), Math.round(40 * d), Math.round(8 * d)); } catch (e) {}
+        messStripes(messD.getContext('2d'), Math.round(156 * d), Math.round(300 * d), d);
+        messE = document.createElement('canvas'); messE.className = 'gx-canvas'; messE.setAttribute('aria-hidden', 'true'); messE._d = d;
+        messE.width = cv.width; messE.height = cv.height; messE.style.width = cv.style.width; messE.style.height = cv.style.height;
+        cv.parentNode.insertBefore(messE, cv.nextSibling); messStripes(messE.getContext('2d'), Math.round(206 * DPR), Math.round(300 * DPR), DPR);
+        messEl2.textContent = messStyles();
       }
-      messEl.textContent = 'Galerie @' + (v ? v[1] : '?') + ' · ' + (b ? b[0] : '?') + ' · ' + mode +
-        '\nBrowser meldet jetzt Dichte ' + window.devicePixelRatio + ' · Fläche gebaut mit ' + DENS + ' (gerechnet ' + DPR.toFixed(2) + ')' +
-        '\nA Galerie-Fläche ' + cv.width + '×' + cv.height + ' Punkte auf ' + Math.round(r.width) + '×' + Math.round(r.height) + ' CSS' +
-        (messB ? '\nB neu klein ' + messB.width + '×' + messB.height + ' · C neu gross ' + messC.width + '×' + messC.height : '') +
-        '\nFenster ' + window.innerWidth + '×' + window.innerHeight + (vv ? ' · sichtbar ' + Math.round(vv.width) + '×' + Math.round(vv.height) + ' ×' + vv.scale.toFixed(2) : '') + ' · Schirm ' + screen.width + '×' + screen.height +
-        (s0 && s0.img ? '\nKarte 1: Datei ' + s0.img.naturalWidth + ' · Kartenbild ' + (s0.bmp ? s0.bmp.width + '×' + s0.bmp.height + ' aus ' + s0.p.bmpN : 'keins') + ' · gross ' + (s0.p.big ? s0.p.big.naturalWidth : 'noch nicht') : '') +
-        '\n' + messLog.join('\n') + '\nMuster darunter: A  B  C';
+      messEl.textContent = 'SCHRITT ' + messStep +
+        '\nGalerie @' + (v ? v[1] : '?') + ' · ' + (b ? b[0] : '?') + ' · Dichte jetzt ' + window.devicePixelRatio + ', gebaut mit ' + DENS +
+        '\nA Galerie-Fläche ' + cv.width + '×' + cv.height + ' auf ' + Math.round(r.width) + '×' + Math.round(r.height) + ' CSS · B ' + (messB ? messB.width + '×' + messB.height : '–') + ' · C ' + (messC ? messC.width + '×' + messC.height : '–') +
+        (s0 && s0.img ? '\nKarte 1: Datei ' + s0.img.naturalWidth + ', Kartenbild aus ' + (s0.bmp ? s0.p.bmpN : '–') + ', gross ' + (s0.p.big ? s0.p.big.naturalWidth : 'noch nicht') : '') +
+        (messT.land ? '\nLandung ' + (messT.land / 1000).toFixed(1) + ' s' + (messT.s1 ? ' · scharfe Dateien bereit: erste +' + ((messT.s1 - messT.land) / 1000).toFixed(2) + ' s, letzte +' + ((messT.sN - messT.land) / 1000).toFixed(2) + ' s (' + messT.n + ')' : '') : '') +
+        '\n' + messLog.slice(-2).join('\n') + '\nMuster: A Galerie · B klein · C gross · D mit Foto · E in der Bühne';
     }
-    if (MESS) { messNote('Skript läuft'); setInterval(messShow, 1000); }
+    function messRun() {
+      var veil = document.querySelector('.mw-veil'), tx = root.querySelectorAll('.lib-top, .lib-bottom'), i = 0;
+      function all(v) { [].forEach.call(tx, function (e) { e.style.mixBlendMode = v; }); }
+      var S = [   // [Name, an, zurück] – ohne «zurück» bleibt der Schritt
+        ['1 Schleier des Menüs weg', function () { if (veil) veil.style.display = 'none'; }, function () { if (veil) veil.style.display = ''; }],
+        ['2 Texte ohne Mischmodus', function () { all('normal'); }, function () { all(''); }],
+        ['3 Fläche ohne transition', function () { cv.style.transition = 'none'; }, function () { cv.style.transition = ''; }],
+        ['4 Bühne ohne overflow', function () { cv.parentNode.style.overflow = 'visible'; }, function () { cv.parentNode.style.overflow = ''; }],
+        ['5 Fläche mit eigener Ebene (translateZ)', function () { cv.style.transform = 'translateZ(0)'; }, function () { cv.style.transform = ''; }],
+        ['6 Fläche mit will-change', function () { cv.style.willChange = 'transform'; }, function () { cv.style.willChange = ''; }],
+        ['7 Fläche kurz ausgeblendet (bleibt)', function () { cv.style.display = 'none'; setTimeout(function () { cv.style.display = ''; }, 150); }],
+        ['8 Fläche neu eingehängt (bleibt)', function () { var p = cv.parentNode, nx = cv.nextSibling; p.removeChild(cv); p.insertBefore(cv, nx); }],
+        ['9 Fläche neu angelegt (bleibt)', function () { var w = cv.width; cv.width = 0; cv.width = w; }]
+      ];
+      function next() {
+        var st = S[i >> 1], back = i & 1;
+        if (!st) { messStep = 'fertig (Stand nach Schritt 9)'; messShow(); return; }
+        i++;
+        if (back && !st[2]) { next(); return; }
+        if (back) { st[2](); messStep = '0 normal (nach ' + st[0].charAt(0) + ')'; } else { st[1](); messStep = st[0]; }
+        dirty = true; paintIdle(); kick();
+        setTimeout(next, back ? 1000 : 1700);
+      }
+      next();
+    }
+    if (MESS) { messNote('Skript läuft'); setInterval(messShow, 500); }
     function settle() {
       if (mode !== 'idle') return;
+      if (MESS && !messT.land) { messT.land = performance.now(); setTimeout(messRun, 2500); }
       if (filterPending) { filterPending = false; applyFilter(); return; }
       if (resizePending) { resizePending = false; refit(); }
       dense();
