@@ -984,7 +984,7 @@
       for (i = 0; i < w; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + i, y, 1, h); }
       for (i = 0; i < h; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + w, y + i, w, 1); }
     }
-    // Mess-Anzeige während des Auftauchens (5.12.2026, 07:45): Muster A und eine Uhr auf der Galerie-Fläche selbst. In der Aufnahme
+    // Mess-Anzeige während des Auftauchens (5.12.2026, 07:27): Muster A und eine Uhr auf der Galerie-Fläche selbst. In der Aufnahme
     // zeigt das Muster Bild für Bild, AB WANN das iPhone die Fläche verkleinert zeigt; die Uhr (ms seit dem Knall) und die Kürzel sagen,
     // was in dem Moment auf der Seite lief (in = Texte blenden ein, mb = Menü-Knopf da).
     function messBang(t) {
@@ -994,7 +994,7 @@
       ctx.fillStyle = '#fff'; ctx.font = '12px ui-monospace,Menlo,monospace'; ctx.textBaseline = 'top';
       ctx.fillText(Math.round(t) + ' ms' + (root.classList.contains('is-in') ? ' in' : '') + (w ? ' mb' : '') + ' f' + freshN, 8, 328);
     }
-    // Prüfstand für das Ausblenden (5.12.2026, 07:45): vier Streifenmuster, die in einer Schleife zwischen voll und 30 % Deckkraft
+    // Prüfstand für das Ausblenden (5.12.2026, 07:27): vier Streifenmuster, die in einer Schleife zwischen voll und 30 % Deckkraft
     // wechseln. Frage: Zeigt das iPhone eine Zeichenfläche verkleinert, sobald ihre Deckkraft animiert wird (Hugos Aufnahmen 7:10
     // und 7:20), und bleibt sie scharf, wenn stattdessen eine Hülle um sie herum blendet?
     //   F Fläche selbst blendet · G Hülle blendet · H Fläche fest auf 50 % · I Hülle fest auf 50 %
