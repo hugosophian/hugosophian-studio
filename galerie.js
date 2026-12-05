@@ -971,7 +971,7 @@
     // Schritt die Streifen einzeln sichtbar werden. Dazu ein zweites Feld: was an der Fläche und ihren Eltern vom Üblichen abweicht.
     // Zwei weitere Prüfmuster trennen die übrigen Möglichkeiten: D ist eine neue grosse Fläche, auf die auch ein Foto gemalt ist (wie
     // die Galerie-Fläche), E eine neue Fläche am selben Ort im Dokument wie die Galerie-Fläche (gleiche Klasse, gleiche Eltern).
-    var MESS = /[?&]messen\b/.test(location.search), messEl = null, messEl2 = null, messB = null, messC = null, messD = null, messE = null, messLog = [], messT = {};
+    var MESS = /[?&]messen\b/.test(location.search), messEl = null, messEl2 = null, messB = null, messC = null, messD = null, messE = null, messF = [], messLog = [], messT = {};
     var messStep = '– (kein Durchlauf)';
     function messNote(was) {
       if (!MESS) return;
@@ -983,6 +983,33 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
       for (i = 0; i < w; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + i, y, 1, h); }
       for (i = 0; i < h; i++) { g.fillStyle = i & 1 ? '#000' : '#fff'; g.fillRect(x + w, y + i, w, 1); }
+    }
+    // Mess-Anzeige während des Auftauchens (5.12.2026, 07:45): Muster A und eine Uhr auf der Galerie-Fläche selbst. In der Aufnahme
+    // zeigt das Muster Bild für Bild, AB WANN das iPhone die Fläche verkleinert zeigt; die Uhr (ms seit dem Knall) und die Kürzel sagen,
+    // was in dem Moment auf der Seite lief (in = Texte blenden ein, mb = Menü-Knopf da).
+    function messBang(t) {
+      var w = root.querySelector('.lib-mb, .lib-mb-small');
+      messStripes(ctx, Math.round(6 * DPR), Math.round(300 * DPR), DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(6, 326, 150, 16);
+      ctx.fillStyle = '#fff'; ctx.font = '12px ui-monospace,Menlo,monospace'; ctx.textBaseline = 'top';
+      ctx.fillText(Math.round(t) + ' ms' + (root.classList.contains('is-in') ? ' in' : '') + (w ? ' mb' : '') + ' f' + freshN, 8, 328);
+    }
+    // Prüfstand für das Ausblenden (5.12.2026, 07:45): vier Streifenmuster, die in einer Schleife zwischen voll und 30 % Deckkraft
+    // wechseln. Frage: Zeigt das iPhone eine Zeichenfläche verkleinert, sobald ihre Deckkraft animiert wird (Hugos Aufnahmen 7:10
+    // und 7:20), und bleibt sie scharf, wenn stattdessen eine Hülle um sie herum blendet?
+    //   F Fläche selbst blendet · G Hülle blendet · H Fläche fest auf 50 % · I Hülle fest auf 50 %
+    function messBench(d) {
+      messF.forEach(function (e) { e.remove(); }); messF = [];
+      [0, 1, 2, 3].forEach(function (k) {
+        var hull = document.createElement('div'), c = document.createElement('canvas'), who = k & 1 ? hull : c;
+        hull.setAttribute('aria-hidden', 'true');
+        hull.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;top:268px;left:' + (6 + k * 50) + 'px;width:40px;height:24px;';
+        c.width = Math.round(40 * d); c.height = Math.round(24 * d); c.style.cssText = 'display:block;width:40px;height:24px;';
+        hull.appendChild(c); document.body.appendChild(hull); messStripes(c.getContext('2d'), 0, 0, d);
+        if (k < 2) { if (who.animate) who.animate([{ opacity: 1 }, { opacity: .3 }], { duration: 1500, easing: 'linear', iterations: Infinity, direction: 'alternate' }); }
+        else who.style.opacity = '.5';
+        messF.push(hull);
+      });
     }
     function messCanvas(css, w, h, d) {
       var c = document.createElement('canvas');
@@ -1039,6 +1066,7 @@
         messE = document.createElement('canvas'); messE.className = 'gx-canvas'; messE.setAttribute('aria-hidden', 'true'); messE._d = d;
         messE.width = cv.width; messE.height = cv.height; messE.style.width = cv.style.width; messE.style.height = cv.style.height;
         cv.parentNode.insertBefore(messE, cv.nextSibling); messStripes(messE.getContext('2d'), Math.round(206 * DPR), Math.round(300 * DPR), DPR);
+        messBench(d);
         messEl2.textContent = messStyles();
       }
       messEl.textContent = 'FLÄCHE ERNEUERT: ' + freshN + '-mal · Schritt ' + messStep +
@@ -1046,7 +1074,7 @@
         '\nA Galerie-Fläche ' + cv.width + '×' + cv.height + ' auf ' + Math.round(r.width) + '×' + Math.round(r.height) + ' CSS · B ' + (messB ? messB.width + '×' + messB.height : '–') + ' · C ' + (messC ? messC.width + '×' + messC.height : '–') +
         (s0 && s0.img ? '\nKarte 1: Datei ' + s0.img.naturalWidth + ', Kartenbild aus ' + (s0.bmp ? s0.p.bmpN : '–') + ', gross ' + (s0.p.big ? s0.p.big.naturalWidth : 'noch nicht') : '') +
         (messT.land ? '\nLandung ' + (messT.land / 1000).toFixed(1) + ' s' + (messT.s1 ? ' · scharfe Dateien bereit: erste +' + ((messT.s1 - messT.land) / 1000).toFixed(2) + ' s, letzte +' + ((messT.sN - messT.land) / 1000).toFixed(2) + ' s (' + messT.n + ')' : '') : '') +
-        '\n' + messLog.slice(-2).join('\n') + '\nMuster: A Galerie · B klein · C gross · D mit Foto · E in der Bühne';
+        '\n' + messLog.slice(-2).join('\n') + '\nMuster: A Galerie · B klein · C gross · D mit Foto · E in der Bühne\nDarüber: F Fläche blendet · G Hülle blendet · H Fläche 50 % · I Hülle 50 %';
     }
     function messRun() {
       var veil = document.querySelector('.mw-veil'), tx = root.querySelectorAll('.lib-top, .lib-bottom'), i = 0;
@@ -1214,6 +1242,7 @@
         try { ctx.drawImage(d.img, 0, 0, d.w, d.h); } catch (er) {}
       });
       ctx.globalAlpha = 1;
+      if (MESS) messBang(t);
     }
     function paintGather(tg) {
       clear(); SNAP = 0;
