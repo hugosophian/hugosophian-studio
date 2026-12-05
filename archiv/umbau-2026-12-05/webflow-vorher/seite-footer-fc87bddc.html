@@ -1,0 +1,1150 @@
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
+
+<!-- Fertige Projekte: Team-Slider -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".team-slider_component").forEach((component) => {
+    const cmsWrap = component.querySelector(".swiper");
+    if (!cmsWrap) return;
+
+    const swiper = new Swiper(cmsWrap, {
+      slidesPerView: "auto",
+      followFinger: true,
+      freeMode: false,
+      slideToClickedSlide: false,
+      centeredSlides: false,
+      autoHeight: false,
+      speed: 300,
+      slideActiveClass: "is-active",
+      slideDuplicateActiveClass: "is-active",
+      mousewheel: {
+        forceToAxis: true,
+      },
+      keyboard: {
+        enabled: true,
+        onlyInViewport: true,
+      },
+      navigation: {
+        nextEl: component.querySelector(".team-slider_btn_element.is-next"),
+        prevEl: component.querySelector(".team-slider_btn_element.is-prev"),
+      },
+      pagination: {
+        el: component.querySelector(".team-slider_bullet_wrap"),
+        bulletActiveClass: "is-active",
+        bulletClass: "team-slider_bullet_item",
+        bulletElement: "button",
+        clickable: true,
+      },
+      scrollbar: {
+        el: component.querySelector(".team-slider_draggable_wrap"),
+        draggable: true,
+        dragClass: "team-slider_draggable_handle",
+        snapOnRelease: true,
+      },
+    });
+  });
+});
+</script>
+
+
+<!-- Flowbase Booster [Before After Slider] -->
+<script src="https://cdn.jsdelivr.net/npm/@flowbase-co/boosters-before-after-slider@1.0.1/dist/before-after-slider.min.js" type="text/javascript"></script>
+
+<!-- Swiper nur am Griff blockieren -->
+<script>
+(function () {
+  var THUMB = 40;  // Breite des weissen <>-Griffs in px
+  // zusaetzliche Trefferzone links/rechts – ab Tablet groesser, weil der Griff dort doppelt so gross ist
+  function extra() { return window.innerWidth >= 480 ? 40 : 20; }
+  var SLOP  = 8;   // px bis die Richtung erkannt wird
+
+  var s = null;
+
+  function px(e) { return (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX; }
+  function py(e) { return (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY; }
+
+  function thumbCenter(input) {
+    var r = input.getBoundingClientRect();
+    var min = parseFloat(input.min); if (isNaN(min)) min = 0;
+    var max = parseFloat(input.max); if (isNaN(max)) max = 100;
+    var val = parseFloat(input.value); if (isNaN(val)) val = min;
+    var pct = (val - min) / ((max - min) || 1);
+    return r.left + THUMB / 2 + pct * (r.width - THUMB);
+  }
+
+  function swiperOf(el) {
+    var c = el.closest('.swiper, .swiper-container');
+    while (c && !c.swiper && c.parentElement) {
+      c = c.parentElement.closest('.swiper, .swiper-container');
+    }
+    return (c && c.swiper) ? c.swiper : null;
+  }
+
+  function down(e) {
+    var input = (e.target && e.target.closest)
+      ? e.target.closest('input[type="range"]')
+      : null;
+    if (!input) return;
+
+    var onHandle = Math.abs(px(e) - thumbCenter(input)) <= (THUMB / 2 + extra());
+
+    s = {
+      input: input,
+      onHandle: onHandle,
+      value: input.value,
+      x: px(e),
+      y: py(e),
+      swiper: swiperOf(input),
+      free: false
+    };
+
+    if (onHandle) {
+      input.classList.add('swiper-no-swiping');
+      if (s.swiper) s.swiper.allowTouchMove = false;
+    } else if (e.type === 'mousedown') {
+      e.preventDefault();
+    }
+  }
+
+  function move(e) {
+    if (!s || s.onHandle || s.free) return;
+
+    var dx = px(e) - s.x;
+    var dy = py(e) - s.y;
+
+    if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) {
+      s.input.value = s.value;
+      return;
+    }
+
+    if (Math.abs(dy) > Math.abs(dx)) {
+      s.free = true;
+      s.input.value = s.value;
+      return;
+    }
+
+    s.input.value = s.value;
+    if (e.cancelable) e.preventDefault();
+  }
+
+  function pin(e) {
+    if (!s || s.onHandle) return;
+    if (e.target === s.input) s.input.value = s.value;
+  }
+
+  function up() {
+    if (!s) return;
+    s.input.classList.remove('swiper-no-swiping');
+    if (s.swiper) s.swiper.allowTouchMove = true;
+    if (!s.onHandle) s.input.value = s.value;
+    s = null;
+  }
+
+  document.addEventListener('touchstart',  down, { capture: true, passive: true });
+  document.addEventListener('mousedown',   down, true);
+  document.addEventListener('touchmove',   move, { capture: true, passive: false });
+  document.addEventListener('input',       pin,  true);
+  document.addEventListener('touchend',    up,   true);
+  document.addEventListener('touchcancel', up,   true);
+  document.addEventListener('mouseup',     up,   true);
+})();
+</script>
+
+
+<style>
+/* Pagination aus Swipers Absolut-Positionierung lösen */
+.snp-pagination,
+.snp-pagination.swiper-pagination-fraction,
+.snp-pagination.swiper-pagination-horizontal {
+  position: static !important;
+  width: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+}
+.snp-fraction-sep { margin: 0 .15em; }
+
+/* Zeile: Pfeil – Zahl – Pfeil */
+.snp-buttons-and-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+</style>
+
+<!-- Alle Zahlen-Slider (Pfeil – 1/5 – Pfeil): Pfeile = linkes/rechtes Geschwister der Seitenzahl -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  // Jeder Slider = Elternelement eines .swiper-wrapper (unabhängig von IDs)
+  var sliders = [];
+  document.querySelectorAll(".swiper-wrapper").forEach(function (w) {
+    var container = w.parentElement;
+    if (container && sliders.indexOf(container) === -1) sliders.push(container);
+  });
+  if (!sliders.length) return;
+
+  var allPagination = document.querySelectorAll(".snp-pagination");
+
+  // Container finden, der genau diesen einen Slider enthält
+  function blockOf(el) {
+    var node = el.parentElement, scope = el;
+    while (node) {
+      var count = 0;
+      sliders.forEach(function (s) { if (node.contains(s)) count++; });
+      if (count > 1) break;
+      scope = node;
+      node = node.parentElement;
+    }
+    return scope;
+  }
+
+  sliders.forEach(function (el, i) {
+    if (el.swiper) return; // schon initialisiert
+
+    var block  = blockOf(el);
+    var pagEl  = block.querySelector(".snp-pagination") || allPagination[i] || null;
+
+    // Pfeile: erst per Klasse, sonst als Geschwister der Pagination in derselben Zeile
+    var nextEl = block.querySelector('.snp-next');
+    var prevEl = block.querySelector('.snp-prev');
+
+    if ((!nextEl || !prevEl) && pagEl && pagEl.parentElement) {
+      var kids = Array.prototype.slice.call(pagEl.parentElement.children)
+        .filter(function (k) { return k !== pagEl; });
+      if (kids.length >= 2) {
+        prevEl = prevEl || kids[0];
+        nextEl = nextEl || kids[kids.length - 1];
+      }
+    }
+
+    new Swiper(el, {
+      a11y: false,
+      grabCursor: true,
+      observer: true,
+      observeParents: true,
+      navigation: {
+        nextEl: nextEl || null,
+        prevEl: prevEl || null,
+      },
+      pagination: {
+        el: pagEl,
+        type: "fraction",
+        renderFraction: function (currentClass, totalClass) {
+          return '<span class="' + currentClass + '"></span>' +
+                 '<span class="snp-fraction-sep">/</span>' +
+                 '<span class="' + totalClass + '"></span>';
+        },
+      },
+      breakpoints: {
+        0:   { slidesPerView: 1, spaceBetween: 20 },
+        767: { slidesPerView: 1, spaceBetween: 24 },
+        988: { slidesPerView: 1, spaceBetween: 48 },
+      },
+    });
+  });
+
+});
+</script>
+
+
+<!-- ============================================================
+     ACCORDION  ·  SLIDER-HÖHE  ·  SLIDE-LINK  ·  UNTER-ACCORDION
+     A) Sektionen klappen auf/zu, gleiten an die obere Kante
+        Überschrift: Plus → Minus beim Öffnen
+     B) Slider-Höhe richtet sich nach dem tatsächlichen Inhalt
+     C) URL zeigt immer die aktuelle Leistung (teilbar)
+     D) Start
+     E) Unter-Accordion im Slide (z. B. Abo)
+        Button:  data-sub-toggle="abo"   (mit Plus/Minus)
+        Inhalt:  data-sub-panel="abo"
+        Wisch-Übergang: das Abo zieht über den alten Text,
+        an der Kante läuft ein weicher Balken mit.
+        Farbe = Hintergrundfarbe des Abo Containers im Designer.
+
+     Eigenes Symbol: Element mit Attribut  data-caret  in Überschrift
+                     oder Button → wird verwendet und gedreht
+     Menü: liegt im Website-Footer (Site Settings → Custom Code)
+     ============================================================ -->
+<style>
+/* EINE Stelle für die Geschwindigkeit aller Symbole (Plus/Minus und Chevron) */
+:root { --caret-speed: 400ms; }
+
+#Leistungen-Werkstatt,
+#Praeventive-Philosophie,
+#Local-Kulturgut,
+#neo-fusion-service,
+#Velo-Reparaturen,
+#Carbon-Reparaturen,
+#Metall-Reparaturen,
+#Neuvelo-Montage,
+#Arbeitswerte-Verzeichnis {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.acc-head,
+.acc-head > * {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6em;
+  flex-wrap: nowrap;
+}
+.acc-head .acc-caret,
+.acc-head .acc-plus { align-self: center; }
+
+/* Plus → Minus an den Section-Überschriften:
+   der senkrechte Strich dreht sich flach auf den waagrechten */
+.acc-plus {
+  position: relative;
+  flex: none;
+  width: .6em;
+  height: .6em;
+  margin-right: .15em;
+}
+.acc-plus::before,
+.acc-plus::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform var(--caret-speed) cubic-bezier(.65,0,.35,1);
+}
+.acc-plus::after { transform: rotate(90deg); }
+.acc-head.is-open .acc-plus::before { transform: rotate(180deg); }
+.acc-head.is-open .acc-plus::after  { transform: rotate(180deg); }
+[data-sub-toggle].is-open .acc-plus::before,
+[data-sub-toggle].is-open .acc-plus::after { transform: rotate(180deg); }
+
+/* Chevron-Drehung – für den Abo-Button und eigene Symbole aus dem Designer */
+.acc-caret {
+  flex: none;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: transform var(--caret-speed) cubic-bezier(.65,0,.35,1);
+}
+.acc-head.is-open .acc-caret,
+[data-sub-toggle].is-open .acc-caret { transform: rotate(180deg); }
+
+/* Größe nur für das selbst erzeugte Bild – eigene Bilder behalten ihr Styling */
+.acc-caret.is-auto { width: 1em; height: auto; }
+
+/* Fallback: Chevron aus zwei Rahmenlinien */
+.acc-caret.is-drawn {
+  width: .55em;
+  height: .55em;
+  margin-right: .15em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transform-origin: 55% 55%;
+}
+.acc-head.is-open .acc-caret.is-drawn,
+[data-sub-toggle].is-open .acc-caret.is-drawn { transform: rotate(225deg); }
+
+/* Symbol im Button: in der Zeile neben dem Text */
+[data-sub-toggle] .acc-caret,
+[data-sub-toggle] .acc-plus {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: .45em;
+}
+[data-sub-toggle] .acc-caret.is-drawn { position: relative; top: -.15em; }
+
+.acc-body {
+  height: 0;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  align-items: inherit;
+}
+.acc-body.is-open { height: auto; overflow: visible; }
+
+.acc-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  justify-content: flex-start;
+}
+/* während der Animation aus dem Fluss – Layout wird nur einmal berechnet */
+.acc-body.is-animating .acc-inner { position: absolute; top: 0; left: 0; }
+
+html.acc-busy { scroll-behavior: auto !important; overflow-anchor: none; }
+
+/* Slider, dessen Höhe wir selbst steuern */
+.acc-fit { overflow: hidden; }
+.acc-fit .swiper-wrapper { height: auto !important; align-items: flex-start; }
+.acc-fit .swiper-slide { height: auto !important; min-height: 0 !important; }
+
+/* Unter-Accordion im Slide */
+[data-sub-toggle] { cursor: pointer; user-select: none; }
+[data-sub-panel] { height: 0; overflow: hidden; }
+[data-sub-panel].is-open { height: auto; overflow: visible; }
+/* zu = unsichtbar und durchklickbar – auch ein Padding-Streifen verschwindet */
+[data-sub-panel]:not(.is-open):not(.is-animating) { visibility: hidden; }
+
+/* Wisch-Übergang: das Abo deckt mit seiner Hintergrundfarbe den alten Text ab,
+   an seiner Unterkante läuft ein weicher Balken mit */
+[data-sub-panel].is-animating,
+[data-sub-panel].is-open { background-color: var(--wipe-bg, #fff); }
+[data-sub-panel]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--wipe-soft, 60px);
+  background: linear-gradient(to bottom, transparent, var(--wipe-bg, #fff));
+  opacity: var(--band, 0);
+  pointer-events: none;
+}
+
+/* vom offenen Abo überdeckter Inhalt: unsichtbar und nicht klickbar */
+.sub-faded { opacity: 0 !important; pointer-events: none; }
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  /* ---- Stellschrauben ---- */
+  var DUR       = 1000;    // Auf-/Zuklappen der Sections in ms – höher = ruhiger
+  var SUB       = 1000;    // Wisch-Übergang im Slide (z. B. Abo) in ms
+  var WIPE_SOFT = 60;      // Höhe des weichen Balkens an der Kante in px
+  var WIPE_BG   = "";      // nur nötig, wenn der Abo Container im Designer transparent ist
+  var OFFSET    = 0;       // zusätzlicher Abstand zur oberen Kante
+  var FADE      = true;    // Section-Inhalt weich ein-/ausblenden
+  var FIT       = 800;     // Dauer der Slider-Höhenänderung in ms
+  var PADDING   = 0;       // Luft unter dem letzten Inhalt im Slide
+  var CARET_SRC = "";      // optional: Bild-URL – dann Chevron-Bild statt Plus/Minus im Abo-Button
+  var PARAM     = "leistung";
+  var DEBUG     = false;
+
+  var IDS = [
+    "Leistungen-Werkstatt",
+    "Praeventive-Philosophie",
+    "Local-Kulturgut",
+    "neo-fusion-service",
+    "Velo-Reparaturen",
+    "Carbon-Reparaturen",
+    "Metall-Reparaturen",
+    "Neuvelo-Montage",
+    "Arbeitswerte-Verzeichnis"
+  ];
+  /* ------------------------ */
+
+  var root = document.documentElement;
+  var panels = {}, list = [];
+  var raf = null, anim = null;
+
+  root.style.setProperty("--acc-dur", DUR + "ms");
+  root.style.setProperty("--wipe-soft", WIPE_SOFT + "px");
+
+  function log() {
+    if (DEBUG) console.log.apply(console, ["[acc]"].concat([].slice.call(arguments)));
+  }
+
+  function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function phase(x) { return x <= 0 ? 0 : x >= 1 ? 1 : ease(x); }   // Teilabschnitt einer Animation
+  function docY(el) { return el.getBoundingClientRect().top + window.pageYOffset; }
+
+  /* ---------- Symbole: Plus/Minus, Chevron oder eigenes Element ---------- */
+  function makePlus() {
+    var plus = document.createElement("span");
+    plus.className = "acc-plus";
+    plus.setAttribute("aria-hidden", "true");
+    return plus;
+  }
+
+  function makeCaret() {
+    var caret;
+    if (CARET_SRC) {
+      caret = document.createElement("img");
+      caret.src = CARET_SRC;
+      caret.alt = "";
+      caret.classList.add("is-auto");
+    } else {
+      caret = document.createElement("span");
+      caret.classList.add("is-drawn");
+    }
+    caret.classList.add("acc-caret");
+    caret.setAttribute("aria-hidden", "true");
+    return caret;
+  }
+
+  function useOwnCaret(own) {
+    own.classList.add("acc-caret");
+    own.setAttribute("aria-hidden", "true");
+  }
+
+  function setupCaret(section, head) {
+    // eigenes Symbol: erst in der Überschrift suchen, dann in der Section – nie in einem Abo-Button
+    var own = head.querySelector("[data-caret]");
+    if (!own) {
+      own = [].slice.call(section.querySelectorAll("[data-caret]")).filter(function (c) {
+        return !c.closest("[data-sub-toggle]");
+      })[0] || null;
+    }
+
+    if (own) {
+      if (own.parentElement !== head) head.appendChild(own);
+      useOwnCaret(own);
+      log("Symbol aus dem Designer:", section.id);
+      return;
+    }
+
+    head.appendChild(makePlus());
+    log("Plus erzeugt:", section.id);
+  }
+
+  /* ========== A) SEKTIONEN ZU AKKORDEONS MACHEN ========== */
+
+  IDS.forEach(function (id) {
+    var section = document.getElementById(id);
+    if (!section) return;
+    var head = section.querySelector("h1, h2, h3") || section.firstElementChild;
+    if (!head) return;
+
+    setupCaret(section, head);
+
+    var body  = document.createElement("div");
+    var inner = document.createElement("div");
+    body.className  = "acc-body";
+    inner.className = "acc-inner";
+    body.appendChild(inner);
+
+    var node = head.nextElementSibling;
+    while (node) {
+      var next = node.nextElementSibling;
+      inner.appendChild(node);
+      node = next;
+    }
+    section.appendChild(body);
+
+    head.classList.add("acc-head");
+    head.setAttribute("role", "button");
+    head.setAttribute("tabindex", "0");
+    head.setAttribute("aria-expanded", "false");
+
+    var p = { id: id, section: section, head: head, body: body, inner: inner, isOpen: false, back: null };
+    panels[id] = p;
+    list.push(p);
+
+    function toggle() { go(p, !p.isOpen, true); }
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
+  });
+
+  function finish(p) {
+    p.body.classList.remove("is-animating");
+    p.body.classList.toggle("is-open", p.isOpen);
+    p.body.style.height = "";
+    p.inner.style.opacity = "";
+    if (p.isOpen) scanSliders(true);
+    // Section ist zu: Abo zurücksetzen und Slider neu messen – unsichtbar
+    else if (closeSubsIn(p.inner)) scanSliders(true);
+  }
+
+  /* Eine Schleife bewegt Höhe UND Scroll im selben Frame */
+  function go(p, openIt, remember) {
+    if (raf) cancelAnimationFrame(raf);
+
+    var y0     = window.pageYOffset;
+    var secTop = p.section.getBoundingClientRect().top;
+    var secDoc = secTop + y0;
+    var docH   = root.scrollHeight;
+
+    if (openIt) {
+      if (!p.isOpen) p.back = remember ? secTop : null;
+      list.forEach(function (o) {
+        if (o !== p && o.isOpen) { o.isOpen = false; o.back = null; }
+      });
+    }
+    var back = p.back;
+    p.isOpen = openIt;
+    if (!openIt) p.back = null;
+
+    var items = [], delta = 0, shift = 0;
+    list.forEach(function (o) {
+      var from = o.body.getBoundingClientRect().height;
+      var full = o.inner.offsetHeight;
+      var to   = o.isOpen ? full : 0;
+      if (Math.abs(to - from) < 1 && !o.body.classList.contains("is-animating")) return;
+      items.push({ p: o, from: from, to: to, full: full || 1 });
+      delta += to - from;
+      if (o !== p && docY(o.section) < secDoc) shift += to - from;
+    });
+
+    var maxY = Math.max(0, docH + delta - window.innerHeight);
+    var yT = openIt ? secDoc + shift - OFFSET
+           : (back !== null ? secDoc + shift - back : y0 + shift);
+    yT = Math.min(Math.max(0, yT), maxY);
+
+    items.forEach(function (it) {
+      it.p.body.classList.remove("is-open");
+      it.p.body.classList.add("is-animating");
+      it.p.body.style.height = it.from + "px";
+    });
+    list.forEach(function (o) {
+      o.head.classList.toggle("is-open", o.isOpen);
+      o.head.setAttribute("aria-expanded", o.isOpen ? "true" : "false");
+    });
+
+    root.classList.add("acc-busy");
+    var a = anim = { scroll: true };
+    var t0 = performance.now();
+
+    raf = requestAnimationFrame(function step(now) {
+      var t = DUR ? Math.min((now - t0) / DUR, 1) : 1;
+      var e = ease(t);
+
+      items.forEach(function (it) {
+        var h = it.from + (it.to - it.from) * e;
+        it.p.body.style.height = h + "px";
+        if (FADE) it.p.inner.style.opacity = Math.min(1, (h / it.full) * 1.5);
+      });
+      if (a.scroll) window.scrollTo(0, y0 + (yT - y0) * e);
+
+      if (t < 1) { raf = requestAnimationFrame(step); return; }
+      raf = null;
+      items.forEach(function (it) { finish(it.p); });
+      root.classList.remove("acc-busy");
+    });
+  }
+
+  ["wheel", "touchstart"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (e.target.closest && e.target.closest(".acc-head")) return;
+      if (anim) anim.scroll = false;
+    }, { passive: true });
+  });
+
+  function accOpen(id) {
+    var p = panels[id];
+    if (p && !p.isOpen) go(p, true, false);
+    return !!p;
+  }
+
+  /* ========== B) SLIDER-HÖHE = TATSÄCHLICHER INHALT ========== */
+
+  var MEDIA = /^(IMG|SVG|VIDEO|CANVAS|IFRAME|INPUT|BUTTON|SELECT|TEXTAREA)$/;
+
+  function allSliders() {
+    var out = [];
+    document.querySelectorAll(".swiper-wrapper").forEach(function (w) {
+      var n = w;
+      while (n && n !== document.body) {
+        if (n.swiper) { if (out.indexOf(n.swiper) === -1) out.push(n.swiper); return; }
+        n = n.parentElement;
+      }
+    });
+    return out;
+  }
+
+  function wantsFit(el) {
+    var n = el;
+    while (n && n !== document.body) {
+      var v = n.getAttribute && n.getAttribute("data-autoheight");
+      if (v !== null && v !== undefined && v !== "") return String(v).trim().toLowerCase() !== "false";
+      n = n.parentElement;
+    }
+    return true;
+  }
+
+  // Panel gilt als sichtbar, wenn es offen ist oder gerade animiert
+  function subShown(pn) { return !!pn.__open || pn.classList.contains("is-animating"); }
+
+  // Unterkante des tatsächlichen Inhalts im Slide:
+  // sichtbare Texte, Bilder, Chevrons – plus ein offenes Abo mit seiner ganzen Box.
+  // Was vom Abo überdeckt wird, zählt nicht.
+  function contentHeight(slide) {
+    var top = slide.getBoundingClientRect().top, max = 0;
+
+    slide.querySelectorAll("*").forEach(function (el) {
+      if (el.children.length) return;
+      if (el.closest(".sub-faded, .sub-covered")) return;
+      var cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return;
+      var solid = MEDIA.test(el.tagName) || el.classList.contains("acc-caret");
+      if (!solid && el.textContent.replace(/ /g, " ").trim() === "") return;
+      var r = el.getBoundingClientRect();
+      if (!r.height) return;
+      var bottom = r.bottom;
+      var clip = el.closest("[data-sub-panel]");
+      if (clip) {
+        if (!subShown(clip)) return;
+        bottom = Math.min(bottom, clip.getBoundingClientRect().bottom);
+      }
+      max = Math.max(max, bottom - top + (parseFloat(cs.marginBottom) || 0));
+    });
+
+    // offenes Abo zählt mit seiner ganzen Box – inklusive Abstand und Linie unten
+    slide.querySelectorAll("[data-sub-panel]").forEach(function (pn) {
+      if (!subShown(pn)) return;
+      max = Math.max(max, pn.getBoundingClientRect().bottom - top);
+    });
+
+    if (!max) max = slide.scrollHeight;
+    return Math.ceil(max + (parseFloat(getComputedStyle(slide).paddingBottom) || 0) + PADDING);
+  }
+
+  function fit(sw, instant) {
+    if (!sw || sw.destroyed || sw.__skip) return;
+    if (sw.__subBusy) return;                         // Abo animiert gerade – nicht dazwischenfunken
+    var slide = sw.slides[sw.activeIndex];
+    if (!slide || !sw.el.offsetParent) return;
+
+    var h = contentHeight(slide);
+    if (!h) return;
+
+    sw.el.style.transition = instant ? "none" : "height " + FIT + "ms cubic-bezier(.65,0,.35,1)";
+    sw.el.style.height = h + "px";
+    if (instant) { void sw.el.offsetHeight; sw.el.style.transition = ""; }
+    log("fit", sw.el.className || sw.el.tagName, "→", h);
+  }
+
+  function attachSlider(sw) {
+    if (sw.__fit) return;
+    sw.__fit = true;
+
+    // kleine Fingerbewegungen beim Tippen nicht als Wischen werten – sonst gehen Klicks verloren
+    if (!sw.params.threshold || sw.params.threshold < 6) sw.params.threshold = 6;
+
+    // Unter-Accordions in verlassenen Slides zurücksetzen
+    sw.on("slideChangeTransitionEnd", function () { resetSubs(sw); });
+
+    if (!wantsFit(sw.el)) { sw.__skip = true; return; }
+
+    sw.params.autoHeight = false;
+    sw.el.classList.add("acc-fit");
+
+    sw.on("slideChangeTransitionStart", function () { fit(sw, false); });
+    sw.on("transitionEnd", function () { fit(sw, false); });
+    sw.on("touchEnd", function () { setTimeout(function () { fit(sw, false); }, 30); });
+
+    sw.el.querySelectorAll("img").forEach(function (img) {
+      if (!img.complete) img.addEventListener("load", function () { fit(sw, true); }, { once: true });
+    });
+
+    fit(sw, true);
+  }
+
+  function scanSliders(instant) {
+    var found = allSliders();
+    log("Slider gefunden:", found.length);
+    found.forEach(function (sw) {
+      if (!sw.__fit) attachSlider(sw);
+      else { sw.update(); fit(sw, instant); }
+    });
+    return found;
+  }
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { scanSliders(true); }, 200);
+  });
+
+  window.accFit = function () { scanSliders(true); };
+
+  /* ========== C) SLIDE-LINK IN DER URL ========== */
+
+  function slugOf(el) {
+    return (el.getAttribute("data-slide-slug") || "").trim().toLowerCase();
+  }
+
+  function findSlide(slug) {
+    var all = document.querySelectorAll("[data-slide-slug]");
+    for (var i = 0; i < all.length; i++) if (slugOf(all[i]) === slug) return all[i];
+    return null;
+  }
+
+  function sectionOf(el) {
+    var n = el;
+    while (n && n !== document.body) {
+      if (n.id && IDS.indexOf(n.id) !== -1) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+
+  function swiperOf(el) {
+    var n = el;
+    while (n && n !== document.body) {
+      if (n.swiper) return n.swiper;
+      n = n.parentElement;
+    }
+    return null;
+  }
+
+  function shareUrl(el) {
+    var section = sectionOf(el);
+    return location.origin + location.pathname +
+           "?" + PARAM + "=" + encodeURIComponent(slugOf(el)) +
+           (section ? "#" + section.id : "");
+  }
+
+  var tracked = [];
+
+  function trackSliders() {
+    allSliders().forEach(function (sw) {
+      if (tracked.indexOf(sw) !== -1) return;
+      if (!sw.el.querySelector("[data-slide-slug]")) return;
+      tracked.push(sw);
+      sw.on("slideChange", function () {
+        var slide = sw.slides[sw.activeIndex];
+        if (!slide) return;
+        var el = slide.hasAttribute("data-slide-slug")
+               ? slide
+               : slide.querySelector("[data-slide-slug]");
+        if (el) history.replaceState(null, "", shareUrl(el));
+      });
+    });
+    log("Slider verbunden:", tracked.length);
+  }
+
+  function openFromUrl() {
+    var slug = new URLSearchParams(location.search).get(PARAM);
+    if (!slug) return;
+
+    var el = findSlide(slug.trim().toLowerCase());
+    if (!el) { log("Slide nicht gefunden:", slug); return; }
+
+    var section = sectionOf(el);
+    var id = section && section.id;
+    var wasOpen = id ? !!(panels[id] && panels[id].isOpen) : true;
+
+    if (id && !wasOpen) accOpen(id);
+
+    setTimeout(function () {
+      var slide = el.closest(".swiper-slide") || el;
+      var sw = swiperOf(slide);
+      if (sw) {
+        sw.update();
+        var i = [].slice.call(sw.slides).indexOf(slide);
+        if (i > -1) sw.slideTo(i, 0);
+        fit(sw, true);
+      }
+      trackSliders();
+    }, wasOpen ? 80 : DUR + 120);
+  }
+
+  /* ========== E) UNTER-ACCORDION IM SLIDE ========== */
+
+  var subRaf = null, subSw = null;
+
+  // deckende Hintergrundfarbe eines Elements – leer, wenn transparent
+  function solidBg(el) {
+    var c = getComputedStyle(el).backgroundColor;
+    return (c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c)) ? c : "";
+  }
+
+  // Hintergrundfarbe hinter einem Element – letzte Rückfallebene
+  function bgBehind(el) {
+    var n = el.parentElement;
+    while (n) {
+      var c = solidBg(n);
+      if (c) return c;
+      n = n.parentElement;
+    }
+    return "#fff";
+  }
+
+  // Panels vorbereiten: Balken braucht einen Bezugsrahmen und seine Farbe.
+  // Reihenfolge: Farbe des Abo Containers aus dem Designer → WIPE_BG → Hintergrund dahinter
+  document.querySelectorAll("[data-sub-panel]").forEach(function (pn) {
+    if (getComputedStyle(pn).position === "static") pn.style.position = "relative";
+    pn.style.setProperty("--wipe-bg", solidBg(pn) || WIPE_BG || bgBehind(pn));
+  });
+
+  // Slider während der Abo-Animation festhalten: keine Höhenanpassung, keine Swiper-Updates
+  function holdSlider(sw) {
+    if (!sw || sw.__subBusy) return;
+    sw.__subBusy = true;
+    sw.__origUpdate = sw.update;
+    sw.update = function () {};
+  }
+
+  function releaseSlider(sw) {
+    if (!sw || !sw.__subBusy) return;
+    sw.__subBusy = false;
+    sw.update = sw.__origUpdate;
+    sw.__origUpdate = null;
+    sw.update();
+  }
+
+  // alle Panels zum Button: gleicher Name, im selben Slide – egal ob über oder unter dem Button
+  function subPanelsFor(btn) {
+    var name = btn.getAttribute("data-sub-toggle");
+    var sel  = name ? '[data-sub-panel="' + CSS.escape(name) + '"]' : "[data-sub-panel]";
+    var slide = btn.closest(".swiper-slide");
+    if (slide) return [].slice.call(slide.querySelectorAll(sel));
+    var n = btn.parentElement;
+    while (n && n !== document.body) {
+      var hits = n.querySelectorAll(sel);
+      if (hits.length) return [].slice.call(hits);
+      n = n.parentElement;
+    }
+    return [];
+  }
+
+  function syncSubButtons() {
+    document.querySelectorAll("[data-sub-toggle]").forEach(function (b) {
+      var on = subPanelsFor(b).some(function (pn) { return pn.__open; });
+      b.classList.toggle("is-open", on);
+      b.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+  }
+
+  function finishSub(pn) {
+    pn.classList.remove("is-animating");
+    pn.classList.toggle("is-open", !!pn.__open);
+    pn.style.height = "";
+    pn.style.opacity = "";
+    pn.style.removeProperty("--band");
+  }
+
+  function setSubInstant(pn, open) {
+    pn.__open = open;
+    finishSub(pn);
+  }
+
+  // Element mit eigenem Inhalt: Blatt im Baum oder direkter Text
+  function hasOwnContent(el) {
+    if (!el.children.length) return true;
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.textContent.trim()) return true;
+    }
+    return false;
+  }
+
+  // Alles im Slide, was ein offenes Abo überlagert:
+  // unterhalb seiner Oberkante, ausser dem Abo selbst und den Abo-Buttons
+  function overlapped(slide, openPanels) {
+    if (!openPanels.length) return [];
+    var top = Math.min.apply(null, openPanels.map(function (pn) {
+      return pn.getBoundingClientRect().top;
+    }));
+    var btns = [].slice.call(slide.querySelectorAll("[data-sub-toggle]"));
+    var out = [];
+    slide.querySelectorAll("*").forEach(function (el) {
+      if (!hasOwnContent(el)) return;
+      if (el.closest("[data-sub-panel]")) return;
+      if (btns.some(function (b) { return b.contains(el) || el.contains(b); })) return;
+      if (el.getBoundingClientRect().bottom <= top + 1) return;
+      out.push(el);
+    });
+    return out;
+  }
+
+  // Überdecktes zurückholen – optional einzelne Elemente behalten
+  function unfade(scope, keep) {
+    var changed = false;
+    [].slice.call(scope.querySelectorAll(".sub-faded, .sub-covered")).forEach(function (el) {
+      if (keep && keep(el)) return;
+      el.classList.remove("sub-faded", "sub-covered");
+      changed = true;
+    });
+    return changed;
+  }
+
+  // Abo in einem Bereich sofort zurücksetzen (z. B. wenn die Section zugeht)
+  function closeSubsIn(scope) {
+    if (subRaf && subSw && scope.contains(subSw.el)) {
+      cancelAnimationFrame(subRaf);
+      subRaf = null;
+      releaseSlider(subSw);
+      subSw = null;
+    }
+    var changed = unfade(scope);
+    scope.querySelectorAll("[data-sub-panel]").forEach(function (pn) {
+      if (pn.__open || pn.classList.contains("is-animating")) {
+        setSubInstant(pn, false);
+        changed = true;
+      }
+    });
+    if (changed) syncSubButtons();
+    return changed;
+  }
+
+  // verlassene Slides: Abo zu, Normales wieder da
+  function resetSubs(sw) {
+    var active = sw.slides[sw.activeIndex];
+    function inActive(el) { return !!(active && active.contains(el)); }
+    sw.el.querySelectorAll("[data-sub-panel]").forEach(function (pn) {
+      if (pn.__open && !inActive(pn)) setSubInstant(pn, false);
+    });
+    unfade(sw.el, inActive);
+    syncSubButtons();
+  }
+
+  function toggleSub(btn) {
+    var targets = subPanelsFor(btn);
+    if (!targets.length) return;
+
+    // laufende Animation sauber beenden
+    if (subRaf) { cancelAnimationFrame(subRaf); subRaf = null; }
+    releaseSlider(subSw);
+
+    var opening = !targets.some(function (pn) { return pn.__open; });
+    var slide   = targets[0].closest(".swiper-slide");
+    var sw      = slide ? swiperOf(slide) : null;
+    var all     = [].slice.call(document.querySelectorAll("[data-sub-panel]"));
+
+    function isLocal(pn) { return targets.indexOf(pn) !== -1 || (slide && slide.contains(pn)); }
+
+    // andere Slides: sofort zurücksetzen
+    all.forEach(function (pn) {
+      if (isLocal(pn)) return;
+      if (pn.__open) setSubInstant(pn, false);
+    });
+    unfade(document, function (el) { return !!(slide && slide.contains(el)); });
+
+    // im selben Slide: nur die Panels dieses Buttons offen, alle anderen zu
+    var local = all.filter(isLocal);
+    local.forEach(function (pn) { pn.__open = targets.indexOf(pn) !== -1 ? opening : false; });
+
+    // Start- und Zielhöhen messen
+    var items = local.map(function (pn) {
+      var from = pn.getBoundingClientRect().height;
+      pn.style.height = "auto";
+      var full = pn.offsetHeight;
+      pn.style.height = from + "px";
+      return { pn: pn, from: from, to: pn.__open ? full : 0, full: full || 1 };
+    });
+
+    items.forEach(function (it) {
+      it.pn.classList.remove("is-open");
+      it.pn.classList.add("is-animating");
+    });
+
+    // Öffnen: was das Abo überdecken wird, merken (bleibt sichtbar, bis es abgedeckt ist)
+    // Schliessen: alles sofort zurück – es liegt noch unter dem Abo und wird freigewischt
+    var fadeList = [];
+    if (slide) {
+      fadeList = overlapped(slide, local.filter(function (pn) { return pn.__open; }));
+      unfade(slide, function (el) { return fadeList.indexOf(el) !== -1; });
+      fadeList.forEach(function (el) { el.classList.add("sub-covered"); });
+    }
+
+    // Zielhöhe des Sliders: Panels kurz auf Ziel setzen, messen, zurück
+    var fitOn = !!(sw && sw.__fit && !sw.__skip && slide === sw.slides[sw.activeIndex]);
+    var sFrom = 0, sTo = 0;
+    if (fitOn) {
+      sFrom = sw.el.getBoundingClientRect().height;
+      items.forEach(function (it) { it.pn.style.height = it.to + "px"; });
+      sTo = contentHeight(slide);
+      items.forEach(function (it) { it.pn.style.height = it.from + "px"; });
+      sw.el.style.transition = "none";
+    }
+
+    // ab hier fasst nur noch diese Schleife den Slider an
+    subSw = sw;
+    holdSlider(sw);
+
+    // Scroll nur mitnehmen, falls die Seite am Ende kürzer wird
+    var delta = fitOn ? sTo - sFrom
+              : items.reduce(function (s, it) { return s + it.to - it.from; }, 0);
+    var y0   = window.pageYOffset;
+    var maxY = Math.max(0, root.scrollHeight + delta - window.innerHeight);
+    var yT   = Math.min(y0, maxY);
+
+    syncSubButtons();
+
+    var t0 = performance.now();
+    subRaf = requestAnimationFrame(function step(now) {
+      var t = SUB ? Math.min((now - t0) / SUB, 1) : 1;
+      var e = ease(t);
+
+      items.forEach(function (it) {
+        var h = it.from + (it.to - it.from) * e;
+        it.pn.style.height = h + "px";
+        // weicher Balken an der Kante: beim Öffnen läuft er mit und verschwindet am Ende,
+        // beim Schliessen erscheint er zuerst und zieht nach oben
+        it.pn.style.setProperty("--band", it.to > it.from
+          ? (t < .8 ? 1 : 1 - phase((t - .8) / .2))
+          : (t < .2 ? phase(t / .2) : 1));
+      });
+      if (fitOn) sw.el.style.height = (sFrom + (sTo - sFrom) * e) + "px";
+      if (yT !== y0) window.scrollTo(0, y0 + (yT - y0) * e);
+
+      if (t < 1) { subRaf = requestAnimationFrame(step); return; }
+      subRaf = null;
+      items.forEach(function (it) { finishSub(it.pn); });
+      fadeList.forEach(function (el) { el.classList.add("sub-faded"); });   // jetzt komplett abgedeckt
+      if (fitOn) sw.el.style.transition = "";
+      releaseSlider(sw);
+      subSw = null;
+    });
+  }
+
+  // Buttons vorbereiten: Rolle, Tastatur, Plus/Minus – und immer über dem Abo-Panel
+  document.querySelectorAll("[data-sub-toggle]").forEach(function (btn) {
+    btn.setAttribute("role", "button");
+    btn.setAttribute("tabindex", "0");
+    btn.setAttribute("aria-expanded", "false");
+    if (getComputedStyle(btn).position === "static") btn.style.position = "relative";
+    btn.style.zIndex = "5";
+    var own = btn.querySelector("[data-caret]");
+    if (own) useOwnCaret(own);
+    else btn.appendChild(CARET_SRC ? makeCaret() : makePlus());
+  });
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-sub-toggle]");
+    if (!btn) return;
+    e.preventDefault();
+    toggleSub(btn);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var btn = e.target.closest && e.target.closest("[data-sub-toggle]");
+    if (!btn) return;
+    e.preventDefault();
+    toggleSub(btn);
+  });
+
+  /* ========== D) START ========== */
+
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest('a[href*="#"]');
+    if (!link) return;
+    var id = (link.getAttribute("href") || "").split("#")[1];
+    if (id && panels[id]) { e.preventDefault(); go(panels[id], true, true); }
+  });
+
+  window.addEventListener("hashchange", function () {
+    var p = panels[location.hash.slice(1)];
+    if (p && !p.isOpen) go(p, true, true);
+  });
+
+  var tries = 0;
+  (function wait() {
+    var found = scanSliders(true);
+    if (found.length || tries++ > 40) {
+      trackSliders();
+      openFromUrl();
+      return;
+    }
+    setTimeout(wait, 200);
+  })();
+
+  var start = panels[location.hash.slice(1)];
+  if (start) go(start, true, false);
+});
+</script>

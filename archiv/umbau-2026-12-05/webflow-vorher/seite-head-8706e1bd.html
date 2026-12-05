@@ -1,0 +1,55 @@
+<meta name="theme-color" content="#000000">
+<!-- Safari: Rand oben und hinter der Leiste schwarz, schon vor dem ersten Bild -->
+<style>html,body{background:#000}
+/* Ladeanimation (Handy und Computer, bei jedem Laden): Logo und About erst nach dem Andocken */
+html.hp-ldpre .hp-brand,html.hp-ldpre .hp-about-btn{opacity:0!important}
+/* Hugo 25.11.2026 (10:44, Video): beim Laden blitzte kurz das Model-Bild in voller Grösse auf (die Seite, bevor home.js sie
+   übernimmt). Darum bleibt die Startseite schwarz, bis home.js läuft (hp-on). Notschalter unten: hp-fail zeigt sie trotzdem. */
+html:not(.hp-on):not(.hp-fail) [data-hp]{opacity:0}
+/* Hugo 25.11.2026 (17:43): Menü-Knopf poppte beim Start manchmal hoch – das Menü-Script der Website zeigt ihn nach 0.6 s
+   (Seite ohne Scrollen), wenn home.js noch nicht läuft. Bis home.js übernimmt, bleibt er unten versteckt, ohne Animation. */
+html:not(.hp-on):not(.hp-fail) .menu-toggle-wrap{visibility:hidden!important;translate:0 var(--mh-drop,100vh)!important;transition:none!important}
+/* ZURÜCK AUS DER GALERIE (Hugo 25.11.2026, 09:29): Die Galerie schaltet ab wie ein Röhren-TV, der Punkt geht dort aus.
+   Hier bleibt alles schwarz (hp-backin), bis home.js die Bilder einblendet (Computer stufenweise seitlich, Handy aus dem Schwarz). */
+html.hp-backin [data-hp]{opacity:0}
+.hs-vt-crt::view-transition-old(root){animation:none;opacity:0}.hs-vt-crt::view-transition-new(root){animation:none}
+/* ABOUT-TEXT HÖHE (Hugo 26.11.2026, 23:25): alle vier Bereiche beginnen auf derselben Höhe, etwas tiefer als vorher.
+   Handy: fest 51vw von oben (vorher je nach Titel 37–46vw). Computer: Text in der Spalte nicht mehr senkrecht mittig,
+   sondern fest ab 42vh. Wert hier ändern. Später in home.js (02-css.js) übernehmen. */
+html.hp-on [data-hp]:not(.is-desk) .hp-info-panel{padding-top:51vw!important}
+html.hp-on [data-hp].is-desk .hp-side-in{justify-content:flex-start!important;padding-top:42vh!important}
+/* ABOUT-LINK (Hugo 26.11.2026, 23:37): «Galerie öffnen» / «Werkstatt betreten» mittig. Handy: 9vh höher über dem Close-Knopf
+   (vorher 5vh + 4.4rem), Platz unten im Textfeld gleich mit erhöht. Computer: in der Spalte mittig unter dem Text. */
+html.hp-on [data-hp]:not(.is-desk) .hp-info-fix{padding:0 5vw!important;bottom:calc(14vh + 4.4rem + env(safe-area-inset-bottom,0px))!important}
+html.hp-on [data-hp]:not(.is-desk) .hp-info-panel{padding-bottom:calc(14vh + 7.4rem + env(safe-area-inset-bottom,0px))!important}
+html.hp-on [data-hp] .hp-info-btns{justify-content:center}
+html.hp-on [data-hp] .hp-side-in .hp-info-go{align-self:center}</style>
+<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('hp-ldpre');if(sessionStorage.getItem('hp-backin'))document.documentElement.classList.add('hp-backin')}catch(e){}</script>
+<!-- NOTSCHALTER (Audit 25.11.2026): Lädt home.js nicht (jsDelivr oder GitHub nicht erreichbar), blieben Logo und
+     About-Knopf unsichtbar (hp-ldpre). Dann nach dem Laden (spätestens nach 10 s) wieder einblenden (auch hp-backin weg, hp-fail zeigt die Seite). -->
+<script>(function(){var R=document.documentElement;function f(){if(!R.classList.contains('hp-on')){R.classList.remove('hp-ldpre','hp-backin');R.classList.add('hp-fail')}}addEventListener('load',function(){setTimeout(f,300)});setTimeout(f,10000)})();</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- HOMEPAGE-Skript (seit 25.11.2026, 18:30 hier im Head statt im Footer): Code liegt auf GitHub (hugosophian/hugosophian-studio),
+     Version = Commit-Nummer V, Prüfsumme I (SRI, zeigt tools/build.sh). Lädt früh und wird ausgeführt, sobald es bereit ist. Fällt jsDelivr
+     aus oder stimmt die Prüfsumme nicht, kommt dieselbe Datei von githack (Ersatzquelle). Neue Version: V und I ersetzen.
+     26.11.2026: Test «Tiefe beim Wischen» (nur auf webflow.io) von Hugo um 14:00 verworfen, zurück auf den Stand davor mit Fingerwelle.
+     Letzter Stand des Tests, falls er je wieder gebraucht wird: @1ee60b90ce37a4e6bee87f6fac3f6219503098ed (I sha384-HXiIakloTAjWIUzIuYPBrUt4A9F2krwR4//QrhasQe/henDhQtONjwyOAD2bAPNe)
+     3.12.2026 (Aufräum-Plan Schritt 3, zuerst nur webflow.io): @747bdf7 (unten eingetragen). Das Vorladen der Galerien holt dieselbe kleinere Version der
+     Titelbilder, die die Galerie zeigt (Website-Head, pgLib), statt der vollen Fotos (am Computer rund 10 MB weniger).
+     Davor live (2.12., 13:25 bis …): @581ec783fc17e2d45dc59955f3991e6d28f9b06a (I sha384-C+M4I2eHWcpyhylzHS0pAKG0NS3Jq/KQEOJGW22tTmJ9lXgfm7Qh20Rj+giJcjGh) –
+     Laden: beim Andocken nur noch der Aufprall (Bild federt 0.75 s), keine Welle mehr – das Foto steht sofort scharf da statt rund 7 s über die
+     Effekt-Fläche (Hugo 13:13). Handy und Computer. Vergleich: ?hp-dock=1 zeigt die Andock-Welle wieder. Rückweg: V und I unten auf diese Werte setzen.
+     Davor live (2.12., 12:21 bis …): @55a32becf523a2d406cfc8b5653db7b004a4e05f (I sha384-MtTgVTepL39Cykf7gRzYo2oCuVKkcIeOfnStkHMkVrPlpLqPRNu8Tb384T4VbKor) –
+     TV-Aus als schwarze Maske (Hugo 10:29), eine gemeinsame Fassung für Startseite, Galerien und alle anderen Seiten (src/crt-aus.js).
+     Davor live (1.12., 12:35 bis 2.12.): @cfb9bd5c669dd30e6e6501eed134e53a6396e205 (I sha384-DCrgii7JFAa7xyTH5zDENHxj3JP89ePxEAdz30ad9FJu1kahr7SmB75sv1oON8zP) –
+     Handy: Loslassen ohne Satz, Schriftzug bleibt lesbar, im Takt keine Grössen-Abfrage. Handy und Computer: Galerie wird erst in Ruhe vorgeladen;
+     «Galerie öffnen» / «Werkstatt betreten» steht einfach da (kein Einschreiben).
+     Prüfhilfen: ?hp-ms=1 (Messanzeige), ?hp-los=0 (Loslassen wie früher), ?hp-wmax=N (Wellen am Computer), ?hp-welle=0, ?hp-q=0.8.
+     Zwischenstände 1.12. (nur webflow.io): 9b06215 (00:20), 58478ea (10:55), e0a49a4 / 7c069ce / a1fc8bd (Selbst-Messung, 11:27 bis 12:16).
+     Davor live (30.11., 20:00 bis 1.12.): @acda6e4c42a33da3f23e471df60e386207bfddc3 (I sha384-MjhYrMjelw7SH5onZmPu16dT2sah4d9tu0BdY9UjBJGfMhpUJEdMiERzsQn4FTGs) –
+     Computer: Foto läuft beim Wechsel der offenen Spalte nicht mehr kurz zurück.
+     Davor (30.11., 18:55): @063aba56bd624bb8e6b0fe4f953cadc97c171073 (I sha384-tuU8Vp8vKf3RvuGC3n4wAnPBFKZOHPsPgeKap+Vo34NXAnpb8dnbeMP4t4jnEDgb).
+     Davor (18:40): höchstens 2 Wellen, 500 000 Pixel @7658d8f31fef84c3ee37a993f7c552b9a42579f1 (I sha384-1eHRGuYjsuv0BIXUrxip0wMEsGLLgihPtdMFWYewMDuzDiNV6HhYnuhHBI0YLuGc).
+     Davor (17:50): Feder ohne Nachwippen @fd4af5bfac8ec6e7cb77fa2c017d2e8b8dde6834 (I sha384-ZlYTP19+6XofrdIWq9vXbPwTGZY8TqLMyTAtvc6qN6F+eejCiKCbwz679Dd2JSHg).
+     Davor live (bis 30.11., 20:00): @4f18af8f6a4c0f277058339210b497591633e525 (I sha384-3k54v4QhBwXOmF1YGryw495B5+9O0pq/RpOpOZ079oqM7LwpxQUDZ1gUbrB/OSGL) -->
+<script>(function(){var V='747bdf784bd0d464cf759a2eeb7b26d22e7342e4',F='home.min.js',I='sha384-YCbFhGKcZw8ndqGlsnGFGOHcyvx9LMGasOD/UXYf+GlXyMM0YL81GB7r/JFjhEtK',U=['https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@'+V+'/'+F,'https://rawcdn.githack.com/hugosophian/hugosophian-studio/'+V+'/'+F],i=0;function go(){var s=document.createElement('script');s.src=U[i];s.integrity=I;s.crossOrigin='anonymous';s.async=false;s.onerror=function(){if(s.parentNode)s.parentNode.removeChild(s);if(++i<U.length)go()};document.head.appendChild(s)}go()})();</script>

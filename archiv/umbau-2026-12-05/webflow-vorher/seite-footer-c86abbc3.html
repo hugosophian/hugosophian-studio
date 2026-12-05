@@ -1,0 +1,32 @@
+
+<!-- ALCHEMIST WEICHE: weiches Einblenden und Übergang. Kurz: die obere Hälfte wächst zum perlweissen Bild, auf /alchemist-kurz
+     geht es nahtlos weiter (gleiche Farbe #f3f1f9) und der Flug startet (Himmel, Wolken, Berge, Urwald; Merker ak-fly).
+     Ausführlich: die untere Hälfte wächst zu Weiss, /mechanic blendet danach weich ein (Merker al-in, dort im Seiten-Head).
+     28.11.2026 (Hugo 11:02): Beim Klick blendet auch der Menü-Knopf aus (al-go). Vorladen: Kurz nach dem Laden holt die Weiche beide
+     Zielseiten, das Skript der kurzen Seite und das Logo der ausführlichen in den Speicher, damit nach dem Klick keine lange Pause entsteht. -->
+<script>(function(){var r=document.querySelector('[data-al]'),H=document.documentElement;if(!r)return;
+var red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+requestAnimationFrame(function(){requestAnimationFrame(function(){H.classList.add('al-on')})});
+r.addEventListener('click',function(e){var a=e.target.closest('[data-al-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+ e.preventDefault();e.stopPropagation();if(r.classList.contains('is-going'))return;
+ var k=a.getAttribute('data-al-go'),u=a.getAttribute('href');
+ try{if(k==='kurz')sessionStorage.setItem('ak-fly','1');else if(!red)sessionStorage.setItem('al-in',String(Date.now()))}catch(_){}
+ if(red){location.href=u;return}
+ r.classList.add('is-going','go-'+k);H.classList.add('al-go');setTimeout(function(){location.href=u},1150)},true);
+addEventListener('pageshow',function(e){if(e.persisted){r.classList.remove('is-going','go-kurz','go-lang');H.classList.remove('al-go')}});
+var w=0;function warm(){if(w)return;w=1;var U=[];
+ [].forEach.call(r.querySelectorAll('[data-al-go]'),function(a){var u=a.getAttribute('href');if(u&&u.charAt(0)==='/'&&U.indexOf(u)<0)U.push(u)});
+ try{if(HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')){var sp=document.createElement('script');sp.type='speculationrules';sp.textContent=JSON.stringify({prefetch:[{source:'list',urls:U}]});document.head.appendChild(sp)}}catch(_){}
+ U.forEach(function(u){fetch(u,{credentials:'same-origin'}).then(function(x){return x.text()}).then(function(t){var d=new DOMParser().parseFromString(t,'text/html');
+  [].forEach.call(d.querySelectorAll('script:not([src])'),function(s){var m=/V='([0-9a-f]{40})',F='([a-z0-9.-]+\.min\.js)'/.exec(s.textContent||'');
+   if(m)fetch('https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@'+m[1]+'/'+m[2],{mode:'cors'}).catch(function(){})});
+  [].slice.call(d.querySelectorAll('img[loading="eager"]'),0,2).forEach(function(i){var p=new Image();if(i.getAttribute('sizes'))p.sizes=i.getAttribute('sizes');if(i.getAttribute('srcset'))p.srcset=i.getAttribute('srcset');p.src=i.getAttribute('src')});
+ }).catch(function(){})})}
+/* Slogan oben im Menü (Hugo 28.11.2026, 14:23), gleicher Block und gleiche Klassen wie in den Menüs der kurzen und der ausführlichen Seite
+   (menu-top, menu-slogan). Den Text hier ändern, wenn sich der Slogan ändert (auf den anderen zwei Seiten steht er in Webflow). */
+var SLOGAN='Wir machen anders Business, der Mensch zuerst, dann der Rest.';
+function top(){var p=document.querySelector('[data-menu-panel]');if(!p||p.querySelector('.menu-top'))return;var t=document.createElement('div');t.className='menu-top';var q=document.createElement('p');q.className='menu-slogan';q.textContent=SLOGAN;t.appendChild(q);p.insertBefore(t,p.firstChild)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',top);else top();
+function later(){setTimeout(warm,600)}
+if(document.readyState==='complete')later();else addEventListener('load',later);
+})();</script>

@@ -1,0 +1,28 @@
+<meta name="theme-color" content="#000000">
+<!-- Safari: Rand oben und hinter der Leiste schwarz, schon vor dem ersten Bild -->
+<style>html,body{background:#000}</style>
+<!-- Galerie: Karten und Texte erst zeigen, wenn der Galerie-Code läuft (sonst blitzt beim Laden kurz die fertige Galerie auf) -->
+<style>[data-lib] .lib-item{visibility:hidden}[data-lib]:not(.is-in) .lib-meta,[data-lib]:not(.is-in) .lib-top,[data-lib]:not(.is-in) .lib-bottom{opacity:0}[data-lib] .lib-pv{visibility:hidden}</style>
+<!-- Lichtpunkt sofort (Fortsetzung des Röhren-TV von der Homepage, schillernd), bis galerie.js übernimmt -->
+<style>html:not(.gx-ready)::after{content:"";position:fixed;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff,0 0 16px 5px rgba(255,110,220,.55),0 0 30px 10px rgba(120,210,255,.45),0 0 56px 18px rgba(255,230,120,.22);z-index:50;pointer-events:none}@media (prefers-reduced-motion:reduce){html::after{display:none}}</style>
+<!-- Galerie-Bilder nur so gross laden, wie sie gezeigt werden (gleicher Wert wie SIZES in galerie.js und beim Vorladen in home.js).
+     Muss vor dem Laden gesetzt sein, darum hier im Head. -->
+<!-- Audit 25.11.: Projekte anderer Bereiche (die Liste enthält alle) gar nicht erst laden -->
+<style>[data-lib] .lib-item.gx-other{display:none!important}</style>
+<script>(function(){var S='(max-width: 767px) 60vw, 30vw',o=new MutationObserver(function(m){m.forEach(function(r){[].forEach.call(r.addedNodes,function(n){if(!n.querySelectorAll)return;var l=n.matches&&n.matches('img.lib-img')?[n]:n.querySelectorAll('img.lib-img');[].forEach.call(l,function(i){var c=i.closest('[data-lib-folder]'),f=c&&c.getAttribute('data-lib-folder'),a=i.closest('a[href]'),p='';if(f&&a){try{p=new URL(a.getAttribute('href'),location.href).pathname}catch(e){}if(p.indexOf(f)!==0){var it=i.closest('.lib-item');if(it)it.classList.add('gx-other');i.loading='lazy';i.removeAttribute('srcset');i.removeAttribute('src');return}}if(i.getAttribute('srcset'))i.sizes=S})})})});o.observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',function(){o.disconnect()})})();</script>
+<!-- NOTSCHALTER (Audit 25.11.2026): Lädt galerie.js nicht (jsDelivr oder GitHub nicht erreichbar), stünde hier nur der
+     Lichtpunkt auf Schwarz. Dann zeigt die Seite nach dem Laden (spätestens nach 10 s) die Projekte als einfache Liste
+     zum Antippen. Läuft galerie.js normal, greift nichts davon (gx-ready). -->
+<style>
+html.gx-fail:not(.gx-ready)::after{display:none!important}
+html.gx-fail:not(.gx-ready),html.gx-fail:not(.gx-ready) body{height:auto!important;overflow:auto!important}
+html.gx-fail:not(.gx-ready) [data-lib]{height:auto!important;min-height:100vh;overflow:visible!important}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-stage{position:relative!important;inset:auto!important;height:auto!important;overflow:visible!important;transform:none!important;padding:18vh 6vw 30vh}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-stage .w-dyn-items{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:5vw}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-item{position:relative!important;left:auto!important;top:auto!important;transform:none!important;visibility:visible!important;opacity:1!important}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-item.gx-other{display:none!important}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-img{height:min(46vw,34vh)!important;width:auto!important}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-bottom{opacity:1!important;position:fixed!important}
+html.gx-fail:not(.gx-ready) [data-lib] .lib-top,html.gx-fail:not(.gx-ready) [data-lib] .lib-meta,html.gx-fail:not(.gx-ready) [data-lib] .lib-data,html.gx-fail:not(.gx-ready) [data-lib] .ps-index,html.gx-fail:not(.gx-ready) [data-lib] .ps-progress{display:none!important}
+</style>
+<script>(function(){var R=document.documentElement;function f(){if(R.classList.contains('gx-ready')||R.classList.contains('gx-fail'))return;R.classList.add('gx-fail');var s=document.querySelector('[data-lib]'),d=s&&s.getAttribute('data-lib-folder');if(d)[].forEach.call(s.querySelectorAll('.lib-item'),function(it){var a=it.querySelector('a[href]'),p='';try{p=new URL(a.getAttribute('href'),location.href).pathname}catch(e){}if(p.indexOf(d)!==0)it.classList.add('gx-other')})}addEventListener('load',function(){setTimeout(f,300)});setTimeout(f,10000)})();</script>

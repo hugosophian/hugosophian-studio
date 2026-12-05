@@ -1,0 +1,14 @@
+<meta name="theme-color" content="#000000">
+<!-- ALCHEMIST KURZ (26.11.2026, live seit 28.11.2026): perlweiss bis alchemist-kurz.js den Wald gemalt hat (ak-on), dann blendet alles weich ein.
+     27.11.: Startfarbe #f3f1f9 = Farbe der oberen Hälfte der Weiche (/alchemist), damit der Wechsel nahtlos ist.
+     29.11. (Hugo 00:06): Grund der Seite schwarz, damit Safari hinter Adressleiste und unterer Leiste schwarz zeigt. Perlweiss ist nur noch die Fläche der Szene.
+     Während des Flugs (Skript läuft = ak-page, aber noch nicht ak-on) bleibt der Menü-Knopf versteckt.
+     Notschalter: Lädt das Skript nicht, wird der Inhalt nach 6 s trotzdem gezeigt (ak-fail). Läuft das Skript schon, bleibt alles ihm überlassen. -->
+<style>html,body{background:#000}
+[data-ak]{background:#f3f1f9}
+html:not(.ak-on):not(.ak-fail) [data-ak] .ak-inner{opacity:0}
+html.ak-page:not(.ak-on) .menu-toggle-wrap{visibility:hidden!important}
+[data-ak] .ak-item-price,[data-ak] .ak-item-info{display:none}
+[data-ak] .ak-wheel{overflow:hidden}</style>
+<script>setTimeout(function(){var c=document.documentElement.classList;if(!c.contains('ak-on')&&!c.contains('ak-page'))c.add('ak-fail')},6000)</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>

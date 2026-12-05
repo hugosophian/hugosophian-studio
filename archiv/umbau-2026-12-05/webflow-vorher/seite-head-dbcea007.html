@@ -1,0 +1,140 @@
+<!-- WEICH EINBLENDEN NACH DER WEICHE (Hugo 28.11.2026, 11:02): Kommt man von der Auswahl /alchemist («Ausführliche Website»), erscheint
+     diese Seite nicht mehr hart, sondern blendet in 1,2 s weich aus dem Weiss ein, sobald das Logo oben geladen ist (spätestens nach 1,5 s).
+     Die Weiche setzt dafür beim Klick den Merker al-in. Ohne Merker (direkter Aufruf, Menü, Zurück-Taste) bleibt alles wie bisher. -->
+<style>@keyframes alIn{from{opacity:0}to{opacity:1}}
+html.al-in body{opacity:0}
+html.al-in.al-in-go body{opacity:1;animation:alIn 1.2s cubic-bezier(.37,0,.63,1) both}</style>
+<script>(function(){var R=document.documentElement,t=0,d=0,iv;try{t=+sessionStorage.getItem('al-in')||0;sessionStorage.removeItem('al-in')}catch(e){}
+if(!t||Date.now()-t>15000)return;R.classList.add('al-in');
+function go(){if(d)return;d=1;clearInterval(iv);requestAnimationFrame(function(){requestAnimationFrame(function(){R.classList.add('al-in-go');setTimeout(function(){R.classList.remove('al-in','al-in-go')},1400)})})}
+iv=setInterval(function(){var im=document.querySelector('img[loading="eager"]');if(!im)return;clearInterval(iv);if(im.complete)go();else{im.addEventListener('load',go);im.addEventListener('error',go)}},40);
+setTimeout(go,1500);addEventListener('pageshow',function(e){if(e.persisted){d=1;clearInterval(iv);R.classList.remove('al-in','al-in-go')}});
+})();</script>
+<!-- MENÜ OBEN (Hugo 28.11.2026, 11:02): «Kurze Website» und der Slogan stehen im Designer im Menü (Klassen menu-top und menu-slogan), das Logo
+     ist dort ausgeblendet (Element menu-logo-wrap, Einstellung «Sichtbarkeit»). Dieselben zwei Klassen nutzt das Menü der kurzen Seite, darum
+     stehen beide Knöpfe auf gleicher Höhe. Hier nur, was Webflow nicht kann: Auf niedrigen Handy-Bildschirmen käme der Slogan der Liste der
+     Abschnitte in die Quere, dort fällt er weg (gleiche Regel im Skript der kurzen Seite). -->
+<style>@media (max-width:479px) and (min-aspect-ratio:5/8){.menu-top>.menu-slogan{display:none}}</style>
+
+<!-- Seite ist auf Deutsch (der Rest der Website ist Englisch) -->
+<script>document.documentElement.lang = "de";</script>
+<meta http-equiv="content-language" content="de">
+
+<!-- Trennlinien: im Designer (Klasse acc-line), kein Code -->
+
+<!-- Fertige Projekte: "Bericht öffnen" nur zeigen, wenn im CMS ein Project Page Link eingetragen ist.
+     Ohne Link setzt Webflow href="#" – dann bleibt der Knopf weg. Trägst du später einen Link ein, erscheint er von selbst. -->
+<style>
+a.finished-link[href="#"], a.finished-link:not([href]) { display: none !important; }
+</style>
+
+<!-- Vorher/Nachher: Danach-Bild pro Projekt ausrichten.
+     Die Werte stehen im CMS "Finished Projects" (Felder "Danach Zoom" und "Danach nach oben").
+     Leer = keine Anpassung. Gilt ab Tablet; auf dem Handy bleibt alles normal.
+     Die Werte hängen am Rahmen (bas-wrapper), damit der Vorher/Nachher-Code sie nicht überschreibt. -->
+<style>
+@media (min-width: 480px) {
+  .bas-wrapper[data-fit] .bas-image-after-h {
+    height: var(--after-h) !important;
+    top: var(--after-top) !important;
+    bottom: auto !important;
+  }
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".bas-image-after-h").forEach(function (img) {
+    var z  = parseFloat(img.getAttribute("data-zoom")) || 100;
+    var up = parseFloat(img.getAttribute("data-up")) || 0;
+    var box = img.closest(".bas-wrapper");
+    if (!box || (z === 100 && up === 0)) return;
+    box.style.setProperty("--after-h", z + "%");
+    box.style.setProperty("--after-top", (-up) + "%");
+    box.setAttribute("data-fit", "");
+  });
+  // Fertige Projekte: Swiper macht die Einträge zu "Gruppen", darum darf die Liste keine "Liste" sein
+  document.querySelectorAll(".team-slider_cms_list[role='list']").forEach(function (l) { l.removeAttribute("role"); });
+  // Fertige Projekte ohne Vorher/Nachher-Foto (2.12.2026): Webflow lässt dort die zwei Platzhalter-Fotos aus dem Designer unsichtbar im Code
+  // stehen, und der Slider lud sie beim Start trotzdem (1,9 MB). Hier fällt ihre Adresse weg, bevor der Slider startet.
+  // Trägst du im CMS Fotos ein, gilt das für dieses Projekt von selbst nicht mehr.
+  document.querySelectorAll("img.w-dyn-bind-empty").forEach(function (i) { i.removeAttribute("src"); });
+});
+</script>
+
+<!-- Vorher/Nachher-Handle: Die Höhe stellst du im Designer ein (Kombi "BAS Handle H + GREY", Wert "top",
+     Desktop und Handy). Die Grösse auch dort: Wert "Scale" (Desktop 2 = doppelt, Handy 1).
+     Der Vorher/Nachher-Code schreibt beim Start "top: 50%" direkt ans Element,
+     das wird hier entfernt, damit dein Designer-Wert gilt.
+     Das unsichtbare Berührungsfeld (der Schieberegler) wird auf dieselbe Höhe wie der Handle gesetzt,
+     damit man ihn dort greifen kann, wo man ihn sieht (Handy 48px hoch, ab Tablet 96px wegen doppelter Grösse).
+     Er bekommt ausserdem einen Namen für Screenreader (Barrierefreiheit). -->
+<style>
+.bas-wrapper { --fb-thumb-height: 48px; }
+.bas-wrapper input[fb-before-after-input] {
+  bottom: auto !important;
+  height: 48px !important;
+  transform: translateY(-50%) !important;
+}
+@media (min-width: 480px) {
+  .bas-wrapper { --fb-thumb-height: 96px; }
+  .bas-wrapper input[fb-before-after-input] { height: 96px !important; }
+}
+</style>
+<script>
+(function () {
+  function sync() {
+    document.querySelectorAll(".bas-handle-h").forEach(function (h) {
+      if (h.style.top) h.style.removeProperty("top");
+      var box = h.closest(".bas-wrapper");
+      var inp = box && box.querySelector("input[fb-before-after-input]");
+      if (!inp) return;
+      inp.style.setProperty("top", getComputedStyle(h).top, "important");
+      if (!inp.getAttribute("aria-label")) {
+        var item = inp.closest(".team-slider_cms_item, .w-dyn-item");
+        var title = item && item.querySelector(".team-slider_card_name");
+        inp.setAttribute("aria-label", "Vorher und Nachher vergleichen" + (title ? ": " + title.textContent.trim() : ""));
+      }
+    });
+  }
+  function watch() {
+    sync();
+    document.querySelectorAll(".bas-handle-h").forEach(function (h) {
+      if (h.__topWatch) return;
+      h.__topWatch = true;
+      new MutationObserver(function () { if (h.style.top) sync(); }).observe(h, { attributes: true, attributeFilter: ["style"] });
+    });
+  }
+  var t;
+  document.addEventListener("DOMContentLoaded", watch);
+  window.addEventListener("load", watch);
+  window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(sync, 100); });
+})();
+</script>
+
+<!-- Abo-Preis genau mittig über dem normalen Preis (in jedem Slide, bei jeder Bildschirmgrösse) -->
+<script>
+(function () {
+  function align() {
+    document.querySelectorAll(".abo-preis").forEach(function (ap) {
+      var slide = ap.closest(".swiper-slide") || ap.parentElement;
+      var reg = slide && slide.querySelector(".preis-wrapper .preis-hauptstile:not(.abo-button)");
+      if (!reg) return;
+      ap.style.transform = "";
+      var a = ap.getBoundingClientRect(), r = reg.getBoundingClientRect();
+      if (!a.width || !r.width) return;
+      var dx = (r.left + r.width / 2) - (a.left + a.width / 2);
+      ap.style.transform = "translateX(" + dx.toFixed(1) + "px)";
+    });
+  }
+  var t;
+  function later() { clearTimeout(t); t = setTimeout(align, 60); }
+  document.addEventListener("DOMContentLoaded", later);
+  window.addEventListener("load", align);
+  window.addEventListener("resize", later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+  // beim Öffnen von Abschnitt oder Abo neu ausrichten
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest(".acc-head, [data-sub-toggle]")) setTimeout(align, 30);
+  });
+})();
+</script>

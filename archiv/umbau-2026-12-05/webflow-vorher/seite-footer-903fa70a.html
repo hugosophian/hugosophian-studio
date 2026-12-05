@@ -1,0 +1,16 @@
+
+<script>
+// Schliessen-Knopf (#close-btn): zurück zur vorherigen Seite, aber nur wenn sie von dieser Website kommt.
+// Audit 25.11.2026: vorher ging es auch zurück zu Google oder Instagram. Sonst zur Galerie des Bereichs.
+document.addEventListener('DOMContentLoaded', function () {
+  var b = document.getElementById('close-btn');
+  if (!b) return;
+  b.addEventListener('click', function (e) {
+    e.preventDefault();
+    var own = false; try { own = new URL(document.referrer).origin === location.origin; } catch (er) {}
+    if (own && history.length > 1) { history.back(); return; }
+    var p = location.pathname;
+    location.href = p.indexOf('/creator-projects/') === 0 ? '/creator' : p.indexOf('/singer-projects/') === 0 ? '/singer' : p.indexOf('/model/') === 0 ? '/model-2027' : '/';
+  });
+});
+</script>

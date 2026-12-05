@@ -1,0 +1,36 @@
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const closeButton = document.getElementById('close-btn');
+  if (closeButton) {
+    closeButton.addEventListener('click', function(e) {
+      e.preventDefault();
+      // Prüfen, ob eine vorherige Seite im Verlauf existiert
+      if (document.referrer && window.history.length > 1) {
+        window.history.back();
+      } else {
+        // Fallback, falls jemand direkt auf Seite B gelandet ist
+        window.location.href = '/'; 
+      }
+    });
+  }
+});
+</script>
+
+<!-- PROJEKT-SLIDER · Alchemist: zeigt die Projekte aus data-ps-projects am Abschnitt (z. B. "Kuota Bike Design, Koga Miyata")
+     und leitet ihre Links in diesen Ordner um (/creator-projects/x -> /alchemist-projects/x). Läuft vor dem Slider-Code. -->
+<script>
+(function () {
+  var folder = location.pathname.replace(/[^/]*\/?$/, '');
+  [].forEach.call(document.querySelectorAll('[data-ps][data-ps-projects]'), function (root) {
+    var only = root.getAttribute('data-ps-projects').split(',')
+      .map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    [].forEach.call(root.querySelectorAll('.ps-track > *'), function (it) {
+      var im = it.querySelector('img'), l = it.querySelector('a[href]');
+      var nm = im ? (im.getAttribute('alt') || '').trim().toLowerCase() : '';
+      if (only.indexOf(nm) === -1) { it.remove(); return; }
+      if (l) l.setAttribute('href', folder + l.pathname.replace(/\/$/, '').split('/').pop());
+    });
+  });
+})();
+</script>
