@@ -11,16 +11,23 @@ STAGING = 'https://hugo-portfolio-daa8a9.webflow.io'; LIVE = 'https://hugosophia
 ZW = os.environ.get('HS_ZWISCHEN', '/home/claude/ist/staging2')   # veröffentlichtes HTML, einmal geholt
 SEITEN = [l.strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seiten.txt')) if l.strip()]
 GER = {'handy': dict(viewport={'width': 393, 'height': 729}, device_scale_factor=2, has_touch=True, is_mobile=True), 'pc': dict(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)}
-FEST = "(function(){var s=7;Math.random=function(){s=(s*16807)%2147483647;return (s-1)/2147483646};})();"
+# Fester Zufall. Im alten Stand beginnt jede Seite mit einem neuen Dokument, also wieder beim Startwert. Seit dem Umbau läuft EIN Dokument weiter:
+# Damit Bilder vergleichbar bleiben, beginnt der Zufall hier bei jedem Start eines Seiten-Skripts (hs.modul) wieder beim Startwert.
+# Genauer: beim Startwert plus eine Zahl. Gemessen 5.12.2026: Auf jeder Seite zieht vor dem Skript der Seite genau einer eine Zufallszahl, jQuery beim Laden.
+FEST = """(function(){var s=7;Math.random=function(){s=(s*16807)%2147483647;return (s-1)/2147483646};
+var h;try{Object.defineProperty(window,'hs',{configurable:true,get:function(){return h},set:function(v){h=v;if(v&&v.modul&&!v.__fest){v.__fest=1;var m=v.modul;v.modul=function(n,f){return m.call(v,n,function(){s=7;Math.random();return f.apply(this,arguments)})}}}})}catch(e){}})();"""
 def name(p): return (p.strip('/') or 'start').replace('/', '__')
 _html = {}
 def seite(pf):
     n = name(pf)
     if n not in _html: _html[n] = webflow.umbauen(io.open(os.path.join(ZW, n + '.html'), encoding='utf-8').read(), n)
     return _html[n]
-async def browser(p, webkit=False):
+async def browser(p, webkit=False, speicher=False):
+    # speicher=True: Der Test-Chrome darf Seiten beim Zurück aus seinem Speicher holen (bfcache), wie ein echter Browser. Playwright schaltet das sonst ab.
+    # Nötig, um das «Zurück» des alten Stands (Live) so zu sehen, wie es am Gerät war: Rückflug in der Galerie, Fernseher wieder an.
     if webkit: return await p.webkit.launch(proxy={'server': os.environ['HTTPS_PROXY']})
-    return await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors'], proxy={'server': os.environ['HTTPS_PROXY']})
+    return await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors'], proxy={'server': os.environ['HTTPS_PROXY']},
+                                   ignore_default_args=['--disable-back-forward-cache'] if speicher else None)
 async def kontext(b, geraet, echt=False, fest=True, reduziert=False, webkit=False):
     g = dict(GER[geraet])
     if webkit: g['ignore_https_errors'] = True

@@ -130,19 +130,49 @@
       F.concat([].slice.call(wurzel ? wurzel.querySelectorAll('canvas') : [])).forEach(frei); F = [];
       auslagern();
     };
-    // Pause: Die Seite bleibt im Hintergrund erhalten (die Galerie, solange ein Projekt offen ist). Nichts läuft, nichts hört zu,
+    // Pause: Die Seite bleibt im Hintergrund erhalten (wie früher im Speicher des Browsers). Nichts läuft, nichts hört zu,
     // ihr Zustand am <html> ist weggelegt. Weiter stellt alles wieder her.
+    // Die Seite erfährt beides so, wie es früher der Browser meldete, wenn er eine Seite in seinen Speicher legte und wieder holte:
+    // «pagehide» und «pageshow» mit persisted = true, aber nur an ihre eigenen Zuhörer (nicht ans ganze Fenster).
+    function melde(name) {
+      var e; try { e = new PageTransitionEvent(name, { persisted: true }); } catch (er) { e = new Event(name); try { Object.defineProperty(e, 'persisted', { value: true }); } catch (er2) {} }
+      L.slice().forEach(function (l) { if (l[0] === window && l[1] === name) leise(function () { l[2].call(window, e); }); });
+    }
+    // Was ein Element verliert, wenn es aus dem Dokument genommen wird, und der Speicher des Browsers früher behielt: die Rollposition in seinem
+    // Inneren (z. B. das Band «More Projects», offene Listen). Vor der Pause gemerkt, beim Weiter zurückgesetzt.
+    var innen = [];
+    function merkInnen() {
+      innen = [];
+      [wurzel].concat(fremde(R), fremde(D.body)).forEach(function (w) {
+        if (!w || !w.querySelectorAll) return;
+        [w].concat([].slice.call(w.querySelectorAll('*'))).forEach(function (e) { if (e.scrollLeft || e.scrollTop) innen.push([e, e.scrollLeft, e.scrollTop]); });
+      });
+    }
     S.ruh = function () {
       if (S.aus || S.ruht) return;
+      melde('pagehide');
+      leise(merkInnen);
       S.ruht = true;
       L.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
       lager = auslagern();
     };
-    S.weiter = function (still) {
+    // davor(): läuft, sobald der Zustand der Seite wieder am Dokument hängt, aber bevor sie etwas hört (z. B. an die alte Rollposition gehen)
+    S.weiter = function (still, davor) {
       if (S.aus || !S.ruht) return;
       S.ruht = false;
       if (lager) einlagern(lager); lager = null;
-      L.forEach(function (l) { l[0].addEventListener(l[1], l[2], l[3]); });
+      innen.forEach(function (r) { leise(function () { if (r[0].scrollTo) r[0].scrollTo({ left: r[1], top: r[2], behavior: 'instant' }); else { r[0].scrollLeft = r[1]; r[0].scrollTop = r[2]; } }); }); innen = [];
+      if (davor) leise(davor);
+      // Das Zurücksetzen der Rollposition (davor) löst im Browser ein «scroll» aus, das es früher beim Holen aus dem Speicher nicht gab: Die Seite
+      // hielte es für eine Bewegung des Besuchers (z. B. zeigte der Menü-Knopf sich dann am Seitenende). Darum hören ihre «scroll»-Zuhörer am
+      // Fenster und am Dokument erst zwei Bilder später wieder zu, wenn dieses eine Ereignis vorbei ist.
+      var spaeter = [];
+      L.forEach(function (l) { if (!still && l[1] === 'scroll' && (l[0] === window || l[0] === D)) spaeter.push(l); else l[0].addEventListener(l[1], l[2], l[3]); });
+      if (spaeter.length) window.requestAnimationFrame(function () { window.requestAnimationFrame(function () {
+        if (S.aus || S.ruht) return;
+        spaeter.forEach(function (l) { if (L.indexOf(l) > -1) l[0].addEventListener(l[1], l[2], l[3]); });
+      }); });
+      if (!still) melde('pageshow');
       var w = W; W = [];
       if (!still) w.forEach(function (x) { if (x[2]) S.bild(x[0]); else S.zeit.apply(null, [x[0], 0].concat(x[1] || [])); });
     };

@@ -78,6 +78,7 @@
         if (im.complete) go(); else { im.addEventListener('load', go); im.addEventListener('error', go); }
       }, 40);
       setTimeout(go, 1500);
+      S.an(window, 'pageshow', function (e) { if (e.persisted) { d = 1; clearInterval(iv); H.classList.remove('al-in', 'al-in-go'); } });   // Zurück auf die Seite: gleich da
     })();
 
     // ---------- 2 · VORHER/NACHHER: Danach-Bild pro Projekt ausrichten ----------

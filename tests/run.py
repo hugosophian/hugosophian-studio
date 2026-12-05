@@ -12,7 +12,8 @@ Was geprüft wird (Handy 390 × 780, doppelte Auflösung, fester Zufall, virtuel
   5. Bildvergleich mit Gitterbild (Andocken, Welle): Falten, Linien, Doppelkanten fallen als Abweichung auf
   6. Computer (1440 × 900, Maus): beim Wechsel der offenen Spalte läuft kein Foto kurz zurück, das Foto deckt seine Fläche
   7. Bildtakt mit 4-fach gebremster CPU (Hinweis, kein Abbruch)
-  8. TV-Aus: schwarze Maske geht zu, die Seite darunter bleibt unberührt; die drei Kopien des Codes sind gleich
+  8. TV-Aus: schwarze Maske geht zu, die Seite darunter bleibt unberührt; den Code gibt es nur noch einmal (Unterbau kern.js, hs.crt)
+Die Testseite lädt seit dem Umbau auf Barba.js (5.12.2026) den Unterbau (kern.js) und darin home.js als Modul «start».
 Braucht: pip install playwright pillow numpy  ·  Chrome unter /usr/bin/google-chrome (oder Umgebungsvariable CHROME)
 """
 import asyncio, functools, http.server, math, os, socketserver, sys, threading
@@ -38,9 +39,17 @@ def check(name, ok, info=''):
     results.append((name, ok, info))
     print(('OK   ' if ok else 'FEHLER ') + name + (('  ·  ' + info) if info else ''))
 
+# Seit dem Umbau auf Barba.js holt die Startseite die Galerie über den Unterbau (hs.vorladen). Der Unterbau nimmt nur Seiten an, die es gibt:
+# Darum antwortet der Test-Server auf die Adressen der Bereiche mit einer kleinen Seite (Element «Seite» ohne eigenes Skript).
+BEREICH = ('<!DOCTYPE html><html><head><title>Bereich</title></head><body><div data-barba="container" data-barba-namespace="probe">'
+           '<section data-lib><a class="lib-card" href="/x"><img class="lib-img" src="/tests/fixtures/img/alch.jpg" alt=""></a></section></div></body></html>').encode()
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+        def do_GET(self):
+            if self.path.split('?')[0].rstrip('/') in ('/creator', '/singer', '/model-2027', '/alchemist', '/mechanic'):
+                self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(BEREICH))); self.end_headers(); self.wfile.write(BEREICH); return
+            return super().do_GET()
     h = functools.partial(Q, directory=ROOT)
     s = socketserver.TCPServer(('127.0.0.1', 0), h)
     threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -185,7 +194,8 @@ async def main():
             ok_tv = (S[0][0] == 0 and S[0][1] == 0 and S[0][0] < S[1][0] < S[2][0] < S[3][0] and S[0][1] < S[1][1] < S[2][1] < S[3][1] and S[3][0] >= half - 4 and S[3][1] >= half - 4
                      and all(q[2] == 'none' and q[3] == '1' and q[4] == 0 for q in S))
         await pg.evaluate("window.__tv && window.__tv.forEach(function(x){try{x.finish()}catch(e){}})"); await pg.wait_for_timeout(250)
-        off = await pg.evaluate("[document.documentElement.classList.contains('hp-crt-on'), getComputedStyle(document.body).opacity, location.pathname]")
+        # (Seit dem Umbau schreibt Barba die neue Adresse sofort in den Verlauf; ob die Seite noch steht, zeigt darum der Abschnitt [data-hp] selbst.)
+        off = await pg.evaluate("[document.documentElement.classList.contains('hp-crt-on'), getComputedStyle(document.body).opacity, document.querySelector('[data-hp]') ? 'homepage.html' : 'weg']")
         check('TV-Aus: Maske geht zu, Seite bleibt unberührt', ok_tv and off[0] and off[1] == '0' and off[2].endswith('homepage.html'),
               'Flächen %s, Höhen oben/unten bei 0/110/176/219 ms: %s, body währenddessen unverändert: %s, danach aus: %s' % (tv and tv['n'], tv and [(q[0], q[1]) for q in tv['s']], tv and all(q[2] == 'none' and q[3] == '1' for q in tv['s']), off))
         # 2.12.2026 (Hugo 13:13): Beim Andocken nur noch der Aufprall (das Bild federt), keine Welle – die Effekt-Fläche bleibt aus,
@@ -206,8 +216,9 @@ async def main():
         check('Laden: nach dem Andocken nur der Aufprall, keine Effekt-Fläche', hit is not None and hit[1] == 1 and fx_on == 0 and not err2,
               'angedockt nach %s Schritten, Aufprall läuft: %s, Effekt-Fläche im Bild in den 1.5 s danach: %d-mal, Fehler %s' % (hit and hit[0], hit and hit[1], fx_on, err2[:1]))
         await pg2.close()
-        gleich = os.system('python3 "%s" --check > /dev/null' % os.path.join(ROOT, 'tools', 'crt-einsetzen.py')) == 0
-        check('TV-Aus: die drei Kopien sind gleich', gleich, 'tools/crt-einsetzen.py --check')
+        # Seit dem Umbau auf Barba.js (5.12.2026) gibt es den Fernseher nur noch einmal: im Unterbau (src/kern/20-crt.js → hs.crt).
+        def hat(datei): return 'function crtOff' in open(os.path.join(ROOT, datei), encoding='utf-8').read()
+        check('TV-Aus: nur noch eine Fassung (Unterbau)', hat('kern.js') and not hat('home.js') and not hat('galerie.js'), 'kern.js: hs.crt')
         check('Handy (Bewegung): keine JavaScript-Fehler', not herr, '; '.join(herr)[:300])
         await b.close()
 

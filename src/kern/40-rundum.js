@@ -138,6 +138,19 @@
   function stil(css) { var s = D.createElement('style'); s.setAttribute('data-hs-fest', ''); s.textContent = css; D.head.appendChild(s); return s; }
   function gleiche(h) { return [].slice.call(D.querySelectorAll('a[href]')).filter(function (l) { return l.href === h; }); }
 
+  // ---------- Seite kommt aus dem Hintergrund wieder (früher: pageshow nach Zurück) ----------
+  function rundumWeiter() {
+    unterwegs = false;
+    // MenueTipp (Hugo 29.11.2026, 01:25): Nach «studio» und Zurück blieb das unsichtbare Menü liegen (Klasse menu-open entfernt, Panel noch
+    // display: flex); sein Close lag über dem Menu-Knopf. Beim Zeigen der Seite räumen.
+    var auf = function () {
+      if (R.classList.contains('menu-open')) return;
+      var p = D.querySelector('[data-menu-panel]');
+      if (p && p.style.display) { p.style.display = ''; p.setAttribute('aria-hidden', 'true'); if ('inert' in p) p.inert = true; }
+    };
+    auf(); setTimeout(auf, 60);
+  }
+
   // ---------- je Seite ----------
   function rundum(c, S, K) {
     unterwegs = false;

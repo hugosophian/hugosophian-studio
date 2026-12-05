@@ -9,8 +9,16 @@
       off:      ['/alchemist', '/alchemist-kurz', '/mechanic']   // weitere Ziele mit TV-Animation (ohne Vorladen der Galerie)
     };
     // Der Fernseher selbst (schwarze Maske, Linie, Lichtpunkt und seine Stellwerte) steht seit dem Umbau auf Barba.js (5.12.2026) einmal im
-    // Unterbau: kern.js, Teil 20 (hs.crt). Zurück aus der Galerie startet diese Seite neu, beim Bild des Bereichs und ohne Ladeanimation
-    // (siehe «wieder» in 03-init.js); früher holte der Browser sie aus seinem Speicher.
+    // Unterbau: kern.js, Teil 20 (hs.crt).
+    // Zurück aus der Galerie: Die Startseite lag im Hintergrund (der Unterbau hält verlassene Seiten wie früher der Speicher des Browsers) und
+    // meldet sich mit «pageshow». Der Unterbau stellt den Fernseher zurück; hier schliesst das About sofort, damit man beim Bild des Bereichs
+    // landet (Hugo 25.11., 07:20), nicht im About. Lag sie nicht mehr im Hintergrund, startet sie neu: siehe «wieder» in 03-init.js.
+    var tvWeg = false;   // diese Seite wurde mit dem Fernseher verlassen
+    S.an(window, 'pageshow', function (e) {
+      if (!e.persisted) return;
+      S.merker.removeItem('hp-return');   // nur für ein frisches Laden gedacht
+      var back = tvWeg; tvWeg = false; if (back) infoInstantClose();
+    });
     // Galerie vorladen (Hugo 25.11.: «muss die Galerie im Voraus laden»): sobald ein Bereich geöffnet wird,
     // holt die Homepage die Galerie-Seite, ihr Skript und alle Titelbilder in derselben Grösse wie dort.
     // Beim Tippen auf «Galerie öffnen» ist dann alles im Speicher, der Lichtpunkt steht nur noch kurz.
@@ -51,6 +59,7 @@
       S.merker.setItem('hp-return', clean);   // kommt man zurück, startet die Seite bei diesem Bereich (siehe 04-titel.js)
       if (!reduce && (CRT.paths.indexOf(clean) > -1 || CRT.off.indexOf(clean) > -1)) {
         if (window.hs && hs.vorladen) hs.vorladen(href);   // Seite schon jetzt laden, damit der Punkt nicht lange steht
+        tvWeg = true;
         hs.crt.aus(function () { S.geh(href, { art: 'crt' }); });
         return;
       }

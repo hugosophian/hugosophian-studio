@@ -54,6 +54,9 @@
     setTimeout(function () { S.geh(u); }, STELL.gehMs);
   }, true);
 
+  // Zurück auf die Weiche (sie lag im Hintergrund): wieder beide Hälften zeigen
+  S.an(window, 'pageshow', function (e) { if (e.persisted) { r.classList.remove('is-going', 'go-kurz', 'go-lang'); H.classList.remove('al-go'); } });
+
   // Vorladen: Seite und Skript beider Ziele holt der Unterbau, dazu hier die ersten zwei Bilder jeder Zielseite, damit nach dem Klick keine Pause entsteht.
   var warm = false;
   function vorladen() {

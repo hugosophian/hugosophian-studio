@@ -15,7 +15,7 @@ def lauf(kurz, extra):
     r = subprocess.run([sys.executable, '-I', os.path.join(HIER, 'lauf.py'), G] + extra + arg, capture_output=True, text=True, timeout=600)
     fehler = [z[:300] for z in (r.stdout + r.stderr).split('\n') if '!!' in z or 'Traceback' in z or 'Error' in z]
     return n[0], fehler, r.stdout.strip().split('\n')[-1][:400]
-nL, fL, eL = lauf('L', ['echt=live']); nN, fN, eN = lauf('N', [])
+nL, fL, eL = lauf('L', ['echt=live', 'speicher']); nN, fN, eN = lauf('N', [])   # Live mit dem Seiten-Speicher des Browsers: so war «Zurück» am Gerät
 print('LIVE  Ende:', eL); [print('   !!', f) for f in fL[:6]]
 print('NEU   Ende:', eN); [print('   !!', f) for f in fN[:6]]
 ims = [[Image.open('%s%s-%s-%02d.jpg' % (B, name, k, i + 1)).convert('RGB') for i in range(min(nL, nN))] for k in 'LN']

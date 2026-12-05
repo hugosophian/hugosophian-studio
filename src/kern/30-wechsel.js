@@ -16,12 +16,17 @@
   // ============================================================
   var STELL = {
     zeitlimit: 10000,   // so lange darf eine Seite laden (ms); danach lädt der Browser sie ganz normal
-    bildWarten: 700     // Art «bild»: so lange wartet die alte Seite höchstens auf das Titelbild der neuen (ms)
+    bildWarten: 700,    // Art «bild»: so lange wartet die alte Seite höchstens auf das Titelbild der neuen (ms)
+    halten: 2           // so viele verlassene Seiten bleiben im Hintergrund erhalten (siehe «SEITEN IM HINTERGRUND»)
   };
   var LIVE = /^(www\.)?hugosophian\.studio$/;
-  var jetzt = null;       // die Seite, die gerade zu sehen ist: { ns, S, modul, container, pfad, K }
-  var gehalten = null;    // die Galerie im Hintergrund, solange ein Projekt offen ist (ersetzt den Speicher des Browsers von früher)
-  var wieder = null;      // die Galerie, die bei diesem Wechsel aus dem Hintergrund zurückkommt
+  var jetzt = null;       // die Seite, die gerade zu sehen ist: { ns, S, modul, container, pfad, K, idx }
+  // SEITEN IM HINTERGRUND. Vor dem Umbau legte der Browser jede verlassene Seite in seinen Speicher (bfcache) und holte sie bei Zurück und Vor
+  // genau so wieder, wie sie verlassen wurde: offene Vorschau in der Galerie, aufgeklappter Abschnitt der Werkstatt, Stand der Slider, Rollposition.
+  // Seit die Website in einem Dokument läuft, gibt es das nicht mehr von selbst. Darum hält der Unterbau die zuletzt verlassenen Seiten selbst
+  // (STELL.halten Stück): angehalten und aus dem Dokument genommen. Zurück oder Vor auf ihren Eintrag im Verlauf setzt sie wieder ein.
+  var halte = [];         // Seiten im Hintergrund, die älteste zuerst: { …wie jetzt, idx, roll }
+  var wieder = null;      // die Seite, die bei diesem Wechsel aus dem Hintergrund zurückkommt
   var plan = null;        // was die alte Seite für den nächsten Wechsel angemeldet hat (S.geh)
   var roll = {}, verlassen = {}, idx = 0;   // je Eintrag im Verlauf: Rollposition und Art, mit der er verlassen wurde
   var ansage = null, erste = true;
@@ -73,7 +78,7 @@
   // ---------- Eine Seite starten ----------
   function seiteStart(c, ns, K) {
     var S = Leben(ns, c);
-    jetzt = { ns: ns, S: S, modul: null, container: c, pfad: pfad(location.href), K: K };
+    jetzt = { ns: ns, S: S, modul: null, container: c, pfad: pfad(location.href), K: K, idx: (history.state && history.state.index) || 0 };
     hs.S = S; hs.an = S.an;
     R.setAttribute('data-hs', ns);
     R.lang = c.getAttribute('lang') || hs.lang0;   // /mechanic trägt lang="de" am Element «Seite» (Designer)
@@ -125,7 +130,7 @@
     if (!window.barba || u.origin !== location.origin || pfad(u.href) === pfad(location.href)) return Promise.resolve();
     leise(function () { window.barba.prefetch(u.href); });
     var e = window.barba.cache.get(u.href);
-    return Promise.resolve(e && e.request).then(function (r) { var n = nsVon(r && r.html); if (n) hs.lade(n).catch(function () {}); return r; }, function () {});
+    return Promise.resolve(e && e.request).then(function (r) { var n = nsVon(r && r.html); if (n && hs.lade) hs.lade(n).catch(function () {}); return r; }, function () {});
   };
   function nsVon(html) { var m = /data-barba-namespace="([^"]*)"/.exec(html || ''); return m ? m[1] : ''; }
 
@@ -137,13 +142,16 @@
     d.__t0 = performance.now();
     melde('abgang', { nach: ziel, art: p.art || '' });
     roll[idx] = window.pageYOffset; verlassen[idx] = p.art || '';
-    // Zurück in die Galerie, die im Hintergrund liegt: nach einem Bildflug als «bild» (das Bild fliegt heim, während das Projekt ausblendet)
-    wieder = (gehalten && d.__zurueck && gehalten.pfad === ziel) ? gehalten : null;
-    if (wieder && !p.art && jetzt.K && jetzt.K.flug) p.art = 'bild';
+    // Zurück oder Vor auf einen Eintrag, dessen Seite im Hintergrund liegt: Sie kommt wieder, wie sie verlassen wurde.
+    // Nach einem Bildflug als «bild» (das Bild fliegt in der Galerie heim, während das Projekt ausblendet).
+    var zielIdx = (history.state && history.state.index) || 0;
+    wieder = null;
+    if (d.__zurueck) halte.forEach(function (h) { if (h.idx === zielIdx && h.pfad === ziel) wieder = h; });
+    if (wieder && !p.art && wieder.ns === 'galerie' && jetzt.K && jetzt.K.flug) p.art = 'bild';
     var e = window.barba.cache.get(d.next.url.href);
     return Promise.resolve(e && e.request).then(function (r) {
       var nsNeu = nsVon(r && r.html);
-      return hs.lade(nsNeu).then(null, function () {}).then(function () {
+      return Promise.resolve(hs.lade && hs.lade(nsNeu)).then(null, function () {}).then(function () {   // (hs.lade kommt aus dem Website-Head; ohne ihn, z. B. auf der Testseite, gibt es nichts zu laden)
         // VORAB: Braucht das Skript der Seite noch fremde Dateien (z. B. /mechanic: Swiper), meldet es sie unter hs.vorab an. Höchstens 4 s darauf warten.
         var v = hs.vorab && hs.vorab[nsNeu];
         return v ? Promise.race([v, new Promise(function (r) { setTimeout(r, 4000); })]).then(null, function () {}) : 0;
@@ -171,13 +179,13 @@
     // (ps-dark, 1 s) sichtbar in die nächste Seite hinein. Nach einem frischen Laden gab es das nie.
     R.classList.add('hs-tausch'); requestAnimationFrame(function () { requestAnimationFrame(function () { R.classList.remove('hs-tausch'); }); });
     if (window.pgK && window.pgK.leer) window.pgK.leer();   // Foto-Warteschlange der alten Seite fällt weg
-    if (a.ns === 'galerie' && nsNeu === 'projekt' && a.modul && a.modul.pause) {
-      // Die Galerie bleibt, wie sie verlassen wurde (offene Vorschau, gelandetes Bild), und wartet im Hintergrund
-      if (gehalten && gehalten !== a) stoppen(gehalten);
-      leise(a.modul.pause); a.roll = window.pageYOffset; a.S.ruh(); a.container.remove(); gehalten = a;
-    } else stoppen(a);
-    if (gehalten && gehalten !== a && gehalten !== wieder && (nsNeu !== 'projekt')) { stoppen(gehalten); gehalten = null; }
-    if (wieder) gehalten = null;
+    if (wieder) halte.splice(halte.indexOf(wieder), 1);
+    // Ein neuer Weg (Link, kein Zurück/Vor) schneidet den Verlauf nach der aktuellen Seite ab: Was dort im Hintergrund lag, ist nicht mehr erreichbar.
+    if (!d.__zurueck) halte = halte.filter(function (h) { if (h.idx > a.idx) { stoppen(h); return false; } return true; });
+    // Die Seite, die man verlässt, bleibt, wie sie ist, und wartet im Hintergrund (siehe oben «SEITEN IM HINTERGRUND»)
+    leise(a.modul && a.modul.pause); a.roll = window.pageYOffset; a.S.ruh(); a.container.remove();
+    halte.push(a);
+    while (halte.length > STELL.halten) stoppen(halte.shift());
   }
 
   // ---------- 2. und 3.: neue Seite einsetzen und starten ----------
@@ -192,16 +200,19 @@
     if (wieder) {
       jetzt = wieder; wieder = null; hs.S = jetzt.S; hs.an = jetzt.S.an;
       R.setAttribute('data-hs', jetzt.ns); R.lang = jetzt.container.getAttribute('lang') || hs.lang0;
-      jetzt.S.weiter();
-      window.scrollTo(0, jetzt.roll || 0);
-      leise(function () { if (jetzt.modul.weiter) jetzt.modul.weiter(K); });
+      jetzt.S.weiter(false, function () { window.scrollTo(0, jetzt.roll || 0); });   // erst die Rollposition, dann erfährt es die Seite (pageshow)
+      leise(rundumWeiter);
+      leise(function () { if (jetzt.modul && jetzt.modul.weiter) jetzt.modul.weiter(K); });
     } else {
       window.scrollTo(0, K.roll);
       seiteStart(d.next.container, d.next.namespace, K);
       if (!jetzt.modul && hs.fehl) hs.fehl(jetzt.ns);   // Skript der Seite kam nicht: Notanzeige der Seite
     }
-    // Fernseher: Der Lichtpunkt stand über dem Tausch. Zurück auf eine Seite, die mit dem Fernseher verlassen wurde: Sie blendet aus dem Schwarz ein.
-    if (d.__zurueck && verlassen[idx] === 'crt' && hs.crt && !hs.crt.da()) hs.crt.an(); else if (hs.crt) hs.crt.weg();
+    // Fernseher: Der Lichtpunkt stand über dem Tausch. Zurück auf eine Seite, die mit dem Fernseher verlassen wurde: Sie blendet aus dem Schwarz ein
+    // (Hugo 30.11.2026, 15:15). Ausnahme wie vor dem Umbau: Startseite und Galerie aus dem Hintergrund stehen sofort da (gemessen am alten Stand,
+    // 5.12.2026: Beide stellten den Fernseher selbst zurück, bevor das gemeinsame Einblenden ihn sah). Starten sie neu, blenden auch sie ein.
+    var sofort = hinter && (jetzt.ns === 'start' || jetzt.ns === 'galerie');
+    if (d.__zurueck && verlassen[idx] === 'crt' && hs.crt && !hs.crt.da() && !sofort) hs.crt.an(); else if (hs.crt) hs.crt.weg();
     leise(function () { if (window.Webflow) { window.Webflow.destroy(); window.Webflow.ready(); } });   // Webflows eigene Teile (aktueller Link, Anker)
     leise(fokus);
     // (Kein Warten auf ein Bild des Browsers an dieser Stelle: Solange der Seitenübergang auf den Tausch wartet, malt der Browser nicht,
@@ -221,7 +232,7 @@
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     var roh = b.request.bind(b);
     b.request = function () { return roh.apply(null, arguments).then(function (r) { if (r && r.html) r.html = halt(r.html); return r; }); };
-    b.hooks.nextAdded(function (d) {   // gleich nach dem Einsetzen, noch vor dem ersten Bild: die Galerie aus dem Hintergrund statt der frisch gelesenen
+    b.hooks.nextAdded(function (d) {   // gleich nach dem Einsetzen, noch vor dem ersten Bild: die Seite aus dem Hintergrund statt der frisch gelesenen
       if (wieder) { d.next.container.replaceWith(wieder.container); d.next.container = wieder.container; }
     });
     // VERLAUF ABSICHERN. Barba liest bei Zurück und Vor aus jedem Eintrag des Verlaufs seinen Stand (index, states). Einträge ohne diesen Stand

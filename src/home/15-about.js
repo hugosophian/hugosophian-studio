@@ -85,6 +85,19 @@
       c.remove();
       if (o) { o.style.visibility = ''; if (!reduce && o.animate) try { o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); } catch (er) {} }
     }
+    // About ohne Animation schliessen (Rückkehr aus der Galerie)
+    function infoInstantClose() {
+      if (!root.classList.contains('is-info') && !infoSlide) return;
+      root.classList.remove('is-info', 'hp-info-anim'); setDialog(info, false);
+      clearTimeout(infoT); iz.a = ix.a = ip.a = null; iz.v = 0; ix.v = 0; ip.v = 1; infoClosing = false;
+      if (infoSlide) { infoSlide.el.style.transform = 'translate3d(0,0,0)'; if (infoSlide.media) infoSlide.media.style.transform = 'scale(' + CONFIG.imgBase + ')'; infoSlide = null; }
+      if (tClone) { tClone.remove(); tClone = null; }
+      if (tOrig) { tOrig.style.visibility = ''; tOrig = null; }
+      info.style.transition = 'none'; info.getBoundingClientRect(); info.style.transition = '';   // sofort weg, ohne 1.5 s Nachlauf
+      applyPanel(); if (brand) brand.classList.remove('hp-on-white');
+      mbPop(false);
+      kick();
+    }
     function openInfo() {
       if (!CONFIG.aboutSun) { openInfoPlain(); return; }
       if (desk || busy() || Math.abs(tgt() - F) > 0.02) {

@@ -239,6 +239,9 @@ hs.dienst.push(function (wurzel) {
     }
   });
 
+
+  // Seite kommt aus dem Hintergrund wieder (Zurück-Taste im Browser): Menü zu. Der Unterbau meldet das wie früher der Browser als «pageshow».
+  hs.an(window, "pageshow", function () { closeMenu(false); });
 });
 </script>
 
@@ -327,6 +330,7 @@ hs.dienst.push(function () {
   setTimeout(function () { if (atBottom()) show(); }, 600);
   wrap.addEventListener('focusin', show);
   hs.an(window, 'keydown', function (e) { if (e.key === 'Tab') show(); });   // Tastatur: Knopf muss erreichbar sein
+  hs.an(window, 'pageshow', function (e) { if (e.persisted) { lastY = window.pageYOffset; } });   // Seite kommt aus dem Hintergrund wieder
 });
 </script>
 

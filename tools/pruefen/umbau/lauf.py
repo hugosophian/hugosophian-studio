@@ -1,5 +1,6 @@
 # ABLAUF im Prüfstand: führt Schritte der Reihe nach aus und zeigt nach jedem den Stand (Adresse, Namespace, Zähler, Fehler).
-# Aufruf: lauf.py <handy|pc> [webkit] [echt=live|staging] [reduziert] <Schritt> <Schritt> …
+# Aufruf: lauf.py <handy|pc> [webkit] [echt=live|staging] [reduziert] [speicher] <Schritt> <Schritt> …
+#   speicher = der Test-Chrome darf Seiten beim Zurück aus seinem Speicher holen (bfcache), wie ein echter Browser (siehe stand.py)
 #   auf:/pfad            Seite frisch laden            klick:<css>         Klick auf das erste sichtbare Element
 #   tipp:<css>           Fingertipp (Handy)            js:<Ausdruck>       in der Seite ausführen, Ergebnis zeigen
 #   warte:<ms>           warten                        zurueck / vor       Verlauf
@@ -16,7 +17,7 @@ BASIS = stand.LIVE if ECHT == 'live' else stand.STAGING
 async def main():
     os.makedirs('/home/claude/bau/bilder', exist_ok=True)
     async with async_playwright() as p:
-        b = await stand.browser(p, WK); ctx = await stand.kontext(b, G, echt=bool(ECHT), reduziert=RED, webkit=WK); pg = None
+        b = await stand.browser(p, WK, speicher='speicher' in arg); ctx = await stand.kontext(b, G, echt=bool(ECHT), reduziert=RED, webkit=WK); pg = None
         for s in schritte:
             k, _, v = s.partition(':'); aus = ''
             try:
@@ -27,8 +28,8 @@ async def main():
                 elif k == 'tipp': await pg.locator(v).first.tap(timeout=8000)
                 elif k == 'js': aus = json.dumps(await pg.evaluate(v), ensure_ascii=False)[:600]
                 elif k == 'warte': await pg.wait_for_timeout(int(v))
-                elif k == 'zurueck': await pg.go_back(wait_until='commit')
-                elif k == 'vor': await pg.go_forward(wait_until='commit')
+                elif k == 'zurueck': await pg.evaluate('history.back()'); await pg.wait_for_timeout(60)      # über den Verlauf der Seite: geht auch, wenn die Seite aus dem Speicher kommt
+                elif k == 'vor': await pg.evaluate('history.forward()'); await pg.wait_for_timeout(60)
                 elif k == 'taste': await pg.keyboard.press(v)
                 elif k == 'bild':
                     im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB'); im.resize((im.width // 2, im.height // 2)).save('/home/claude/bau/bilder/%s.jpg' % v, quality=70); aus = 'gespeichert'
