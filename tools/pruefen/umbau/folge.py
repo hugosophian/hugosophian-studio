@@ -2,11 +2,12 @@
 # (neuer Code, siehe stand.py) und legt die Bildschirmfotos untereinander: oben Live, unten neu. Dazu je Bild die mittlere Abweichung (0 bis 255).
 # Die Zeiten sind nie ganz gleich (Live lädt jede Seite neu, der Unterbau tauscht sie): Verglichen wird, ob dieselben Phasen in derselben
 # Reihenfolge erscheinen und wie die Seite am Ende steht. Das letzte Bild einer Folge sollte gleich sein (Abweichung klein).
-# Aufruf: folge.py <name> <handy|pc> [webkit] [reduziert] <Schritte wie lauf.py>   («bild» ohne Namen = nächstes Bild der Folge)
+# Aufruf: folge.py <name> <handy|pc> [webkit] [reduziert] [neu=staging] <Schritte wie lauf.py>   («bild» ohne Namen = nächstes Bild der Folge)
 import os, subprocess, sys
 from PIL import Image, ImageChops, ImageStat
 HIER = os.path.dirname(os.path.abspath(__file__)); B = '/home/claude/bau/bilder/'
-name, G = sys.argv[1], sys.argv[2]; rest = sys.argv[3:]
+name, G = sys.argv[1], sys.argv[2]; rest = [a for a in sys.argv[3:] if a != 'neu=staging']
+NEU = ['echt=staging'] if 'neu=staging' in sys.argv else []   # neu=staging: die neue Seite ist das veröffentlichte Staging (statt Prüfstand mit Code aus dem Repo)
 def lauf(kurz, extra):
     n = [0]; arg = []
     for a in rest:
@@ -15,7 +16,7 @@ def lauf(kurz, extra):
     r = subprocess.run([sys.executable, '-I', os.path.join(HIER, 'lauf.py'), G] + extra + arg, capture_output=True, text=True, timeout=600)
     fehler = [z[:300] for z in (r.stdout + r.stderr).split('\n') if '!!' in z or 'Traceback' in z or 'Error' in z]
     return n[0], fehler, r.stdout.strip().split('\n')[-1][:400]
-nL, fL, eL = lauf('L', ['echt=live', 'speicher']); nN, fN, eN = lauf('N', [])   # Live mit dem Seiten-Speicher des Browsers: so war «Zurück» am Gerät
+nL, fL, eL = lauf('L', ['echt=live', 'speicher']); nN, fN, eN = lauf('N', NEU)   # Live mit dem Seiten-Speicher des Browsers: so war «Zurück» am Gerät
 print('LIVE  Ende:', eL); [print('   !!', f) for f in fL[:6]]
 print('NEU   Ende:', eN); [print('   !!', f) for f in fN[:6]]
 ims = [[Image.open('%s%s-%s-%02d.jpg' % (B, name, k, i + 1)).convert('RGB') for i in range(min(nL, nN))] for k in 'LN']
