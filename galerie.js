@@ -888,8 +888,8 @@
     // angelegte Fläche am selben Ort war von Anfang an scharf. Darum: Kommt die Galerie nach Bewegung zur Ruhe (Landung, Ziehen, Zoomen,
     // Umsortieren), tritt eine neue Fläche mit demselben Bild an die Stelle der alten. Ohne leeres Bild.
     // Weich (Hugo 5.12.2026, 06:55, mit Aufnahme: «Kannst du den Übergang der Bilder von unscharf zu scharf bitte weich machen?»): In der
-    // Aufnahme sprangen die Kartenkanten rund 0.4 s nach der Landung in einem Bild von 13 auf 74 % hart. Jetzt liegt die frische Fläche
-    // über der alten und blendet in freshFade ein; erst dann geht die alte weg. Beginnt vorher neue Bewegung, wird sofort abgeschlossen
+    // Aufnahme sprangen die Kartenkanten rund 0.4 s nach der Landung in einem Bild von 13 auf 74 % hart. Jetzt blendet die alte Fläche
+    // in freshFade über der frischen aus; erst dann geht sie weg. Beginnt vorher neue Bewegung, wird sofort abgeschlossen
     // (freshEnd), damit unter der halb durchsichtigen neuen Fläche kein stehendes altes Bild zu sehen ist.
     var stale = false, freshN = 0, freshOld = null, freshAn = null;
     function freshEnd() {
@@ -903,10 +903,13 @@
       n.width = cv.width; n.height = cv.height; n.style.width = cv.style.width; n.style.height = cv.style.height;
       g = n.getContext('2d');
       try { g.drawImage(cv, 0, 0); } catch (e) { return; }
-      cv.parentNode.insertBefore(n, cv.nextSibling);
+      // Die frische Fläche liegt UNTER der alten und steht still; die alte blendet darüber aus. Umgekehrt (frische blendet ein) zeigte
+      // das iPhone auch die frische Fläche verkleinert, solange sie sich veränderte: In Hugos Aufnahme 7:10 stieg der Anteil harter
+      // Kanten während der Blende nur von 5 auf 28 % und sprang an ihrem Ende in einem Bild auf 70 %.
+      cv.parentNode.insertBefore(n, cv);
       freshOld = cv; cv = n; ctx = g; freshN++;
-      if (reduce || !n.animate || !(CONFIG.freshFade > 0)) { freshEnd(); return; }
-      freshAn = n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CONFIG.freshFade, easing: 'ease-in-out' });
+      if (reduce || !freshOld.animate || !(CONFIG.freshFade > 0)) { freshEnd(); return; }
+      freshAn = freshOld.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CONFIG.freshFade, easing: 'ease-in-out', fill: 'forwards' });
       freshAn.onfinish = freshEnd;
     }
     var dirty = false, moving = false;
