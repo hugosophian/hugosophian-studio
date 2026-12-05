@@ -1,0 +1,28 @@
+<meta name="theme-color" content="#000000">
+<!-- Safari: Rand oben und hinter der Leiste schwarz, schon vor dem ersten Bild -->
+<style>html[data-hs="start"],html[data-hs="start"] body{background:#000}
+/* Ladeanimation (Handy und Computer, bei jedem Laden): Logo und About erst nach dem Andocken */
+html.hp-ldpre .hp-brand,html.hp-ldpre .hp-about-btn{opacity:0!important}
+/* Hugo 25.11.2026 (10:44, Video): beim Laden blitzte kurz das Model-Bild in voller Grösse auf (die Seite, bevor home.js sie
+   übernimmt). Darum bleibt die Startseite schwarz, bis home.js läuft (hp-on). Notschalter unten: hp-fail zeigt sie trotzdem. */
+html:not(.hp-on):not(.hp-fail) [data-hp]{opacity:0}
+/* Hugo 25.11.2026 (17:43): Menü-Knopf poppte beim Start manchmal hoch – das Menü-Script der Website zeigt ihn nach 0.6 s
+   (Seite ohne Scrollen), wenn home.js noch nicht läuft. Bis home.js übernimmt, bleibt er unten versteckt, ohne Animation. */
+html[data-hs="start"]:not(.hp-on):not(.hp-fail) .menu-toggle-wrap{visibility:hidden!important;translate:0 var(--mh-drop,100vh)!important;transition:none!important}
+/* ZURÜCK AUS DER GALERIE (Hugo 25.11.2026, 09:29): Die Galerie schaltet ab wie ein Röhren-TV, der Punkt geht dort aus.
+   Hier bleibt alles schwarz (hp-backin, setzt home.js beim Start), bis home.js die Bilder einblendet (Computer stufenweise seitlich, Handy aus dem Schwarz). */
+html.hp-backin [data-hp]{opacity:0}
+/* ABOUT-TEXT HÖHE (Hugo 26.11.2026, 23:25): alle vier Bereiche beginnen auf derselben Höhe, etwas tiefer als vorher.
+   Handy: fest 51vw von oben (vorher je nach Titel 37–46vw). Computer: Text in der Spalte nicht mehr senkrecht mittig,
+   sondern fest ab 42vh. Wert hier ändern. Später in home.js (02-css.js) übernehmen. */
+html.hp-on [data-hp]:not(.is-desk) .hp-info-panel{padding-top:51vw!important}
+html.hp-on [data-hp].is-desk .hp-side-in{justify-content:flex-start!important;padding-top:42vh!important}
+/* ABOUT-LINK (Hugo 26.11.2026, 23:37): «Galerie öffnen» / «Werkstatt betreten» mittig. Handy: 9vh höher über dem Close-Knopf
+   (vorher 5vh + 4.4rem), Platz unten im Textfeld gleich mit erhöht. Computer: in der Spalte mittig unter dem Text. */
+html.hp-on [data-hp]:not(.is-desk) .hp-info-fix{padding:0 5vw!important;bottom:calc(14vh + 4.4rem + env(safe-area-inset-bottom,0px))!important}
+html.hp-on [data-hp]:not(.is-desk) .hp-info-panel{padding-bottom:calc(14vh + 7.4rem + env(safe-area-inset-bottom,0px))!important}
+html.hp-on [data-hp] .hp-info-btns{justify-content:center}
+html.hp-on [data-hp] .hp-side-in .hp-info-go{align-self:center}</style>
+<!-- Seit dem Umbau auf Barba.js (5.12.2026) steht hier nur noch Stil, begrenzt auf diese Seite (html[data-hs="start"]): Der Unterbau zieht ihn
+     beim Wechsel ohne Neuladen nach, und er darf andere Seiten nicht treffen. Alle Skripte dieser Seite liegen im Repo (home.js) und laden über
+     den Website-Head, Block «UNTERBAU LADEN». Stand davor: Repo archiv/umbau-2026-12-05/webflow-vorher/. -->

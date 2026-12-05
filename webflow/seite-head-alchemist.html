@@ -1,0 +1,39 @@
+<!-- ALCHEMIST WEICHE (27.11.2026, live seit 28.11.2026): oben die kurze, unten die ausführliche Website. Aussehen der Hälften, Texte und Knöpfe
+     im Designer (Klassen al, al-kurz, al-lang, al-text, al-time, al-line). Hier nur, was Webflow nicht kann: Bildschirmhöhe am iPhone,
+     der Perlmutt-Schimmer oben, das weiche Einblenden und der Übergang beim Klick. -->
+<style>
+html[data-hs="alchemist"],html[data-hs="alchemist"] body{background:#fff}
+.al{height:100vh;height:100svh;height:var(--al-h,100svh)}
+/* Perlmutt-Schimmer in der oberen Hälfte: blasse Wolken in den Hirsch-Perlmutt-Farben, wandern langsam */
+.al-kurz::before{content:"";position:absolute;inset:-30%;pointer-events:none;opacity:.75;
+  background:radial-gradient(closest-side at 22% 30%,rgba(150,220,245,.35),rgba(150,220,245,0)),radial-gradient(closest-side at 78% 26%,rgba(248,190,215,.32),rgba(248,190,215,0)),
+  radial-gradient(closest-side at 64% 72%,rgba(195,178,250,.3),rgba(195,178,250,0)),radial-gradient(closest-side at 30% 78%,rgba(250,228,180,.32),rgba(250,228,180,0));
+  animation:alPearl 16s ease-in-out infinite alternate;transition:opacity .9s ease}
+@keyframes alPearl{0%{transform:translate3d(-4%,-2%,0) rotate(0deg)}100%{transform:translate3d(4%,3%,0) rotate(8deg)}}
+.al-kurz>*,.al-lang>*{position:relative;z-index:1}
+/* Einblenden beim Laden (Bewegungssystem: out). Seit 28.11.2026 (Hugo 13:24, Video: «Ruckeln») nur noch Deckkraft, ohne Hochgleiten:
+   Am iPhone lief das Hochgleiten nach dem Seitenwechsel ein zweites Mal ab, der Text sprang 1.6vh nach unten und glitt wieder hoch. */
+.al-kurz>*,.al-lang>*,.al-line{transition:opacity .9s cubic-bezier(.22,1,.36,1)}
+html:not(.al-on) .al-kurz>*,html:not(.al-on) .al-lang>*,html:not(.al-on) .al-line{opacity:0}
+/* Klick: die gewählte Hälfte füllt den Bildschirm (Kurve page), der Rest verschwindet */
+.al-kurz,.al-lang{transition:flex-grow 1.1s cubic-bezier(.6,0,.1,1)}
+.al.go-kurz .al-lang,.al.go-lang .al-kurz{flex-grow:.0001}
+.al.is-going .al-kurz>*,.al.is-going .al-lang>*{opacity:0;transform:translate3d(0,-1.2vh,0);transition:opacity .45s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+.al.is-going .al-line{opacity:0;transition-duration:.4s}
+.al.go-kurz .al-kurz::before{opacity:0}
+/* Menü-Knopf auf der Auswahl (Hugo 28.11.2026, 13:24 «Ruckeln», 13:30 «flackert noch»): Die Seite scrollt nicht, darum steuert hier nicht der
+   Website-Code (Hoch- und Runterfedern, Ein- und Ausschalten über mh-on, mh-show, mh-now), sondern nur diese zwei Regeln: Der Knopf steht
+   immer an seinem Platz und blendet weich ein, sobald die Seite da ist (al-on), und weich aus beim Öffnen des Menüs und beim Klick (al-go).
+   Die vielen Klassen machen die Regeln stärker als die des Website-Codes. */
+html[data-hs="alchemist"]:root .menu-toggle-wrap.menu-toggle-wrap.menu-toggle-wrap.menu-toggle-wrap{visibility:visible!important;translate:0 0!important;opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
+html[data-hs="alchemist"]:root.al-on:not(.menu-open):not(.al-go):not(.al-vt) .menu-toggle-wrap.menu-toggle-wrap.menu-toggle-wrap.menu-toggle-wrap{opacity:1!important;pointer-events:auto!important;transition:opacity .9s cubic-bezier(.22,1,.36,1) .15s!important}
+/* Ankunft mit Seitenübergang (Hugo 13:53: «vom Studio kommend flackert das Menü noch»): Solange der Übergang läuft, zeigt der Browser ein
+   Abbild der neuen Seite. Text und Menü-Knopf bleiben darin unsichtbar (al-vt) und blenden erst danach einmal weich ein. */
+html.al-vt .al-kurz>*,html.al-vt .al-lang>*,html.al-vt .al-line{opacity:0!important}
+/* Vom Studio mit der TV-Animation (Hugo 13:55): Das Studio endet schwarz mit dem Lichtpunkt, die Auswahl blendet weich darüber ein. */
+/* (das Einblenden selbst steht seit 5.12.2026 im Website-Footer, Block «SEITENWECHSEL», Art crt) */
+@media (prefers-reduced-motion:reduce){.al-kurz::before{animation:none}.al-kurz,.al-lang{transition:none}}
+</style>
+<!-- Seit dem Umbau auf Barba.js (5.12.2026) steht hier nur noch Stil, begrenzt auf diese Seite (html[data-hs="alchemist"]): Der Unterbau zieht ihn
+     beim Wechsel ohne Neuladen nach, und er darf andere Seiten nicht treffen. Alle Skripte dieser Seite liegen im Repo (alchemist.js) und laden über
+     den Website-Head, Block «UNTERBAU LADEN». Stand davor: Repo archiv/umbau-2026-12-05/webflow-vorher/. -->

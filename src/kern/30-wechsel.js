@@ -1,0 +1,224 @@
+
+  // ============================================================
+  // 30 · SEITENWECHSEL
+  // Reihenfolge jedes Wechsels (Lehre vom 5.12.2026: Bewegung gehört auf eine Seite, die gerade nichts zu tun hat):
+  //   1. ABGANG auf der ruhenden alten Seite. Den spielt die Seite selbst (Fernseher aus, Bildflug, Auswahl klappt auf) und ruft danach
+  //      S.geh(Adresse, { art }). Ein gewöhnlicher Link hat keinen Abgang.
+  //   2. TAUSCH, sobald die neue Seite UND ihr Skript geladen sind: alte Seite stoppen (oder die Galerie in den Hintergrund legen),
+  //      neues Element «Seite» einsetzen, Kopf der Seite nachziehen, Skript der neuen Seite starten. Alles in einem Zug, ohne Bild dazwischen.
+  //   3. AUFTRITT der neuen Seite: ihr eigener, wie nach einem frischen Laden.
+  // Die sichtbaren Übergänge sind die Regeln aus dem Website-Footer, Block «SEITENWECHSEL» (::view-transition-…): dieselben wie vor dem
+  // Umbau, nur läuft der Seitenübergang des Browsers jetzt innerhalb eines Dokuments (document.startViewTransition). Arten:
+  //   crt   unter dem Lichtpunkt des Fernsehers: harter Schnitt im Schwarz (zur Auswahl /alchemist: die Seite blendet darüber ein)
+  //   bild  Galerie ↔ Projekt nach dem Bildflug: die neue Seite steht sofort, die alte blendet darüber aus
+  //   fade  Menü-Links: die alte Seite blendet aus, dann steht die neue
+  //   ohne Art: sofortiger Tausch. Ein Browser ohne die Funktion tauscht immer sofort (wie vor dem Umbau Firefox).
+  // ============================================================
+  var STELL = {
+    zeitlimit: 10000,   // so lange darf eine Seite laden (ms); danach lädt der Browser sie ganz normal
+    bildWarten: 700     // Art «bild»: so lange wartet die alte Seite höchstens auf das Titelbild der neuen (ms)
+  };
+  var LIVE = /^(www\.)?hugosophian\.studio$/;
+  var jetzt = null;       // die Seite, die gerade zu sehen ist: { ns, S, modul, container, pfad, K }
+  var gehalten = null;    // die Galerie im Hintergrund, solange ein Projekt offen ist (ersetzt den Speicher des Browsers von früher)
+  var wieder = null;      // die Galerie, die bei diesem Wechsel aus dem Hintergrund zurückkommt
+  var plan = null;        // was die alte Seite für den nächsten Wechsel angemeldet hat (S.geh)
+  var roll = {}, verlassen = {}, idx = 0;   // je Eintrag im Verlauf: Rollposition und Art, mit der er verlassen wurde
+  var ansage = null, erste = true;
+
+  function pfad(u) { try { return new URL(u, location.href).pathname.replace(/\/$/, '') || '/'; } catch (e) { return ''; } }
+  function leise(f) { try { return f && f(); } catch (e) { if (window.console) console.error('[hs]', e); } }
+  function melde(was, daten) { (hs.mess || []).forEach(function (f) { leise(function () { f(was, daten); }); }); }
+  hs.pfad = pfad;
+
+  // ---------- Die neue Seite lesen, ohne dass ihre Fotos losladen ----------
+  // Barba liest die neue Seite mit innerHTML in ein Element des laufenden Dokuments. Jedes <img src> darin beginnt sofort zu laden,
+  // auch die Fotos in voller Grösse, die die Foto-Logik (Website-Head) sonst anhält. Darum bekommen alle Bilder der neuen Seite ihre
+  // Adresse erst zurück, wenn die Seite eingesetzt ist: zuerst die Foto-Logik (pgK.neu), dann der Rest (bilderFrei).
+  function halt(html) {
+    return html.replace(/<img\b[^>]*>/gi, function (t) { return t.replace(/\s(src|srcset)=/gi, ' data-hs-$1='); });
+  }
+  function bilderFrei(c) {
+    [].forEach.call(c.querySelectorAll('img[data-hs-srcset],img[data-hs-src]'), function (i) {
+      var s = i.getAttribute('data-hs-srcset'), u = i.getAttribute('data-hs-src');
+      if (s !== null) { i.setAttribute('srcset', s); i.removeAttribute('data-hs-srcset'); }
+      if (u !== null) { i.setAttribute('src', u); i.removeAttribute('data-hs-src'); }
+    });
+  }
+  // Links aus dem CMS sind volle Adressen auf hugosophian.studio. Auf webflow.io blieben sie sonst nicht auf dieser Website.
+  function links(c) {
+    if (LIVE.test(location.hostname)) return;
+    [].forEach.call(c.querySelectorAll('a[href^="https://hugosophian.studio"],a[href^="https://www.hugosophian.studio"]'), function (a) {
+      try { var u = new URL(a.getAttribute('href')); a.setAttribute('href', u.pathname + u.search + u.hash); } catch (e) {}
+    });
+  }
+
+  // ---------- Kopf der Seite nachziehen (Barba tauscht nur den Container) ----------
+  var KOPF = 'meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],meta[name="theme-color"],link[rel="canonical"],script[type="application/ld+json"]';
+  function kopf(doc) {
+    var w = doc.documentElement.getAttribute('data-wf-page'); if (w) R.setAttribute('data-wf-page', w);
+    D.body.className = doc.body.className;   // z. B. body-project-images: macht den Body der Projektseiten zu Flex
+    [].forEach.call(D.head.querySelectorAll(KOPF), function (e) { e.remove(); });
+    [].forEach.call(doc.head.querySelectorAll(KOPF), function (e) { D.head.appendChild(D.importNode(e, true)); });
+    // Stile aus dem Seiten-Head (Webflow → Seite → Custom code): Sie sind auf ihre Seite begrenzt (html[data-hs="…"]) und bleiben darum stehen.
+    var da = {};
+    [].forEach.call(D.querySelectorAll('style'), function (s) { da[s.textContent] = 1; });
+    [].forEach.call(doc.head.querySelectorAll('style'), function (s) {
+      if (da[s.textContent]) return;
+      var n = D.createElement('style'); n.textContent = s.textContent; n.setAttribute('data-hs-fest', ''); D.head.appendChild(n);
+    });
+  }
+
+  // ---------- Eine Seite starten ----------
+  function seiteStart(c, ns, K) {
+    var S = Leben(ns, c);
+    jetzt = { ns: ns, S: S, modul: null, container: c, pfad: pfad(location.href), K: K };
+    hs.S = S; hs.an = S.an;
+    R.setAttribute('data-hs', ns);
+    R.lang = c.getAttribute('lang') || hs.lang0;   // /mechanic trägt lang="de" am Element «Seite» (Designer)
+    if (K.neu) {
+      links(c);
+      if (window.pgK && window.pgK.neu) leise(function () { window.pgK.neu(c); });
+      bilderFrei(c);
+    } else { links(c); S.uebernimm(hs.l); hs.l = []; }
+    if (hs.dienstLief !== c && hs.dienste) leise(function () { hs.dienste(c); });   // Website-Footer: Menü bauen, Menü, Menü-Knopf
+    leise(function () { rundum(c, S, K); });
+    modulStart();
+  }
+  function modulStart() {
+    var f = hs.m[jetzt.ns];
+    if (!f || jetzt.modul) return;
+    jetzt.modul = leise(function () { return f(jetzt.S, jetzt.container, jetzt.K); }) || {};
+    melde('start', { ns: jetzt.ns });
+  }
+  hs.da = function (n) { if (jetzt && n === jetzt.ns) modulStart(); };   // das Skript der Seite kam erst nach dem Unterbau an
+  function stoppen(x) {
+    leise(x.modul && x.modul.stopp); x.S.stopp();
+    if (x.container.parentNode) x.container.remove();
+  }
+
+  // ---------- Fokus und Ansage (WCAG 2.2: Wer nicht sieht, erfährt den Seitenwechsel) ----------
+  function fokus() {
+    if (!ansage) {
+      ansage = D.createElement('div'); ansage.setAttribute('aria-live', 'polite'); ansage.setAttribute('data-hs-fest', '');
+      ansage.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0';
+      D.body.appendChild(ansage);
+    }
+    ansage.textContent = D.title;
+    var z = jetzt.container.querySelector('h1') || D.body;
+    if (!z.hasAttribute('tabindex')) { z.setAttribute('tabindex', '-1'); z.style.outline = 'none'; }
+    leise(function () { z.focus({ preventScroll: true }); });
+  }
+
+  // ---------- Wechsel anmelden ----------
+  // plan: { art: 'crt' | 'bild' | 'fade' }. Ohne Unterbau-Fähigkeit (fremde Adresse, Barba läuft gerade) lädt der Browser normal.
+  hs.geh = function (href, p) {
+    var u; try { u = new URL(href, location.href); } catch (e) { return; }
+    if (!window.barba || !jetzt || u.origin !== location.origin || window.barba.transitions.isRunning) { location.href = u.href; return; }
+    plan = p || {};
+    window.barba.go(u.href);
+  };
+  // Seite und Skript schon holen, bevor getippt wird (ersetzt die früheren Vorlader der einzelnen Seiten)
+  hs.vorladen = function (href) {
+    var u; try { u = new URL(href, location.href); } catch (e) { return Promise.resolve(); }
+    if (!window.barba || u.origin !== location.origin || pfad(u.href) === pfad(location.href)) return Promise.resolve();
+    leise(function () { window.barba.prefetch(u.href); });
+    var e = window.barba.cache.get(u.href);
+    return Promise.resolve(e && e.request).then(function (r) { var n = nsVon(r && r.html); if (n) hs.lade(n).catch(function () {}); return r; }, function () {});
+  };
+  function nsVon(html) { var m = /data-barba-namespace="([^"]*)"/.exec(html || ''); return m ? m[1] : ''; }
+
+  // ---------- 1. und 2.: Abgang und Tausch ----------
+  function abgang(d) {
+    var p = d.__plan = plan || {}; plan = null;
+    var ziel = pfad(d.next.url.href);
+    d.__zurueck = /^(back|forward|popstate)$/.test(d.trigger);
+    d.__t0 = performance.now();
+    roll[idx] = window.pageYOffset; verlassen[idx] = p.art || '';
+    // Zurück in die Galerie, die im Hintergrund liegt: nach einem Bildflug als «bild» (das Bild fliegt heim, während das Projekt ausblendet)
+    wieder = (gehalten && d.__zurueck && gehalten.pfad === ziel) ? gehalten : null;
+    if (wieder && !p.art && jetzt.K && jetzt.K.flug) p.art = 'bild';
+    var e = window.barba.cache.get(d.next.url.href);
+    return Promise.resolve(e && e.request).then(function (r) {
+      var nsNeu = nsVon(r && r.html);
+      return hs.lade(nsNeu).then(null, function () {}).then(function () { return nsNeu; });
+    }).then(function (nsNeu) {
+      d.__t1 = performance.now();
+      return new Promise(function (ok) {
+        d.__eintritt = new Promise(function (r) { d.__fertig = r; });
+        function tausch() { alteWeg(d, nsNeu); ok(); return d.__eintritt; }
+        // crt ist sonst ein harter Schnitt im Schwarz: Dafür braucht es kein Abbild der Seite (spart am iPhone Zeit). Nur die Auswahl /alchemist
+        // blendet über dem Lichtpunkt ein.
+        var zeigen = p.art === 'bild' || p.art === 'fade' || (p.art === 'crt' && nsNeu === 'alchemist');
+        if (zeigen && D.startViewTransition && !reduziert) {
+          var k = 'hs-vt-' + p.art; R.classList.add(k);
+          d.__vt = D.startViewTransition(tausch);
+          var ab = function () { R.classList.remove(k); };
+          d.__vt.finished.then(ab, ab);
+        } else tausch();
+      });
+    });
+  }
+  function alteWeg(d, nsNeu) {
+    var a = jetzt;
+    // Für den Augenblick des Tauschs laufen an <html> und <body> keine Übergänge: Sonst blendete z. B. der schwarze Grund einer Projektseite
+    // (ps-dark, 1 s) sichtbar in die nächste Seite hinein. Nach einem frischen Laden gab es das nie.
+    R.classList.add('hs-tausch'); requestAnimationFrame(function () { requestAnimationFrame(function () { R.classList.remove('hs-tausch'); }); });
+    if (window.pgK && window.pgK.leer) window.pgK.leer();   // Foto-Warteschlange der alten Seite fällt weg
+    if (a.ns === 'galerie' && nsNeu === 'projekt' && a.modul && a.modul.pause) {
+      // Die Galerie bleibt, wie sie verlassen wurde (offene Vorschau, gelandetes Bild), und wartet im Hintergrund
+      if (gehalten && gehalten !== a) stoppen(gehalten);
+      leise(a.modul.pause); a.roll = window.pageYOffset; a.S.ruh(); a.container.remove(); gehalten = a;
+    } else stoppen(a);
+    if (gehalten && gehalten !== a && gehalten !== wieder && (nsNeu !== 'projekt')) { stoppen(gehalten); gehalten = null; }
+    if (wieder) gehalten = null;
+  }
+
+  // ---------- 2. und 3.: neue Seite einsetzen und starten ----------
+  function auftritt(d) {
+    var p = d.__plan, doc = new DOMParser().parseFromString(d.next.html || '', 'text/html');
+    idx = (history.state && history.state.index) || 0;
+    var hinter = !!wieder;
+    var K = { von: d.current.url.path || '', art: p.art || '', flug: !!p.flug, zurueck: d.__zurueck, neu: true, roll: d.__zurueck ? (roll[idx] || 0) : 0 };
+    leise(function () { kopf(doc); });
+    if (wieder) {
+      jetzt = wieder; wieder = null; hs.S = jetzt.S; hs.an = jetzt.S.an;
+      R.setAttribute('data-hs', jetzt.ns); R.lang = jetzt.container.getAttribute('lang') || hs.lang0;
+      jetzt.S.weiter();
+      window.scrollTo(0, jetzt.roll || 0);
+      leise(function () { if (jetzt.modul.weiter) jetzt.modul.weiter(K); });
+    } else {
+      window.scrollTo(0, K.roll);
+      seiteStart(d.next.container, d.next.namespace, K);
+      if (!jetzt.modul && hs.fehl) hs.fehl(jetzt.ns);   // Skript der Seite kam nicht: Notanzeige der Seite
+    }
+    // Fernseher: Der Lichtpunkt stand über dem Tausch. Zurück auf eine Seite, die mit dem Fernseher verlassen wurde: Sie blendet aus dem Schwarz ein.
+    if (d.__zurueck && verlassen[idx] === 'crt' && hs.crt && !hs.crt.da()) hs.crt.an(); else if (hs.crt) hs.crt.weg();
+    leise(function () { if (window.Webflow) { window.Webflow.destroy(); window.Webflow.ready(); } });   // Webflows eigene Teile (aktueller Link, Anker)
+    leise(fokus);
+    var los = function () { requestAnimationFrame(function () { requestAnimationFrame(d.__fertig); }); };
+    if (p.art === 'bild' && jetzt.modul && jetzt.modul.bereit) {   // «nie leer ankommen»: Die alte Seite bleibt stehen, bis das Titelbild hier gemalt ist
+      Promise.race([jetzt.modul.bereit, new Promise(function (r) { setTimeout(r, STELL.bildWarten); })]).then(los, los);
+    } else d.__fertig();
+    d.__t2 = performance.now();
+    melde('wechsel', { von: K.von, nach: jetzt.pfad, art: p.art || '', vt: !!d.__vt, laden: Math.round(d.__t1 - d.__t0), tausch: Math.round(d.__t2 - d.__t1), hintergrund: hinter, zurueck: d.__zurueck });
+    return d.__vt ? d.__vt.finished.then(null, function () {}) : undefined;
+  }
+
+  function barbaStart() {
+    var b = window.barba;
+    D.body.setAttribute('data-barba', 'wrapper');   // Barba sucht den Rahmen nur im laufenden Dokument: darum hier und nicht 29-mal im Designer
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    var roh = b.request.bind(b);
+    b.request = function () { return roh.apply(null, arguments).then(function (r) { if (r && r.html) r.html = halt(r.html); return r; }); };
+    b.hooks.nextAdded(function (d) {   // gleich nach dem Einsetzen, noch vor dem ersten Bild: die Galerie aus dem Hintergrund statt der frisch gelesenen
+      if (wieder) { d.next.container.replaceWith(wieder.container); d.next.container = wieder.container; }
+    });
+    b.init({
+      timeout: STELL.zeitlimit, preventRunning: true,
+      // Ein Klick, den eine Seite schon selbst behandelt hat (eigener Abgang), gehört nicht Barba. data-hs-voll am Link: immer ganz laden.
+      prevent: function (o) { return !!(o.event && o.event.defaultPrevented) || !!(o.el && o.el.closest && o.el.closest('[data-hs-voll]')); },
+      transitions: [{ name: 'hs', leave: abgang, enter: auftritt }]
+    });
+    idx = (history.state && history.state.index) || 0;
+  }

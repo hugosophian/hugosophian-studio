@@ -1,0 +1,251 @@
+<!-- WEICH EINBLENDEN NACH DER WEICHE (Hugo 28.11.2026, 11:02): Kommt man von der Auswahl /alchemist («Ausführliche Website»), erscheint
+     diese Seite nicht mehr hart, sondern blendet in 1,2 s weich aus dem Weiss ein, sobald das Logo oben geladen ist (spätestens nach 1,5 s).
+     Die Weiche setzt dafür beim Klick den Merker al-in. Ohne Merker (direkter Aufruf, Menü, Zurück-Taste) bleibt alles wie bisher. -->
+<style>@keyframes alIn{from{opacity:0}to{opacity:1}}
+html.al-in body{opacity:0}
+html.al-in.al-in-go body{opacity:1;animation:alIn 1.2s cubic-bezier(.37,0,.63,1) both}</style>
+<!-- MENÜ OBEN (Hugo 28.11.2026, 11:02): «Kurze Website» und der Slogan stehen im Designer im Menü (Klassen menu-top und menu-slogan), das Logo
+     ist dort ausgeblendet (Element menu-logo-wrap, Einstellung «Sichtbarkeit»). Dieselben zwei Klassen nutzt das Menü der kurzen Seite, darum
+     stehen beide Knöpfe auf gleicher Höhe. Hier nur, was Webflow nicht kann: Auf niedrigen Handy-Bildschirmen käme der Slogan der Liste der
+     Abschnitte in die Quere, dort fällt er weg (gleiche Regel im Skript der kurzen Seite). -->
+<style>@media (max-width:479px) and (min-aspect-ratio:5/8){html[data-hs="werkstatt"] .menu-top>.menu-slogan{display:none}}</style>
+
+<!-- Seite ist auf Deutsch (der Rest der Website ist Englisch): lang="de" steht seit 5.12.2026 am Element «Seite» im Designer (Custom attributes); der Unterbau setzt es ans <html>. -->
+<meta http-equiv="content-language" content="de">
+
+<!-- Trennlinien: im Designer (Klasse acc-line), kein Code -->
+
+<!-- Fertige Projekte: "Bericht öffnen" nur zeigen, wenn im CMS ein Project Page Link eingetragen ist.
+     Ohne Link setzt Webflow href="#" – dann bleibt der Knopf weg. Trägst du später einen Link ein, erscheint er von selbst. -->
+<style>
+a.finished-link[href="#"], a.finished-link:not([href]) { display: none !important; }
+</style>
+
+<!-- Vorher/Nachher: Danach-Bild pro Projekt ausrichten.
+     Die Werte stehen im CMS "Finished Projects" (Felder "Danach Zoom" und "Danach nach oben").
+     Leer = keine Anpassung. Gilt ab Tablet; auf dem Handy bleibt alles normal.
+     Die Werte hängen am Rahmen (bas-wrapper), damit der Vorher/Nachher-Code sie nicht überschreibt. -->
+<style>
+@media (min-width: 480px) {
+  .bas-wrapper[data-fit] .bas-image-after-h {
+    height: var(--after-h) !important;
+    top: var(--after-top) !important;
+    bottom: auto !important;
+  }
+}
+</style>
+<!-- Vorher/Nachher-Handle: Die Höhe stellst du im Designer ein (Kombi "BAS Handle H + GREY", Wert "top",
+     Desktop und Handy). Die Grösse auch dort: Wert "Scale" (Desktop 2 = doppelt, Handy 1).
+     Der Vorher/Nachher-Code schreibt beim Start "top: 50%" direkt ans Element,
+     das wird hier entfernt, damit dein Designer-Wert gilt.
+     Das unsichtbare Berührungsfeld (der Schieberegler) wird auf dieselbe Höhe wie der Handle gesetzt,
+     damit man ihn dort greifen kann, wo man ihn sieht (Handy 48px hoch, ab Tablet 96px wegen doppelter Grösse).
+     Er bekommt ausserdem einen Namen für Screenreader (Barrierefreiheit). -->
+<style>
+.bas-wrapper { --fb-thumb-height: 48px; }
+.bas-wrapper input[fb-before-after-input] {
+  bottom: auto !important;
+  height: 48px !important;
+  transform: translateY(-50%) !important;
+}
+@media (min-width: 480px) {
+  .bas-wrapper { --fb-thumb-height: 96px; }
+  .bas-wrapper input[fb-before-after-input] { height: 96px !important; }
+}
+</style>
+<!-- Slider (Swiper 8) und Vorher/Nachher (Flowbase Booster): Die Dateien lädt seit 5.12.2026 das Skript der Seite (Repo, werkstatt.js).
+     Hier werden sie nur früh angefragt, damit sie beim Start schon da sind. -->
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" as="style">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js" as="script">
+
+<!-- Die zwei Stil-Blöcke unten standen bis 5.12.2026 im Seiten-Footer (zusammen mit den Skripten, die jetzt im Repo liegen). -->
+<style>
+/* Pagination aus Swipers Absolut-Positionierung lösen */
+.snp-pagination,
+.snp-pagination.swiper-pagination-fraction,
+.snp-pagination.swiper-pagination-horizontal {
+  position: static !important;
+  width: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+}
+.snp-fraction-sep { margin: 0 .15em; }
+
+/* Zeile: Pfeil – Zahl – Pfeil */
+.snp-buttons-and-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+</style>
+
+<!-- ============================================================
+     ACCORDION  ·  SLIDER-HÖHE  ·  SLIDE-LINK  ·  UNTER-ACCORDION
+     A) Sektionen klappen auf/zu, gleiten an die obere Kante
+        Überschrift: Plus → Minus beim Öffnen
+     B) Slider-Höhe richtet sich nach dem tatsächlichen Inhalt
+     C) URL zeigt immer die aktuelle Leistung (teilbar)
+     D) Start
+     E) Unter-Accordion im Slide (z. B. Abo)
+        Button:  data-sub-toggle="abo"   (mit Plus/Minus)
+        Inhalt:  data-sub-panel="abo"
+        Wisch-Übergang: das Abo zieht über den alten Text,
+        an der Kante läuft ein weicher Balken mit.
+        Farbe = Hintergrundfarbe des Abo Containers im Designer.
+
+     Eigenes Symbol: Element mit Attribut  data-caret  in Überschrift
+                     oder Button → wird verwendet und gedreht
+     Menü: liegt im Website-Footer (Site Settings → Custom Code)
+     ============================================================ -->
+<style>
+/* EINE Stelle für die Geschwindigkeit aller Symbole (Plus/Minus und Chevron) */
+:root { --caret-speed: 400ms; }
+
+#Leistungen-Werkstatt,
+#Praeventive-Philosophie,
+#Local-Kulturgut,
+#neo-fusion-service,
+#Velo-Reparaturen,
+#Carbon-Reparaturen,
+#Metall-Reparaturen,
+#Neuvelo-Montage,
+#Arbeitswerte-Verzeichnis {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.acc-head,
+.acc-head > * {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6em;
+  flex-wrap: nowrap;
+}
+.acc-head .acc-caret,
+.acc-head .acc-plus { align-self: center; }
+
+/* Plus → Minus an den Section-Überschriften:
+   der senkrechte Strich dreht sich flach auf den waagrechten */
+.acc-plus {
+  position: relative;
+  flex: none;
+  width: .6em;
+  height: .6em;
+  margin-right: .15em;
+}
+.acc-plus::before,
+.acc-plus::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform var(--caret-speed) cubic-bezier(.65,0,.35,1);
+}
+.acc-plus::after { transform: rotate(90deg); }
+.acc-head.is-open .acc-plus::before { transform: rotate(180deg); }
+.acc-head.is-open .acc-plus::after  { transform: rotate(180deg); }
+[data-sub-toggle].is-open .acc-plus::before,
+[data-sub-toggle].is-open .acc-plus::after { transform: rotate(180deg); }
+
+/* Chevron-Drehung – für den Abo-Button und eigene Symbole aus dem Designer */
+.acc-caret {
+  flex: none;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: transform var(--caret-speed) cubic-bezier(.65,0,.35,1);
+}
+.acc-head.is-open .acc-caret,
+[data-sub-toggle].is-open .acc-caret { transform: rotate(180deg); }
+
+/* Größe nur für das selbst erzeugte Bild – eigene Bilder behalten ihr Styling */
+.acc-caret.is-auto { width: 1em; height: auto; }
+
+/* Fallback: Chevron aus zwei Rahmenlinien */
+.acc-caret.is-drawn {
+  width: .55em;
+  height: .55em;
+  margin-right: .15em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transform-origin: 55% 55%;
+}
+.acc-head.is-open .acc-caret.is-drawn,
+[data-sub-toggle].is-open .acc-caret.is-drawn { transform: rotate(225deg); }
+
+/* Symbol im Button: in der Zeile neben dem Text */
+[data-sub-toggle] .acc-caret,
+[data-sub-toggle] .acc-plus {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: .45em;
+}
+[data-sub-toggle] .acc-caret.is-drawn { position: relative; top: -.15em; }
+
+.acc-body {
+  height: 0;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  align-items: inherit;
+}
+.acc-body.is-open { height: auto; overflow: visible; }
+
+.acc-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  justify-content: flex-start;
+}
+/* während der Animation aus dem Fluss – Layout wird nur einmal berechnet */
+.acc-body.is-animating .acc-inner { position: absolute; top: 0; left: 0; }
+
+html.acc-busy { scroll-behavior: auto !important; overflow-anchor: none; }
+
+/* Slider, dessen Höhe wir selbst steuern */
+.acc-fit { overflow: hidden; }
+.acc-fit .swiper-wrapper { height: auto !important; align-items: flex-start; }
+.acc-fit .swiper-slide { height: auto !important; min-height: 0 !important; }
+
+/* Unter-Accordion im Slide */
+[data-sub-toggle] { cursor: pointer; user-select: none; }
+[data-sub-panel] { height: 0; overflow: hidden; }
+[data-sub-panel].is-open { height: auto; overflow: visible; }
+/* zu = unsichtbar und durchklickbar – auch ein Padding-Streifen verschwindet */
+[data-sub-panel]:not(.is-open):not(.is-animating) { visibility: hidden; }
+
+/* Wisch-Übergang: das Abo deckt mit seiner Hintergrundfarbe den alten Text ab,
+   an seiner Unterkante läuft ein weicher Balken mit */
+[data-sub-panel].is-animating,
+[data-sub-panel].is-open { background-color: var(--wipe-bg, #fff); }
+[data-sub-panel]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--wipe-soft, 60px);
+  background: linear-gradient(to bottom, transparent, var(--wipe-bg, #fff));
+  opacity: var(--band, 0);
+  pointer-events: none;
+}
+
+/* vom offenen Abo überdeckter Inhalt: unsichtbar und nicht klickbar */
+.sub-faded { opacity: 0 !important; pointer-events: none; }
+</style>
+
+<!-- Seit dem Umbau auf Barba.js (5.12.2026) steht hier nur noch Stil, begrenzt auf diese Seite (html[data-hs="werkstatt"]): Der Unterbau zieht ihn
+     beim Wechsel ohne Neuladen nach, und er darf andere Seiten nicht treffen. Alle Skripte dieser Seite liegen im Repo (werkstatt.js) und laden über
+     den Website-Head, Block «UNTERBAU LADEN». Stand davor: Repo archiv/umbau-2026-12-05/webflow-vorher/. -->

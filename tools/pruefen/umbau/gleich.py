@@ -3,17 +3,18 @@
 #   3. das Bild des ersten Fensters (mittlere Abweichung je Farbwert, 0 bis 255), 4. Fehler in der Konsole.
 # Zufall ist fest (Math.random), damit Seiten mit zufälliger Anordnung vergleichbar sind. Laufende Szenen (/alchemist-kurz, Startseite,
 # Galerien) schwanken von selbst: Gegenprobe mit zweimal derselben Adresse (A = B).
-# Aufruf: gleich.py <A> <B> <handy|pc> [nur=/creator,/mechanic] [bilder=Ordner] [webkit]
+# Aufruf: gleich.py <live|staging|lokal> <live|staging|lokal> <handy|pc> [nur=/creator,/mechanic] [bilder=Ordner] [webkit]
 import asyncio, io, os, re, sys, json
 from playwright.async_api import async_playwright
 from PIL import Image, ImageChops, ImageStat
-A, B, G = sys.argv[1].rstrip('/'), sys.argv[2].rstrip('/'), sys.argv[3]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stand
+# A und B: «live», «staging» (wie veröffentlicht) oder «lokal» (Prüfstand: Seiten vom Staging, Code aus dem Repo, siehe stand.py)
+A, B, G = sys.argv[1], sys.argv[2], sys.argv[3]
 NUR = ([a[4:].split(',') for a in sys.argv if a.startswith('nur=')] or [None])[0]
 BILDER = ([a[7:] for a in sys.argv if a.startswith('bilder=')] or [None])[0]; WK = 'webkit' in sys.argv
-SEITEN = [l.strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seiten.txt')) if l.strip()]
-GER = {'handy': dict(viewport={'width': 393, 'height': 729}, device_scale_factor=2, has_touch=True, is_mobile=True), 'pc': dict(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)}
+SEITEN = stand.SEITEN
 LANG = re.compile(r'^/($|creator$|singer$|model-2027$|alchemist-kurz$)')
-FEST = "(function(){var s=7;Math.random=function(){s=(s*16807)%2147483647;return (s-1)/2147483646};})();"
+BASIS = {'live': stand.LIVE, 'staging': stand.STAGING, 'lokal': stand.STAGING}
 MESS = """(function(){var out=[];function ohne(e){return e.classList&&e.classList.contains('seite')}
 function pfad(e){var p=[];while(e&&e!==document.documentElement){if(!ohne(e)){p.unshift(e.tagName.toLowerCase()+(e.classList&&e.classList[0]?'.'+e.classList[0]:''))}e=e.parentElement}return p.join('>')}
 [].forEach.call(document.querySelectorAll('html *'),function(e){if(/^(SCRIPT|STYLE|LINK|META|TITLE|HEAD|CANVAS)$/.test(e.tagName)||ohne(e))return;var r=e.getBoundingClientRect();if(!r.width&&!r.height)return;out.push([pfad(e),Math.round(r.left*2)/2,Math.round((r.top+scrollY)*2)/2,Math.round(r.width*2)/2,Math.round(r.height*2)/2])});
@@ -23,18 +24,12 @@ async def main():
     seiten = NUR or SEITEN
     if BILDER: os.makedirs(BILDER, exist_ok=True)
     async with async_playwright() as p:
-        if WK: b = await p.webkit.launch(proxy={'server': os.environ['HTTPS_PROXY']})
-        else: b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors'], proxy={'server': os.environ['HTTPS_PROXY']})
-        ger = dict(GER[G]); 
-        if WK: ger['ignore_https_errors'] = True
+        b = await stand.browser(p, WK)
         sem = asyncio.Semaphore(3); erg = {}
-        async def lauf(basis, pf):
-            ctx = await b.new_context(**ger); await ctx.add_init_script(FEST)
-            pg = await ctx.new_page(); err = []
-            pg.on('pageerror', lambda e: err.append(str(e)[:140]))
-            await pg.goto(basis + pf, wait_until='load', timeout=90000)
-            await pg.wait_for_timeout(9000 if LANG.search(pf) else 4500)
-            r = await pg.evaluate(MESS); r['fehler'] = err
+        async def lauf(seite_, pf):
+            ctx = await stand.kontext(b, G, echt=seite_ != 'lokal', webkit=WK)
+            pg = await stand.seite_auf(ctx, pf, BASIS[seite_], 9000 if LANG.search(pf) else 4500)
+            r = await pg.evaluate(MESS); r['fehler'] = pg.fehler
             r['bild'] = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
             await ctx.close(); return r
         async def paar(pf):
