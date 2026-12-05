@@ -63,6 +63,7 @@
     sharpAuto:  1600,   // so breit (Bildpunkte) holt jede Karte von selbst ihre scharfe Version; 0 = aus (grössere Versionen dann nur für Vorschau und Reinzoomen)
     sharpPar:   2,      // so viele laden gleichzeitig (wie in den Projekt-Galerien)
     sharpFade:  800,    // so lange blendet die scharfe Version über die kleine (ms; wie in den Projekt-Galerien, dort opacity .8s)
+    freshFade:  500,    // so lange blendet die frische Zeichenfläche über die alte, wenn die Galerie zur Ruhe kommt (ms; 0 = harter Wechsel). Erklärung bei fresh.
     sphereMs:   260,    // Lichtkugel füllt den Bildschirm
     hint:       'Zoom & dr\u00fcck auf die Bilder',   // Hugo 10:22: Hinweis ganz hinten, steht still ('' = keiner)
     hintZoom:   'Dr\u00fcck ins Schwarze',   // Hugo 10:48: so lange gezoomt ist, schreibt sich der Hinweis Buchstabe für Buchstabe hierzu um
@@ -319,6 +320,7 @@
     var DPR = 1, DENS = 0;   // DENS: die Bildschirmdichte, mit der die Fläche zuletzt aufgebaut wurde (für dense)
     // Zeichenfläche in Gerätepixeln (iPhone 3×). Riesige Bildschirme werden begrenzt (höchstens ~9 Mio. Pixel).
     function sizeCanvas() {
+      freshEnd();   // ein laufendes Überblenden auf die frische Fläche abschliessen, bevor die Grösse wechselt
       DENS = window.devicePixelRatio || 1;
       DPR = Math.min(DENS, 3);
       var px = VW * VH;
@@ -874,7 +876,7 @@
       } else if (dirty || (mode === 'pv' && fading)) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet, scharfe Version blendet ein)
         paintIdle(); dirty = false; more = mode === 'pv' && fading;
       }
-      if (mode === 'bang' || mode === 'gather' || drag || moving) stale = true;
+      if (mode === 'bang' || mode === 'gather' || drag || moving) { stale = true; freshEnd(); }   // neue Bewegung: ein laufendes Überblenden sofort abschliessen
       if (more) raf = requestAnimationFrame(frame);
       else if (stale && mode === 'idle') { stale = false; fresh(); }
     }
@@ -884,17 +886,28 @@
     // Laden. Im Durchlauf der Mess-Anzeige half nichts an Einstellungen (Schleier, Mischmodus, transition, overflow, eigene Ebene,
     // will-change); scharf wurde sie in dem Moment, in dem der Browser die Fläche neu anlegen musste (kurz ausgeblendet), und eine neu
     // angelegte Fläche am selben Ort war von Anfang an scharf. Darum: Kommt die Galerie nach Bewegung zur Ruhe (Landung, Ziehen, Zoomen,
-    // Umsortieren), tritt eine neue Fläche mit demselben Bild an die Stelle der alten. Der Tausch geschieht in einem Zug, ohne leeres Bild.
-    var stale = false, freshN = 0;
+    // Umsortieren), tritt eine neue Fläche mit demselben Bild an die Stelle der alten. Ohne leeres Bild.
+    // Weich (Hugo 5.12.2026, 06:55, mit Aufnahme: «Kannst du den Übergang der Bilder von unscharf zu scharf bitte weich machen?»): In der
+    // Aufnahme sprangen die Kartenkanten rund 0.4 s nach der Landung in einem Bild von 13 auf 74 % hart. Jetzt liegt die frische Fläche
+    // über der alten und blendet in freshFade ein; erst dann geht die alte weg. Beginnt vorher neue Bewegung, wird sofort abgeschlossen
+    // (freshEnd), damit unter der halb durchsichtigen neuen Fläche kein stehendes altes Bild zu sehen ist.
+    var stale = false, freshN = 0, freshOld = null, freshAn = null;
+    function freshEnd() {
+      if (freshAn) { freshAn.onfinish = null; try { freshAn.cancel(); } catch (e) {} freshAn = null; }
+      if (freshOld) { if (freshOld.parentNode) freshOld.parentNode.removeChild(freshOld); freshOld.width = freshOld.height = 0; freshOld = null; }   // alte Fläche freigeben (am iPhone ist der Speicher für Zeichenflächen knapp)
+    }
     function fresh() {
       var n = document.createElement('canvas'), g;
+      freshEnd();
       n.className = cv.className; n.setAttribute('aria-hidden', 'true');
       n.width = cv.width; n.height = cv.height; n.style.width = cv.style.width; n.style.height = cv.style.height;
       g = n.getContext('2d');
       try { g.drawImage(cv, 0, 0); } catch (e) { return; }
-      cv.parentNode.replaceChild(n, cv);
-      cv.width = cv.height = 0;   // alte Fläche sofort freigeben (am iPhone ist der Speicher für Zeichenflächen knapp)
-      cv = n; ctx = g; freshN++;
+      cv.parentNode.insertBefore(n, cv.nextSibling);
+      freshOld = cv; cv = n; ctx = g; freshN++;
+      if (reduce || !n.animate || !(CONFIG.freshFade > 0)) { freshEnd(); return; }
+      freshAn = n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CONFIG.freshFade, easing: 'ease-in-out' });
+      freshAn.onfinish = freshEnd;
     }
     var dirty = false, moving = false;
     function redraw() { dirty = true; kick(); }
@@ -1083,7 +1096,7 @@
     function dense() {
       if (!started || !DENS || (window.devicePixelRatio || 1) === DENS) return;
       if (mode !== 'idle' && mode !== 'pv') { resizePending = true; return; }   // Knall oder Umsortieren läuft: settle() holt es nach
-      messNote('Dichte nachgeführt');
+      messNote('Dichte nachgeführt'); freshEnd();
       sizeCanvas(); bitmaps();
       slots.forEach(function (sl) { sl.b1 = sl.b2 = undefined; sl.fo = null; });   // Unschärfe-Stufen gehören zur alten Dichte
       dirty = true; paintIdle();
