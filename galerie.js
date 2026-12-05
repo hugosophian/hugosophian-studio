@@ -203,11 +203,13 @@
     '[data-lib] .gx-pv-in::-webkit-scrollbar { display: none; }',
     '[data-lib] .gx-pv-in > * { flex: 0 0 auto; }',   /* nichts staucht sich: was nicht passt, scrollt */
     '[data-lib] .gx-pv-scroll::before, [data-lib] .gx-pv-scroll::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }',
-    '[data-lib] .gx-pv-scroll::before { top: -1px; height: calc(var(--pv-top, 0px) + 1px); background: linear-gradient(to bottom, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
-    '[data-lib] .gx-pv-scroll::after { bottom: -2px; height: calc(var(--pv-fade, 0px) + 2px); background: linear-gradient(to top, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
+    '[data-lib] .gx-pv-scroll::before { top: calc(-1 * min(1px, var(--pv-top, 0px))); height: calc(var(--pv-top, 0px) + min(1px, var(--pv-top, 0px))); background: linear-gradient(to bottom, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
+    '[data-lib] .gx-pv-scroll::after { bottom: calc(-1 * min(2px, var(--pv-fade, 0px))); height: calc(var(--pv-fade, 0px) + min(2px, var(--pv-fade, 0px))); background: linear-gradient(to top, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
     /* Die Verläufe reichen über den Rand des Lesefelds hinaus, oben 1 px, unten 2 px (Hugo 5.12.2026, 10:11, Aufnahme): Am iPhone blieb unter dem
        unteren Verlauf ein Streifen von 2 bis 3 Gerätepixeln (knapp 1 CSS-Pixel) ungedeckt; dort stand die nächste Zeile als schwarze Strichreihe
-       («kleine Kante»). Im Test-Chrome gibt es den Streifen nicht, darum 2 px Reserve statt 1. Darunter und darüber ist die Fläche ohnehin weiss. */
+       («kleine Kante»). Im Test-Chrome gibt es den Streifen nicht, darum 2 px Reserve statt 1. Darunter und darüber ist die Fläche ohnehin weiss.
+       Die Reserve gilt nur, solange es etwas auszublenden gibt (min(…)): Stand der Verlauf auf 0, blieben sonst 1 und 2 px weisse Striche stehen,
+       quer über die Galerie, während die Vorschau aufging (Hugos Aufnahmen 10:46 bis 11:31, mein Fehler von 10:35). */
     '[data-lib] .lib-pv .hs-sbar { z-index: 2; }',
     /* RÜCKFLUG Projektseite → Vorschau (Hugo 5.12.2026, 10:50: «Es soll auch zurück die selbe Smoothie Animation machen»). Der Ablauf steht
        unten bei «RÜCKFLUG». Das Titelbild fliegt 0.9 s (Zeit aus dem Website-Skript Seitenuebergaengestil) auf seinen Ausschnitt im Foto der
@@ -220,6 +222,8 @@
     '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(hs-hero) { animation: hsvo .3s ease .9s both !important; }',
     '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(root) { animation: hsvo .01s linear .9s both !important; }',
     '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-new(root) { animation: hsvi .4s ease .5s both !important; }',
+    '  @keyframes hsvc { from { clip-path: inset(var(--rt, 0%) var(--rx, 0%)); } to { clip-path: inset(0); } }',
+    '  .hs-vt-voll::view-transition-image-pair(hs-hero) { animation: hsvc .9s cubic-bezier(.7,0,.2,1) both; }',   /* ganzes Foto: Ausschnitt öffnet sich im Flug */
     '}',
     '[data-lib]:not(.is-pv-in) .lib-pv .hs-sbar { opacity: 0 !important; }',
     '[data-lib] .lib-pv-frame { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background-color: #fff; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: hidden; }',
@@ -1664,7 +1668,9 @@
       if (pvHead && pvHead.parentNode === pvWrap.parentNode) pvIn.appendChild(pvHead);
       pvIn.appendChild(pvText);
       pvIn.addEventListener('scroll', function () { pvScroll(true); }, { passive: true });
-      window.addEventListener('resize', function () { if (root.classList.contains('is-pv-in')) pvScroll(false); });
+      // Fenster ändert sich bei offener Vorschau (Safari schiebt z. B. einen Hinweis oben ein, Aufnahme 11:33: «Galerie öffnen» lag danach
+      // hinter der Browserleiste): Fläche neu einpassen, dann die Verläufe.
+      window.addEventListener('resize', function () { if (root.classList.contains('is-pv-in')) { fitPanel(); pvScroll(false); } });
     }
     function pvScroll(active) {
       if (!pvIn) return;
@@ -1840,27 +1846,33 @@
       }).catch(function () {});
     }
     // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
-    // RÜCKFLUG (Hugo 5.12.2026, 10:50): Kommt man von der Projektseite zurück in die offene Vorschau, fliegt das Titelbild zurück ins Foto.
-    // Gemessen in WebKit (Motor von Safari und von Chrome am iPhone, Version 26.6) auf zwei Probeseiten: Das Bild der NEUEN Seite wird
-    // während eines Seitenübergangs nicht gemalt, nur das der alten. Darum fliegt das alte Titelbild allein. Es ist ein Ausschnitt des Fotos;
-    // damit es am Ziel deckungsgleich auf dem ganzen Foto liegt (kein Doppelbild, kein Sprung), bekommt es als Ziel genau die Stelle dieses
-    // Ausschnitts im Foto der Vorschau: ein leerer Platzhalter mit dem Namen des Flugs. Das Foto selbst gibt den Namen ab und blendet mit
-    // der Galerie ein. Der Ausschnitt folgt den Massen des Titelbild-Kastens (Handy 100vw × 125vw, sonst 33.6vw × 100vh, Foto 116 % hoch,
-    // 8 % nach oben; dieselben Zahlen stehen im Website-Head bei pgWarm und im Designer an pg-hero-media).
+    // RÜCKFLUG (Hugo 5.12.2026, 10:50 und 11:36): Kommt man von der Projektseite zurück in die offene Vorschau, fliegt das Titelbild zurück
+    // ins Foto, «in dem selben Format» wie hin: Es öffnet sich unterwegs vom Ausschnitt des Titelbilds zum ganzen Foto.
+    // Gemessen in WebKit (Motor von Safari und von Chrome am iPhone, Version 26.6) auf Probeseiten: Das Bild der NEUEN Seite wird während
+    // eines Seitenübergangs nicht gemalt, nur das der alten. Darum fliegt das alte Bild allein, und die Projektseite stellt es beim Verlassen
+    // auf das ganze Foto um (Website-Skript SeitenuebergaengeZurueck, Merker sessionStorage hs-voll). Hier bekommt es sein Ziel: ein leerer
+    // Platzhalter mit dem Namen des Flugs, genau über dem Foto der Vorschau. Das Foto selbst gibt den Namen ab und blendet mit der Galerie
+    // ein. Der Ausschnitt am Start ist ein clip-path an der Flug-Gruppe (--rt, --rx, in Prozent des ganzen Fotos), der sich auf 0 öffnet.
+    // Er folgt den Massen des Titelbild-Kastens (Handy 100vw × 125vw, sonst 33.6vw × 100vh, Foto 116 % hoch, 8 % nach oben; dieselben Zahlen
+    // stehen im Website-Head bei pgWarm und im Designer an pg-hero-media).
+    // Ohne Merker (Titelbild war noch nicht geladen, Skript fehlt): Das beschnittene Titelbild fliegt auf seinen Ausschnitt im Foto (Stand 11:08).
     // Läuft nach dem Website-Skript Seitenuebergaenge (das benennt das Foto der Vorschau, hier wird umbenannt).
     window.addEventListener('pagereveal', function (e) {
-      var v = e.viewTransition, img = pvMedia && pvMedia.firstChild, R = document.documentElement;
+      var v = e.viewTransition, img = pvMedia && pvMedia.firstChild, R = document.documentElement, voll = 0;
+      try { voll = sessionStorage.getItem('hs-voll'); sessionStorage.removeItem('hs-voll'); } catch (er) {}
       if (!v || !img || img.style.viewTransitionName !== 'hs-hero' || !img.naturalHeight) return;
       var p = img.getBoundingClientRect(), r = img.naturalWidth / img.naturalHeight, m = window.innerWidth < 768;
       if (!p.width || !p.height) return;
       var A = (m ? 1 : .336) * window.innerWidth / (1.16 * (m ? 1.25 * window.innerWidth : window.innerHeight));   // Form des Fotos im Titelbild
-      var x = p.left, y, w = p.width, h, f, t = document.createElement('i');
-      if (r > A) { f = A / r; x += w * (1 - f) / 2; w *= f; y = p.top + p.height * 8 / 116; h = p.height * 100 / 116; }   // Foto breiter: links und rechts beschnitten
-      else { f = r / A; y = p.top + p.height * ((1 - f) / 2 + f * 8 / 116); h = p.height * f * 100 / 116; }                // Foto höher: oben und unten beschnitten
+      var cx = 0, ct, f, t = document.createElement('i'), x = p.left, y = p.top, w = p.width, h = p.height;
+      if (r > A) { f = A / r; cx = (1 - f) / 2; ct = 8 / 116; }    // Foto breiter: links und rechts beschnitten, oben und unten je 8 von 116
+      else { f = r / A; ct = (1 - f) / 2 + f * 8 / 116; }          // Foto höher: oben und unten beschnitten
+      if (voll) { R.style.setProperty('--rt', (ct * 100).toFixed(3) + '%'); R.style.setProperty('--rx', (cx * 100).toFixed(3) + '%'); }
+      else { x += w * cx; w *= 1 - 2 * cx; y += h * ct; h *= 1 - 2 * ct; }   // Ziel = Stelle des Ausschnitts im Foto
       t.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;pointer-events:none;view-transition-name:hs-hero';
       img.style.viewTransitionName = '';
-      document.body.appendChild(t); R.classList.add('hs-vt-rueck');
-      function done() { if (t.parentNode) t.parentNode.removeChild(t); R.classList.remove('hs-vt-rueck'); }
+      document.body.appendChild(t); R.classList.add('hs-vt-rueck'); if (voll) R.classList.add('hs-vt-voll');
+      function done() { if (t.parentNode) t.parentNode.removeChild(t); R.classList.remove('hs-vt-rueck', 'hs-vt-voll'); }
       v.finished.then(done, done);
     });
     if (pvOpen) pvOpen.addEventListener('click', function (e) {

@@ -6,7 +6,7 @@
 import asyncio, io, os, sys, json
 from playwright.async_api import async_playwright
 from PIL import Image
-BASIS = [a for a in sys.argv[1:] if a.startswith('http')][0].rstrip('/'); Q = '?messen' if '?messen' in sys.argv else ''
+BASIS = [a for a in sys.argv[1:] if a.startswith('http')][0].rstrip('/'); Q = ([a for a in sys.argv if a.startswith('?')] or [''])[0]
 PC = 'pc' in sys.argv; FRUEH = 'frueh' in sys.argv; NETZ = 'netz' in sys.argv; RUHIG = 'ruhig' in sys.argv
 SEITE = ([a[6:] for a in sys.argv if a.startswith('seite=')] or ['/creator'])[0]
 VW, VH, D = (1440, 900, 2) if PC else (393, 729, 3)
@@ -41,6 +41,8 @@ async def main():
                 r = await route.fetch(); h = await r.text()
                 x = h.find('<!-- Schrift Oswald Studio früh laden'); y = h.find('</script>', h.find('window.pgK = {', x)) + 9 if x > -1 else -1
                 if x > -1 and y > 8: h = h[:x] + kopf + h[y:]
+                for sk in [a[7:] for a in sys.argv if a.startswith('skript=')]:   # skript=a.min.js,b.min.js: noch nicht registrierte Website-Skripte vorn in den Head legen
+                    for n in sk.split(','): h = h.replace('<head>', '<head><script>' + io.open(REPO + n, encoding='utf-8').read() + '</script>', 1)
                 k = h.find("F='galerie.min.js'")
                 if k > -1: m = re.search(r"I='(sha384-[^']+)'", h[k:k + 300]); h = h.replace(m.group(1), sri)
                 await route.fulfill(response=r, body=h)
@@ -70,6 +72,8 @@ async def main():
         await pg.evaluate("sessionStorage.setItem('__flug','[]')")
         await pg.evaluate("history.back()"); await pg.wait_for_timeout(9000 if NETZ else 3500)
         zur = json.loads(await pg.evaluate("sessionStorage.getItem('__flug')||'[]'")); print('   ZURÜCK', pg.url.split('//')[1][:60]); [print('      ', r) for r in zur]
+        mz = await pg.evaluate("sessionStorage.getItem('hs-mess')")
+        if mz: print('   Mess-Anzeige Übergang:'); [print('      ', z) for z in json.loads(mz)]
         print('   Galerie danach:', await pg.evaluate("(function(){var r=document.querySelector('[data-lib]');return r?r.className:'–'})()"), '| Fehler:', errs or 'keine')
         await b.close()
 asyncio.run(main())
