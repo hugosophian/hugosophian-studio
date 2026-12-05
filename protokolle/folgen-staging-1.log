@@ -1,0 +1,51 @@
+=== start-galerie
+LIVE  Ende: bild:start-galerie-L-09            → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:start-galerie-N-09            → /creator [galerie] E29 Z0 B0 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+Abweichung je Bild: 0.0 0.1 4.4 90.4 64.5 2.9 0.4 0.4 0.4 → folge-start-galerie.jpg
+=== galerie-start
+LIVE  Ende: bild:galerie-start-L-08            → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:galerie-start-N-08            → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 13 knoten 219 flächen 0 HG=/creator :: gespeichert
+Abweichung je Bild: 0.0 0.2 0.0 0.0 24.6 0.0 0.0 0.0 → folge-galerie-start.jpg
+=== galerie-projekt
+LIVE  Ende: bild:galerie-projekt-L-10          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:galerie-projekt-N-10          → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 338 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 30.7 8.6 0.0 0.0 0.0 72.0 6.1 0.0 0.0 → folge-galerie-projekt.jpg
+=== projekt-mehr
+LIVE  Ende: bild:projekt-mehr-L-07             → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:projekt-mehr-N-07             → /creator-projects/kids-kicks [projekt] E29 Z0 B0 O1 F0 | html+2 body+1 stile 6 knoten 203 flächen 0 HG=/creator-projects/iphone-7-plus-case :: gespeichert
+Abweichung je Bild: 0.0 0.0 30.6 0.0 0.0 0.2 0.2 → folge-projekt-mehr.jpg
+=== projekt-studio
+LIVE  Ende: bild:projekt-studio-L-07           → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:projekt-studio-N-07           → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 8 knoten 219 flächen 0 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 0.2 0.0 2.1 26.6 0.5 0.0 → folge-projekt-studio.jpg
+=== projekt-galerie
+LIVE  Ende: bild:projekt-galerie-L-07          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:projekt-galerie-N-07          → /creator [galerie] E29 Z0 B0 O1 F17 | html+2 body+0 stile 12 knoten 336 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 2.2 0.6 18.3 0.7 0.4 0.4 → folge-projekt-galerie.jpg
+=== start-alchemist
+LIVE  Ende: bild:start-alchemist-L-07          → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:start-alchemist-N-07          → /alchemist [alchemist] E18 Z0 B0 O0 F0 | html+2 body+0 stile 8 knoten 40 flächen 0 HG=/ :: gespeichert
+Abweichung je Bild: 0.1 0.7 53.2 3.7 0.2 0.1 0.1 → folge-start-alchemist.jpg
+=== al-kurz
+LIVE  Ende: bild:al-kurz-L-09                  → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → ? [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+   !! warte:500                          → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:al-kurz-N-09                  → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 8 knoten 40 flächen 0 HG=/alchemist-kurz :: gespeichert
+Abweichung je Bild: 0.1 0.9 0.0 8.0 67.6 16.9 0.5 5.0 0.9 → folge-al-kurz.jpg
+=== al-lang
+LIVE  Ende: bild:al-lang-L-09                  → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:al-lang-N-09                  → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 14 knoten 40 flächen 0 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.1 0.0 2.7 7.1 0.0 0.0 0.0 5.9 1.5 → folge-al-lang.jpg
+=== werk-projekt
+LIVE  Ende: bild:werk-projekt-L-07             → /mechanic [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /mechanic [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called | Transition was skipped. skipTransition() called
+NEU   Ende: bild:werk-projekt-N-07             → /mechanic [werkstatt] E36 Z0 B0 O4 F0 | html+2 body+0 stile 14 knoten 991 flächen 0 HG=/alchemist-projects/kuota-bike-design :: gespeichert
+Abweichung je Bild: 0.0 15.2 0.0 0.0 0.0 0.0 0.0 → folge-werk-projekt.jpg
+=== start-galerie-zurueck
+LIVE  Ende: bild:start-galerie-zurueck-L-08    → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! vor                                → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:start-galerie-zurueck-N-08    → /creator [galerie] E29 Z0 B0 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+Abweichung je Bild: 0.4 1.2 0.0 0.0 0.0 0.4 0.4 0.4 → folge-start-galerie-zurueck.jpg
+FERTIG

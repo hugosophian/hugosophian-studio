@@ -1,0 +1,30 @@
+| Folge | Bilder | grösste Abweichung unterwegs | Endbild |
+|---|---|---|---|
+| al-kurz | 9 | 62.9 | 0.9 |
+| al-kurz-webkit | 9 | 14.9 | 0.1 |
+| al-lang | 9 | 3.1 | 1.5 |
+| galerie-menue | 7 | 0.9 | 0.0 |
+| galerie-projekt | 10 | 72.0 | 0.0 |
+| galerie-projekt-webkit | 10 | 176.6 | 176.6 |
+| galerie-start | 8 | 24.6 | 0.0 |
+| galerie-start-zurueck | 8 | 0.5 | 0.0 |
+| kurz-lang | 6 | 61.3 | 0.0 |
+| pc-galerie-projekt | 10 | 25.1 | 0.0 |
+| pc-galerie-start | 8 | 23.2 | 2.3 |
+| pc-projekt-studio | 7 | 28.9 | 0.0 |
+| pc-start-galerie | 8 | 79.7 | 0.1 |
+| pc-start-galerie-zurueck | 8 | 0.1 | 0.1 |
+| projekt-galerie | 7 | 18.3 | 0.4 |
+| projekt-galerie-zurueck | 5 | 39.9 | 0.0 |
+| projekt-mehr | 7 | 30.6 | 0.2 |
+| projekt-studio | 7 | 26.6 | 0.0 |
+| projekt-studio-zurueck | 5 | 18.6 | 0.0 |
+| start-alchemist | 7 | 53.2 | 0.1 |
+| start-galerie | 9 | 90.4 | 0.4 |
+| start-galerie-webkit | 9 | 52.9 | 0.4 |
+| start-galerie-zurueck | 8 | 1.2 | 0.4 |
+| werk-kurz | 7 | 60.8 | 13.0 |
+| werk-kurz-webkit | 7 | 46.2 | 13.5 |
+| werk-kurz-zurueck | 7 | 155.7 | 5.0 |
+| werk-projekt | 7 | 15.2 | 0.0 |
+| werk-studio | 7 | 35.0 | 0.0 |

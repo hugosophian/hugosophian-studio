@@ -1,0 +1,67 @@
+=== werk-kurz
+LIVE  Ende: bild:werk-kurz-L-07                → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:werk-kurz-N-07                → /alchemist-kurz [alchemist-kurz] E22 Z0 B1 O0 F134 | html+2 body+0 stile 15 knoten 256 flächen 89 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.0 3.0 3.7 18.7 60.8 20.1 13.0 → folge-werk-kurz.jpg
+=== werk-studio
+LIVE  Ende: bild:werk-studio-L-07              → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:werk-studio-N-07              → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 15 knoten 219 flächen 0 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.0 0.7 0.0 2.0 35.0 2.8 0.0 → folge-werk-studio.jpg
+=== kurz-lang
+LIVE  Ende: bild:kurz-lang-L-06                → /mechanic [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:kurz-lang-N-06                → /mechanic [werkstatt] E33 Z0 B0 O4 F0 | html+2 body+0 stile 15 knoten 991 flächen 0 HG=/alchemist-kurz :: gespeichert
+Traceback (most recent call last):
+  File "/home/claude/hugosophian-studio/tools/pruefen/umbau/folge.py", line 22, in <module>
+    ims = [[Image.open('%s%s-%s-%02d.jpg' % (B, name, k, i + 1)).convert('RGB') for i in range(min(nL, nN))] for k in 'LN']
+            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/PIL/Image.py", line 3661, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: '/home/claude/bau/bilder/kurz-lang-L-02.jpg'
+=== galerie-menue
+LIVE  Ende: bild:galerie-menue-L-07            → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:galerie-menue-N-07            → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 13 knoten 219 flächen 0 HG=/singer :: gespeichert
+Abweichung je Bild: 0.0 0.4 0.1 0.0 0.9 0.6 0.0 → folge-galerie-menue.jpg
+=== pc-start-galerie
+LIVE  Ende: bild:pc-start-galerie-L-08         → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:pc-start-galerie-N-08         → /creator [galerie] E29 Z0 B0 O1 F19 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+Abweichung je Bild: 0.0 0.5 0.0 79.7 14.0 0.1 0.1 0.1 → folge-pc-start-galerie.jpg
+=== pc-galerie-projekt
+LIVE  Ende: bild:pc-galerie-projekt-L-10       → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:pc-galerie-projekt-N-10       → /creator [galerie] E30 Z0 B0 O1 F19 | html+2 body+0 stile 14 knoten 338 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 14.5 0.1 0.0 0.0 0.0 25.1 4.7 0.0 0.0 → folge-pc-galerie-projekt.jpg
+=== pc-projekt-studio
+LIVE  Ende: bild:pc-projekt-studio-L-07        → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:pc-projekt-studio-N-07        → / [start] E36 Z0 B0 O2 F6 | html+2 body+1 stile 8 knoten 227 flächen 0 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 0.1 0.0 3.4 5.9 28.9 0.0 → folge-pc-projekt-studio.jpg
+=== pc-galerie-start
+LIVE  Ende: bild:pc-galerie-start-L-08         → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:pc-galerie-start-N-08         → / [start] E36 Z0 B0 O2 F6 | html+2 body+1 stile 13 knoten 227 flächen 0 HG=/creator :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.7 0.0 3.5 2.2 2.3 2.3 → folge-pc-galerie-start.jpg
+=== werk-kurz-zurueck
+LIVE  Ende: bild:werk-kurz-zurueck-L-07        → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → ? [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+   !! vor                                → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:werk-kurz-zurueck-N-07        → /alchemist-kurz [alchemist-kurz] E22 Z0 B1 O0 F134 | html+2 body+0 stile 15 knoten 256 flächen 89 HG=/mechanic :: gespeichert
+Abweichung je Bild: 3.2 0.0 0.0 0.0 91.7 5.1 5.5 → folge-werk-kurz-zurueck.jpg
+=== pc-start-galerie-zurueck
+LIVE  Ende: bild:pc-start-galerie-zurueck-L-08 → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+   !! vor                                → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:pc-start-galerie-zurueck-N-08 → /creator [galerie] E29 Z0 B0 O1 F19 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+Abweichung je Bild: 0.1 0.0 0.0 0.0 0.0 0.1 0.1 0.1 → folge-pc-start-galerie-zurueck.jpg
+=== projekt-studio-zurueck
+LIVE  Ende: bild:projekt-studio-zurueck-L-05   → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called | Transition was skipped. skipTransition() called
+NEU   Ende: bild:projekt-studio-zurueck-N-05   → /creator-projects/kids-kicks [projekt] E29 Z0 B0 O1 F0 | html+2 body+1 stile 10 knoten 203 flächen 0 HG=/ :: gespeichert
+Abweichung je Bild: 0.0 18.6 6.2 0.0 0.0 → folge-projekt-studio-zurueck.jpg
+=== galerie-start-zurueck
+LIVE  Ende: bild:galerie-start-zurueck-L-08    → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called | Transition was skipped. skipTransition() called
+   !! vor                                → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called | Transition was skipped. skipTransition() called
+NEU   Ende: bild:galerie-start-zurueck-N-08    → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 13 knoten 219 flächen 0 HG=/creator :: gespeichert
+Abweichung je Bild: 0.0 0.5 0.3 0.1 0.1 0.0 0.0 0.0 → folge-galerie-start-zurueck.jpg
+=== projekt-galerie-zurueck
+LIVE  Ende: bild:projekt-galerie-zurueck-L-05  → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:projekt-galerie-zurueck-N-05  → /creator-projects/kids-kicks [projekt] E29 Z0 B0 O1 F0 | html+2 body+1 stile 14 knoten 203 flächen 0 HG=/creator :: gespeichert
+Abweichung je Bild: 0.4 39.9 28.7 0.0 0.0 → folge-projekt-galerie-zurueck.jpg
+FERTIG

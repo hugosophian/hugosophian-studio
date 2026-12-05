@@ -1,0 +1,33 @@
+=== start-galerie:webkit
+LIVE  Ende: bild:start-galerie-webkit-L-09     → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! warte:500                          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+NEU   Ende: bild:start-galerie-webkit-N-09     → /creator [galerie] E29 Z0 B0 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+   !! warte:300                          → /creator [galerie] E29 Z3 B0 O1 F1 | html+3 body+0 stile 13 knoten 337 flächen 2 HG=/ !! ResizeObserver loop completed with undelivered notifications.
+   !! warte:500                          → /creator [galerie] E29 Z2 B1 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | ResizeObserver loop completed with undelivered notifications. | konsole: Failed to 
+   !! warte:1500                         → /creator [galerie] E29 Z0 B1 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ !! ResizeObserver loop completed with undelivered notifications.
+Abweichung je Bild: 0.0 0.2 0.2 0.0 52.9 28.1 41.9 2.9 0.4 → folge-start-galerie-webkit.jpg
+=== galerie-projekt:webkit
+LIVE  Ende: bild:galerie-projekt-webkit-L-10   → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! warte:9000                         → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+   !! warte:2600                         → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+   !! warte:500                          → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server r
+   !! bild:galerie-projekt-webkit-L-04   → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resourc
+   !! warte:1200                         → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden)
+   !! warte:400                          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+NEU   Ende: bild:galerie-projekt-webkit-N-10   → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 338 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+   !! warte:9000                         → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 335 flächen 2 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status of 403 (Forbidden)
+   !! warte:2600                         → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 337 flächen 2 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) 
+   !! warte:500                          → /creator-projects/kids-kicks [projekt] E28 Z12 B0 O1 F0 | html+2 body+1 stile 11 knoten 203 flächen 0 HG=/creator !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded w
+   !! bild:galerie-projekt-webkit-N-04   → /creator-projects/kids-kicks [projekt] E28 Z12 B0 O1 F0 | html+2 body+1 stile 11 knoten 203 flächen 0 HG=/creator :: gespeichert !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the ser
+Abweichung je Bild: 0.0 27.2 10.0 0.0 0.0 0.0 173.6 124.7 151.4 176.6 → folge-galerie-projekt-webkit.jpg
+   Endbild weicht ab in (0, 0, 393, 729) von (393, 729)
+=== al-kurz:webkit
+LIVE  Ende: bild:al-kurz-webkit-L-09           → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:al-kurz-webkit-N-09           → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 8 knoten 40 flächen 0 HG=/alchemist-kurz :: gespeichert
+Abweichung je Bild: 0.1 0.2 0.0 3.2 14.9 6.2 3.6 0.3 0.1 → folge-al-kurz-webkit.jpg
+=== werk-kurz:webkit
+LIVE  Ende: bild:werk-kurz-webkit-L-07         → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:werk-kurz-webkit-N-07         → /alchemist-kurz [alchemist-kurz] E22 Z0 B1 O0 F134 | html+2 body+0 stile 15 knoten 256 flächen 89 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.0 1.2 46.2 8.7 34.4 14.1 13.5 → folge-werk-kurz-webkit.jpg
+   Endbild weicht ab in (0, 0, 393, 729) von (393, 729)
+FERTIG

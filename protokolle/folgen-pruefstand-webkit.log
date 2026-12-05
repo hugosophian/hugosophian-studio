@@ -1,0 +1,37 @@
+=== start-galerie:webkit
+LIVE  Ende: bild:start-galerie-webkit-L-09     → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! warte:500                          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+NEU   Ende: bild:start-galerie-webkit-N-09     → /creator [galerie] E29 Z0 B0 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+   !! bild:start-galerie-webkit-N-04     → /creator [galerie] E29 Z3 B0 O1 F1 | html+3 body+0 stile 13 knoten 337 flächen 2 HG=/ :: gespeichert !! ResizeObserver loop completed with undelivered notifications.
+   !! warte:500                          → /creator [galerie] E29 Z2 B1 O1 F17 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | ResizeObserver loop completed with undelivered notifications. | konsole: Failed to 
+Abweichung je Bild: 0.0 0.0 0.2 0.6 45.5 52.5 17.1 2.9 0.4 → folge-start-galerie-webkit.jpg
+=== galerie-projekt:webkit
+LIVE  Ende: bild:galerie-projekt-webkit-L-10   → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! warte:9000                         → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+   !! warte:2600                         → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+   !! warte:500                          → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server r
+   !! warte:1200                         → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server r
+   !! warte:400                          → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a stat
+NEU   Ende: bild:galerie-projekt-webkit-N-10   → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 338 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+   !! warte:9000                         → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 335 flächen 2 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status of 403 (Forbidden)
+   !! warte:2600                         → /creator [galerie] E30 Z0 B0 O1 F17 | html+2 body+0 stile 14 knoten 337 flächen 2 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) 
+   !! warte:500                          → /creator-projects/kids-kicks [projekt] E28 Z13 B0 O1 F0 | html+2 body+1 stile 11 knoten 203 flächen 0 HG=/creator !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded w
+   !! warte:1200                         → /creator-projects/kids-kicks [projekt] E28 Z0 B0 O1 F0 | html+2 body+1 stile 11 knoten 203 flächen 0 HG=/creator !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded wi
+Abweichung je Bild: 0.0 17.3 7.9 0.8 0.0 0.0 178.1 129.6 163.5 176.6 → folge-galerie-projekt-webkit.jpg
+=== al-kurz:webkit
+LIVE  Ende: bild:al-kurz-webkit-L-09           → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:al-kurz-webkit-N-09           → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 8 knoten 40 flächen 0 HG=/alchemist-kurz :: gespeichert
+Abweichung je Bild: 0.0 0.5 0.0 19.9 45.6 69.8 5.6 0.3 0.0 → folge-al-kurz-webkit.jpg
+=== werk-projekt:webkit
+LIVE  Ende: bild:werk-projekt-webkit-L-07      → /mechanic [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:werk-projekt-webkit-N-07      → /mechanic [werkstatt] E36 Z0 B0 O4 F0 | html+2 body+0 stile 14 knoten 991 flächen 0 HG=/alchemist-projects/kuota-bike-design :: gespeichert
+Abweichung je Bild: 0.0 16.0 0.0 0.0 26.2 26.2 26.2 → folge-werk-projekt-webkit.jpg
+=== projekt-studio:webkit
+LIVE  Ende: bild:projekt-studio-webkit-L-07    → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! auf:/creator-projects/kids-kicks   → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server r
+   !! warte:6000                         → /creator-projects/kids-kicks [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server r
+NEU   Ende: bild:projekt-studio-webkit-N-07    → / [start] E36 Z1 B0 O2 F6 | html+2 body+1 stile 8 knoten 219 flächen 0 HG=/creator-projects/kids-kicks :: gespeichert
+   !! auf:/creator-projects/kids-kicks   → /creator-projects/kids-kicks [projekt] E29 Z12 B1 O1 F0 | html+2 body+1 stile 6 knoten 202 flächen 0 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status 
+   !! warte:6000                         → /creator-projects/kids-kicks [projekt] E29 Z0 B0 O1 F0 | html+2 body+1 stile 6 knoten 202 flächen 0 !! konsole: Failed to load resource: the server responded with a status of 403 (Forbidden) | konsole: Failed to load resource: the server responded with a status o
+Abweichung je Bild: 0.0 0.0 0.0 0.8 6.8 2.2 0.0 → folge-projekt-studio-webkit.jpg
+FERTIG

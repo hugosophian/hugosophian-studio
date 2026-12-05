@@ -1,0 +1,18 @@
+=== start-galerie:reduziert
+LIVE  Ende: bild:start-galerie-reduziert-L-09  → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:start-galerie-reduziert-N-09  → /creator [galerie] E29 Z0 B0 O1 F15 | html+2 body+0 stile 13 knoten 336 flächen 2 HG=/ :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.4 0.0 0.3 0.3 0.4 0.4 0.4 → folge-start-galerie-reduziert.jpg
+=== galerie-projekt:reduziert
+LIVE  Ende: bild:galerie-projekt-reduziert-L-1 → /creator [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:galerie-projekt-reduziert-N-1 → /creator [galerie] E30 Z0 B0 O1 F15 | html+2 body+0 stile 14 knoten 338 flächen 2 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 → folge-galerie-projekt-reduziert.jpg
+=== al-lang:reduziert
+LIVE  Ende: bild:al-lang-reduziert-L-09        → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:al-lang-reduziert-N-09        → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 14 knoten 40 flächen 0 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.5 0.5 → folge-al-lang-reduziert.jpg
+=== projekt-studio:reduziert
+LIVE  Ende: bild:projekt-studio-reduziert-L-07 → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:projekt-studio-reduziert-N-07 → / [start] E36 Z1 B0 O2 F0 | html+2 body+1 stile 8 knoten 219 flächen 0 HG=/creator-projects/kids-kicks :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.0 0.0 0.0 0.0 0.0 → folge-projekt-studio-reduziert.jpg
+FERTIG

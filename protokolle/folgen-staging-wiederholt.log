@@ -1,0 +1,30 @@
+=== kurz-lang
+LIVE  Ende: bild:kurz-lang-L-06                → /mechanic [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:kurz-lang-N-06                → /mechanic [werkstatt] E33 Z0 B0 O4 F0 | html+2 body+0 stile 15 knoten 991 flächen 0 HG=/alchemist-kurz :: gespeichert
+Abweichung je Bild: 0.4 4.0 61.3 0.0 0.0 0.0 → folge-kurz-lang.jpg
+=== pc-galerie-start
+LIVE  Ende: bild:pc-galerie-start-L-08         → / [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+NEU   Ende: bild:pc-galerie-start-N-08         → / [start] E36 Z0 B0 O2 F6 | html+2 body+1 stile 13 knoten 227 flächen 0 HG=/creator :: gespeichert
+Abweichung je Bild: 0.0 0.0 0.5 0.1 20.8 23.2 2.3 2.3 → folge-pc-galerie-start.jpg
+   Endbild weicht ab in (1, 8, 719, 450) von (720, 450)
+=== al-lang
+LIVE  Ende: bild:al-lang-L-09                  → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:al-lang-N-09                  → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 14 knoten 40 flächen 0 HG=/mechanic :: gespeichert
+Abweichung je Bild: 0.1 0.5 0.8 3.1 0.0 0.0 0.0 1.4 1.5 → folge-al-lang.jpg
+   Endbild weicht ab in (96, 488, 297, 538) von (393, 729)
+=== werk-kurz-zurueck
+LIVE  Ende: bild:werk-kurz-zurueck-L-07        → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → ? [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+   !! vor                                → /alchemist-kurz [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:werk-kurz-zurueck-N-07        → /alchemist-kurz [alchemist-kurz] E22 Z0 B1 O0 F134 | html+2 body+0 stile 15 knoten 256 flächen 89 HG=/mechanic :: gespeichert
+Abweichung je Bild: 1.2 0.0 0.0 0.0 155.7 4.3 5.0 → folge-werk-kurz-zurueck.jpg
+   Endbild weicht ab in (0, 0, 393, 727) von (393, 729)
+=== al-kurz
+LIVE  Ende: bild:al-kurz-L-09                  → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None :: gespeichert
+   !! zurueck                            → ? [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+   !! warte:500                          → /alchemist [None] ENone ZNone BNone ONone FNone | html+None body+None stile None knoten None flächen None !! Transition was skipped. skipTransition() called
+NEU   Ende: bild:al-kurz-N-09                  → /alchemist [alchemist] E19 Z0 B0 O0 F0 | html+2 body+0 stile 8 knoten 40 flächen 0 HG=/alchemist-kurz :: gespeichert
+Abweichung je Bild: 0.0 0.6 1.4 1.9 62.9 20.0 2.8 6.2 0.9 → folge-al-kurz.jpg
+   Endbild weicht ab in (127, 122, 267, 172) von (393, 729)
+FERTIG
