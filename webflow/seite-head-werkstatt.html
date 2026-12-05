@@ -53,9 +53,11 @@ a.finished-link[href="#"], a.finished-link:not([href]) { display: none !importan
   .bas-wrapper input[fb-before-after-input] { height: 96px !important; }
 }
 </style>
-<!-- Slider (Swiper 8) und Vorher/Nachher (Flowbase Booster): Die Dateien lädt seit 5.12.2026 das Skript der Seite (Repo, werkstatt.js).
-     Hier werden sie nur früh angefragt, damit sie beim Start schon da sind. -->
-<link rel="preload" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" as="style">
+<!-- Slider (Swiper 8): Das Stylesheet steht hier, vor den zwei Stil-Blöcken unten – dieselbe Reihenfolge wie vor dem Umbau (dort im
+     Seiten-Footer), damit bei gleich starken Regeln dieselbe gewinnt. Kommt man ohne Neuladen auf die Seite, setzt es das Skript der Seite ein
+     (Repo, werkstatt.js). Das Skript von Swiper und das Vorher/Nachher-Skript (Flowbase Booster) lädt werkstatt.js; hier wird Swiper nur
+     früh angefragt, damit es beim Start schon da ist. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css">
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js" as="script">
 
 <!-- Die zwei Stil-Blöcke unten standen bis 5.12.2026 im Seiten-Footer (zusammen mit den Skripten, die jetzt im Repo liegen). -->

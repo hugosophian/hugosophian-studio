@@ -336,6 +336,7 @@
   var roll = {}, verlassen = {}, idx = 0;   // je Eintrag im Verlauf: Rollposition und Art, mit der er verlassen wurde
   var ansage = null, erste = true;
 
+  var letzter = null;   // Barbas Stand des aktuellen Eintrags im Verlauf
   function pfad(u) { try { return new URL(u, location.href).pathname.replace(/\/$/, '') || '/'; } catch (e) { return ''; } }
   function leise(f) { try { return f && f(); } catch (e) { if (window.console) console.error('[hs]', e); } }
   function melde(was, daten) { (hs.mess || []).forEach(function (f) { leise(function () { f(was, daten); }); }); }
@@ -364,7 +365,7 @@
   }
 
   // ---------- Kopf der Seite nachziehen (Barba tauscht nur den Container) ----------
-  var KOPF = 'meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],meta[name="theme-color"],link[rel="canonical"],script[type="application/ld+json"]';
+  var KOPF = 'meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],meta[name="theme-color"],link[rel="canonical"],script[type="application/ld+json"],meta[http-equiv="content-language"]';
   function kopf(doc) {
     var w = doc.documentElement.getAttribute('data-wf-page'); if (w) R.setAttribute('data-wf-page', w);
     D.body.className = doc.body.className;   // z. B. body-project-images: macht den Body der Projektseiten zu Flex
@@ -451,7 +452,11 @@
     var e = window.barba.cache.get(d.next.url.href);
     return Promise.resolve(e && e.request).then(function (r) {
       var nsNeu = nsVon(r && r.html);
-      return hs.lade(nsNeu).then(null, function () {}).then(function () { return nsNeu; });
+      return hs.lade(nsNeu).then(null, function () {}).then(function () {
+        // VORAB: Braucht das Skript der Seite noch fremde Dateien (z. B. /mechanic: Swiper), meldet es sie unter hs.vorab an. Höchstens 4 s darauf warten.
+        var v = hs.vorab && hs.vorab[nsNeu];
+        return v ? Promise.race([v, new Promise(function (r) { setTimeout(r, 4000); })]).then(null, function () {}) : 0;
+      }).then(function () { return nsNeu; });
     }).then(function (nsNeu) {
       d.__t1 = performance.now();
       return new Promise(function (ok) {
@@ -488,8 +493,10 @@
   function auftritt(d) {
     var p = d.__plan, doc = new DOMParser().parseFromString(d.next.html || '', 'text/html');
     idx = (history.state && history.state.index) || 0;
+    letzter = history.state;   // Stand dieses Eintrags im Verlauf (für Sprünge zu Ankern, siehe barbaStart)
     var hinter = !!wieder;
-    var K = { von: d.current.url.path || '', art: p.art || '', flug: !!p.flug, zurueck: d.__zurueck, neu: true, roll: d.__zurueck ? (roll[idx] || 0) : 0 };
+    var K = { von: d.current.url.path || '', art: p.art || '', flug: !!p.flug, zurueck: d.__zurueck, neu: true, roll: d.__zurueck ? (roll[idx] || 0) : 0 ,
+      uebergang: d.__vt ? d.__vt.finished.then(null, function () {}) : null };   // läuft ein Seitenübergang des Browsers, ist er hier zu Ende (z. B. /alchemist: Text erst danach)
     leise(function () { kopf(doc); });
     if (wieder) {
       jetzt = wieder; wieder = null; hs.S = jetzt.S; hs.an = jetzt.S.an;
@@ -526,6 +533,20 @@
     b.hooks.nextAdded(function (d) {   // gleich nach dem Einsetzen, noch vor dem ersten Bild: die Galerie aus dem Hintergrund statt der frisch gelesenen
       if (wieder) { d.next.container.replaceWith(wieder.container); d.next.container = wieder.container; }
     });
+    // VERLAUF ABSICHERN. Barba liest bei Zurück und Vor aus jedem Eintrag des Verlaufs seinen Stand (index, states). Einträge ohne diesen Stand
+    // entstehen, wenn der Browser selbst zu einem Anker springt (#abschnitt). Träfe Barba von einer anderen Seite aus auf so einen Eintrag,
+    // schriebe es mitten im Zurück einen neuen Eintrag (Barba 2.10.3: history.change → add → pushState) und «Vor» ginge verloren. Darum:
+    // 1. Nach einem Sprung zum Anker bekommt der neue Eintrag den Stand der Seite. 2. Kommt doch ein Eintrag ohne Stand, sieht Barba ihn nicht:
+    //    Ist es dieselbe Seite, passiert nichts; ist es eine andere, lädt der Browser sie ganz (Notausgang).
+    // Eigene Einträge einer Seite (z. B. /alchemist-kurz: Sperre gegen das Zurück-Wischen) tragen den Stand selbst weiter.
+    window.addEventListener('hashchange', function () {
+      if (!(history.state && history.state.index != null) && letzter) leise(function () { history.replaceState(letzter, ''); });
+    });
+    window.addEventListener('popstate', function (e) {   // vor b.init angehängt: läuft vor Barbas eigenem Zuhörer
+      if (e.state && e.state.index != null) return;
+      e.stopImmediatePropagation();
+      if (jetzt && pfad(location.href) !== jetzt.pfad) location.reload();
+    });
     b.init({
       timeout: STELL.zeitlimit, preventRunning: true,
       // Ein Klick, den eine Seite schon selbst behandelt hat (eigener Abgang), gehört nicht Barba. data-hs-voll am Link: immer ganz laden.
@@ -533,6 +554,7 @@
       transitions: [{ name: 'hs', leave: abgang, enter: auftritt }]
     });
     idx = (history.state && history.state.index) || 0;
+    letzter = history.state;
   }
 
   // ============================================================

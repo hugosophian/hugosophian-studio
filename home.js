@@ -1932,7 +1932,7 @@
     }
 
     // ---------- Menü-Knopf: weg, solange sich etwas bewegt; da, sobald alles steht ----------
-    function mbWrap() { return wurzel.querySelector('.menu-toggle-wrap'); }
+    function mbWrap() { return document.querySelector('.menu-toggle-wrap'); }   // (das Menü hängt neben dem Body am <html>, nicht im Element «Seite»)
     function mbShow() {}   // Homepage: kein Menü-Knopf (nur als Close beim About, siehe mbPop)
     function mbHide() { var w = mbWrap(); if (w) w.classList.remove('lib-mb'); }
     function activity() { if (busy() || desk) return; mbHide(); }
@@ -2825,7 +2825,7 @@
     var mbBtn = null, mbOrig = '', mbClose = '', mbT = 0;
     function mbSetup() {
       if (mbBtn) return mbBtn;
-      var b = wurzel.querySelector('.menu-toggle-wrap [data-menu-open]') || wurzel.querySelector('.menu-toggle-wrap .is-menu');
+      var b = document.querySelector('.menu-toggle-wrap [data-menu-open]') || document.querySelector('.menu-toggle-wrap .is-menu');
       if (!b) return null;
       mbOrig = b.textContent.trim() || 'menu';
       mbClose = (inClose && inClose.textContent.trim()) || 'close';

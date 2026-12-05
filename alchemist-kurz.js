@@ -28,9 +28,15 @@
                  > .ak-caption [data-ak-caption]   (Kasten im Aussehen der Glas-Knöpfe; der Text steht fest oben und schreibt sich um, wenn das Rad steht)
                  > .ak-contact (a.grey …, ausgeblendet) > a.ak-long (wandert als Knopf oben ins Menü, siehe topToMenu)
    Werte zum Feinschliff in AK. Frühere Fassungen (Aquarell-Wald, erster Flug) stehen im Verlauf des Repos. */
-(function () {
+(window.hs = window.hs || { m: {}, modul: function (n, f) { this.m[n] = f; } }).modul('alchemist-kurz', function (S, wurzel, K) {
   'use strict';
-  var root = document.querySelector('[data-ak]');
+  // MODUL «alchemist-kurz» (seit dem Umbau auf Barba.js, 5.12.2026): startet, wenn die Seite geladen oder vom Unterbau eingesetzt wird (kern.js).
+  // S = Lebenszyklus der Seite, wurzel = Element «Seite», K = woher man kommt.
+  // Zeitgeber, Bild-Schleifen und Beobachter dieser Seite laufen über den Lebenszyklus S des Unterbaus (kern.js, Teil 10): Wird die Seite
+  // verlassen, enden sie von selbst; liegt sie im Hintergrund, ruhen sie. Darum heissen sie hier wie die des Browsers, sind aber die von S.
+  var setTimeout = S.zeit, clearTimeout = S.zeitAus, setInterval = S.takt, clearInterval = S.taktAus, requestAnimationFrame = S.bild, cancelAnimationFrame = S.bildAus,
+      MutationObserver = S.Beobachter.Mutation, ResizeObserver = S.Beobachter.Resize, IntersectionObserver = S.Beobachter.Intersection;
+  var root = wurzel.querySelector('[data-ak]');
   if (!root || root.__ak) return;
   root.__ak = true;
 
@@ -255,7 +261,7 @@
   // ---------- Mal-Bausteine ----------
   var INK = '#171a4c';   // Kontur: dunkles Blau, wie mit dem Stift gezogen
   function canvas(w, h, dpr) {
-    var c = document.createElement('canvas');
+    var c = S.neu('canvas');
     c.width = Math.max(2, Math.round(w * dpr)); c.height = Math.max(2, Math.round(h * dpr));
     var x = c.getContext('2d'); x.scale(dpr, dpr); c._w = w; c._h = h; c._dpr = dpr;
     return { c: c, x: x };
@@ -930,7 +936,7 @@
   function extent(x0, y0, bw, bh, fn, seed) {
     var k = Math.min(1, 96 / Math.max(bw, bh)), w = Math.max(2, Math.ceil(bw * k)), h = Math.max(2, Math.ceil(bh * k)), l = w, t = h, r = -1, b = -1, d, i, j, m;
     try {
-      if (!PRB) { PRB = document.createElement('canvas'); PRB.x = PRB.getContext('2d', { willReadFrequently: true }); }
+      if (!PRB) { PRB = S.neu('canvas'); PRB.x = PRB.getContext('2d', { willReadFrequently: true }); }
       PRB.width = w; PRB.height = h; PRB.x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); R = rng(seed); fn(PRB.x);
       d = PRB.x.getImageData(0, 0, w, h).data;
       for (j = 0; j < h; j++) for (i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3]) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > b) b = j; }
@@ -1768,7 +1774,7 @@
   // Wolken haben eigene Zufallszahlen. cloudSet(alt, neu, Nummer für den Zufall).
   var phX = null;
   function cloudSet(old, neu, sd) {
-    if (!phX) phX = document.createElement('canvas').getContext('2d');
+    if (!phX) phX = S.neu('canvas').getContext('2d');
     old.forEach(function (d) { var s = U * d[3]; R(); rr(3, 7); glyphCloud(phX, s * 3, s * 1.72, s, cloudLook(s)); });
     var keep = R; R = rng(AK.seed * 31 + sd); skyClouds(neu); R = keep;
   }
@@ -1884,7 +1890,7 @@
       [[.93, .13, .8, .3, 1.4]], 3);   // nahe Wolken: nur noch eine (Hugo 30.11., 12:59)
 
     // Glanz der Sonne über dem See (liegt vor den vorderen Ebenen, bleibt aber bei der Sonne)
-    var gc = document.createElement('canvas'), gx, gg, gsx = W * SUN[0], gsy = H * SUN[1];
+    var gc = S.neu('canvas'), gx, gg, gsx = W * SUN[0], gsy = H * SUN[1];
     gc.width = Math.round(W / 2); gc.height = Math.round(H / 2); gx = gc.getContext('2d'); gx.scale(.5, .5);
     gg = gx.createRadialGradient(gsx, gsy, 0, gsx, gsy, H * .34); gg.addColorStop(0, 'rgba(255,248,222,.1)'); gg.addColorStop(.16, 'rgba(255,246,216,.34)'); gg.addColorStop(.45, 'rgba(255,244,214,.14)'); gg.addColorStop(1, 'rgba(255,244,214,0)');
     gx.fillStyle = gg; gx.fillRect(0, 0, W, H);
@@ -2151,12 +2157,12 @@
   function capCanvas() {   // Zeichenfläche so gross wie der Kasten, in Gerätepixeln (bis 3-fach: die Schrift soll so scharf sein wie daneben)
     var w = cap.clientWidth, h = cap.clientHeight;
     if (capCv && w === capW && h === capH) return;
-    if (!capCv) { capCv = document.createElement('canvas'); capCv.className = 'ak-cap-cv'; capCv.setAttribute('aria-hidden', 'true'); cap.appendChild(capCv); capX = capCv.getContext('2d'); }
+    if (!capCv) { capCv = S.neu('canvas'); capCv.className = 'ak-cap-cv'; capCv.setAttribute('aria-hidden', 'true'); cap.appendChild(capCv); capX = capCv.getContext('2d'); }
     capD = Math.min(window.devicePixelRatio || 1, 3); capW = w; capH = h;
     capCv.width = Math.max(2, Math.round(w * capD)); capCv.height = Math.max(2, Math.round(h * capD)); capX.setTransform(capD, 0, 0, capD, 0, 0);
   }
   function capSnap() {   // Abbild der Zeichenfläche: der alte Text, genau wie er gerade dasteht
-    if (!capSn) { capSn = document.createElement('canvas'); capSnX = capSn.getContext('2d'); }
+    if (!capSn) { capSn = S.neu('canvas'); capSnX = capSn.getContext('2d'); }
     if (capSn.width !== capCv.width || capSn.height !== capCv.height) { capSn.width = capCv.width; capSn.height = capCv.height; } else capSnX.clearRect(0, 0, capSn.width, capSn.height);
     capSnX.drawImage(capCv, 0, 0); capSn._w = capW; capSn._h = capH;
   }
@@ -2181,7 +2187,7 @@
   // so malt, wird einmal ausprobiert (CAPSH). Wenn nicht, wird der Buchstabe stattdessen sehr grob gemalt und beim Auflegen vergrössert: auch unscharf.
   var CAPSH = (function () {
     try {
-      var c = document.createElement('canvas'); c.width = c.height = 8; var g = c.getContext('2d'), d, i, a = 0;
+      var c = S.neu('canvas'); c.width = c.height = 8; var g = c.getContext('2d'), d, i, a = 0;
       g.beginPath(); g.rect(0, 0, 8, 8); g.clip(); g.font = 'bold 24px sans-serif'; g.shadowColor = '#000'; g.shadowBlur = 2; g.shadowOffsetX = 3000; g.fillText('MMM', -3020, 12);
       d = g.getImageData(0, 0, 8, 8).data; for (i = 3; i < d.length; i += 4) a += d[i];
       return a > 200;
@@ -2437,7 +2443,7 @@
     if (!AK.freePan || !shown || reOn || e.button > 0 || inWheel(e)) return;
     flk = 0; drag = { id: e.pointerId, y: e.clientY, cy: tgY, on: 0, py: e.clientY, pt: e.timeStamp, vy: 0 };
   }, true);
-  window.addEventListener('pointermove', function (e) {
+  S.an(window, 'pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
     var my = e.clientY - drag.y, d = Math.max(1, e.timeStamp - drag.pt);
     if (!drag.on) {
@@ -2462,7 +2468,7 @@
     }
     drag = null;
   }
-  window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
+  S.an(window, 'pointerup', endDrag); S.an(window, 'pointercancel', endDrag);
   root.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = 0; } }, true);   // nach dem Ziehen löst kein Knopf aus
   root.addEventListener('wheel', function (e) {   // Mausrad und Trackpad ausserhalb des Rads
     if (!AK.freePan || fl || !shown || inWheel(e)) return;
@@ -2481,6 +2487,9 @@
   // schmale Streifen am linken und rechten Rand dürfen ablehnen – dort, wo das Zurück-Wischen beginnt. Überall sonst kommt die Berührung ohne
   // Umweg an. Dazu ist auf der Szene am Handy nichts mehr auswählbar und es gibt kein Menü bei langem Druck (ak-ts): Safari muss beim
   // Aufsetzen nicht mehr nachfragen, ob dort Text liegt. Ob das eine Bild damit kommt, zeigt nur das iPhone; ?ak-t=0 ist der Vergleich.
+  // Seit dem Umbau auf Barba.js (5.12.2026): Der eigene Eintrag im Verlauf trägt den Stand des Unterbaus weiter (Barba liest beim Zurück aus jedem
+  // Eintrag, wo es steht; ein Eintrag ohne diesen Stand brächte es durcheinander). Einen Schritt zurück auf dieselbe Adresse übergeht Barba von selbst.
+  function sperre() { var z = {}, a = history.state || {}; for (var k in a) z[k] = a[k]; z.ak = 1; return z; }
   var edgeT = -1e9, guard = 0;
   if (touch) {
     if (AK.ts) {
@@ -2490,18 +2499,18 @@
         s.addEventListener('touchstart', function (e) { edgeT = performance.now(); if (e.cancelable) e.preventDefault(); }, { passive: false });
         root.appendChild(s);
       });
-      root.addEventListener('touchstart', function () { if (!guard) { guard = 1; try { history.pushState({ ak: 1 }, ''); } catch (er) {} } }, { passive: true });
+      root.addEventListener('touchstart', function () { if (!guard) { guard = 1; try { history.pushState(sperre(), ''); } catch (er) {} } }, { passive: true });
     } else root.addEventListener('touchstart', function (e) {
       var q = e.touches && e.touches[0]; if (!q) return;
-      if (!guard) { guard = 1; try { history.pushState({ ak: 1 }, ''); } catch (er) {} }
+      if (!guard) { guard = 1; try { history.pushState(sperre(), ''); } catch (er) {} }
       if (q.clientX < 28 || q.clientX > window.innerWidth - 28) {
         edgeT = performance.now();
         if (e.cancelable && !(e.target.closest && e.target.closest('a, button'))) e.preventDefault();
       }
     }, { passive: false });
-    window.addEventListener('popstate', function () {
+    S.an(window, 'popstate', function () {
       if (!guard) return;
-      if (performance.now() - edgeT < 3500) { try { history.pushState({ ak: 1 }, ''); } catch (er) {} }
+      if (performance.now() - edgeT < 3500) { try { history.pushState(sperre(), ''); } catch (er) {} }
       else { guard = 0; history.back(); }
     });
   }
@@ -2547,7 +2556,7 @@
         if (!o) for (k = 0; k < sprites.length; k++) if (sprites[k].el === el) o = { S: sprites[k], m: put(el, sprites[k].w, sprites[k].h) };
         if (o) list.push(o);
       });
-      var c = document.createElement('canvas'); c.width = AW; c.height = Math.max(1, y + rowH + 1);
+      var c = S.neu('canvas'); c.width = AW; c.height = Math.max(1, y + rowH + 1);
       var g = c.getContext('2d');
       items.forEach(function (it) { g.drawImage(it.el, it.ax, it.ay, it.mw, it.mh); it.el = null; });
       var d = g.getImageData(0, 0, c.width, c.height).data;   // das einzige Auslesen
@@ -2616,7 +2625,7 @@
       M.n = M.js = M.jm = M.st = M.gl = M.dt = M.dm = M.late = M.dc = 0; msShow();
     }
   }
-  if (MS) window.addEventListener('pointerdown', function (e) { MS.tl.push({ lag: Math.round(performance.now() - e.timeStamp), d: [], j: [] }); }, true);
+  if (MS) S.an(window, 'pointerdown', function (e) { MS.tl.push({ lag: Math.round(performance.now() - e.timeStamp), d: [], j: [] }); }, true);
   function frame(now) {
     raf = requestAnimationFrame(frame);
     var m0 = MS ? performance.now() : 0;
@@ -2769,7 +2778,7 @@
 
   function start() { if (run) return; run = true; if (fl) fl.last = performance.now(); raf = requestAnimationFrame(frame); }
   function stop() { run = false; cancelAnimationFrame(raf); }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+  S.an(document, 'visibilitychange', function () { if (document.hidden) stop(); else start(); });
 
   // Text der kurzen Website einblenden (gestaffelt); die Glühwürmchen fliegen ab jetzt ein
   function reveal() {
@@ -2807,7 +2816,8 @@
   // Der Link (ak-long) und der Slogan (ak-lead) stehen weiter in Webflow auf dieser Seite, Text und Ziel sind dort änderbar. Der Slogan hält auf
   // der Seite unsichtbar seinen Platz frei, so bleibt das Bild, wie es ist. Gibt es kein Menü, bleiben beide auf der Seite.
   function topToMenu() {
-    var panel = document.querySelector('[data-menu-panel]'), a = root.querySelector('.ak-long'), lead = root.querySelector('.ak-lead');
+    var panel = document.querySelector('[data-menu-panel]'),   // (das Menü hängt neben dem Body am <html>, nicht im Element «Seite»)
+        a = root.querySelector('.ak-long'), lead = root.querySelector('.ak-lead');
     if (!panel || (!a && !lead)) return;
     var top = document.createElement('div'); top.className = 'menu-top';
     if (a) { a.className = 'grey is-menu'; top.appendChild(a); }
@@ -2816,7 +2826,7 @@
   }
   // Grösse: nur bei neuer Breite neu malen (Safari-Leisten ändern nur die Höhe); dann ohne Flug
   var lastW = 0, rsT = 0;
-  window.addEventListener('resize', function () {
+  S.an(window, 'resize', function () {
     glRs = 1;   // die Grafikfläche übernimmt die neue Grösse sofort (glDraw), auch wenn sich nur die Höhe ändert und nicht neu gemalt wird
     clearTimeout(rsT);
     rsT = setTimeout(function () {
@@ -2849,7 +2859,7 @@
     if (!AK.gl || reduce || glBad || !world) return;
     var g, c, i, G = GL;
     if (!G) {
-      c = document.createElement('canvas'); c.className = 'ak-gl'; c.setAttribute('aria-hidden', 'true');
+      c = S.neu('canvas'); c.className = 'ak-gl'; c.setAttribute('aria-hidden', 'true');
       var o = { alpha: false, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance' };
       try { g = c.getContext('webgl2', o) || c.getContext('webgl', o); } catch (e) {}
       if (!g) { glBad = 1; return; }
@@ -2891,7 +2901,7 @@
     })(world, null, null);
     L.sort(function (a, b) { return a.zi - b.zi || a.seq - b.seq; });
     // 2. Abbild jeder gemalten Leinwand im Massstab 1:8 (alle zusammen auf einem Blatt, einmal ausgelesen): wo ist sie leer, wo deckt sie ganz?
-    var AT = 2048, ax = 0, ay = 0, rh = 0, ac = document.createElement('canvas'), ag, D = null, l;
+    var AT = 2048, ax = 0, ay = 0, rh = 0, ac = S.neu('canvas'), ag, D = null, l;
     for (i = 0; i < L.length; i++) { l = L[i]; if (!l.st) continue; l.tw = Math.max(1, Math.ceil(l.src.width / 8)); l.th = Math.max(1, Math.ceil(l.src.height / 8)); if (ax + l.tw + 2 > AT) { ax = 0; ay += rh + 2; rh = 0; } l.ax = ax; l.ay = ay; ax += l.tw + 2; rh = Math.max(rh, l.th); }
     ac.width = AT; ac.height = Math.max(2, ay + rh + 2); ag = ac.getContext('2d'); ag.imageSmoothingQuality = 'high';
     try { for (i = 0; i < L.length; i++) { l = L[i]; if (l.st) ag.drawImage(l.src, l.ax, l.ay, l.tw, l.th); } D = ag.getImageData(0, 0, AT, ac.height).data; } catch (e) { D = null; }
@@ -2941,7 +2951,7 @@
   }
   // Füllfläche einer Ebene (einfarbig oder Verlauf nach unten) als schmales Bild
   function glFill(col, h) {
-    var hh = Math.max(2, Math.min(4096, Math.ceil(h))), c = document.createElement('canvas'), x, st = [], re = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))\s+(-?[\d.]+)/gi, m, gr, i, end;
+    var hh = Math.max(2, Math.min(4096, Math.ceil(h))), c = S.neu('canvas'), x, st = [], re = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))\s+(-?[\d.]+)/gi, m, gr, i, end;
     c.width = 2; c.height = hh; x = c.getContext('2d'); c._o = /rgba\(|transparent/.test(col) ? 0 : 1;
     if (/gradient/.test(col)) { while ((m = re.exec(col))) st.push([m[1], +m[2]]); }
     if (st.length > 1) { end = st[st.length - 1][1] || 1; gr = x.createLinearGradient(0, 0, 0, end); for (i = 0; i < st.length; i++) gr.addColorStop(clamp(st[i][1] / end, 0, 1), st[i][0]); x.fillStyle = gr; }
@@ -2951,14 +2961,14 @@
   }
   // Fleck des Linsen-Glanzes (wie der runde Verlauf im CSS)
   function glSpot(q) {
-    var s = Math.max(2, Math.ceil(q[2] * 1.5)), c = document.createElement('canvas'), x, gr;
+    var s = Math.max(2, Math.ceil(q[2] * 1.5)), c = S.neu('canvas'), x, gr;
     c.width = c.height = s; x = c.getContext('2d'); gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     gr.addColorStop(0, rgba(q[0], q[1])); gr.addColorStop(.7, rgba(q[0], q[1] * .4)); gr.addColorStop(1, rgba(q[0], 0)); x.fillStyle = gr; x.fillRect(0, 0, s, s);
     return c;
   }
   // Band des Perlmutt-Schimmers (wie der Verlauf im CSS: 115 Grad, Stellen aus SHEEN), klein gemalt – es ist ganz weich
   function glBand(w, h) {
-    var k = 1 / 8, c = document.createElement('canvas'), x, th = 115 * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th), len = Math.abs(w * dx) + Math.abs(h * dy), gr, i;
+    var k = 1 / 8, c = S.neu('canvas'), x, th = 115 * Math.PI / 180, dx = Math.sin(th), dy = -Math.cos(th), len = Math.abs(w * dx) + Math.abs(h * dy), gr, i;
     c.width = Math.max(2, Math.round(w * k)); c.height = Math.max(2, Math.round(h * k)); x = c.getContext('2d'); x.scale(c.width / w, c.height / h);
     gr = x.createLinearGradient(w / 2 - dx * len / 2, h / 2 - dy * len / 2, w / 2 + dx * len / 2, h / 2 + dy * len / 2);
     for (i = 0; i < SHEEN.length; i++) gr.addColorStop(SHEEN[i][0] / 100, SHEEN[i][1]);
@@ -3021,7 +3031,8 @@
     cover = document.createElement('div'); cover.className = 'ak-cover'; root.appendChild(cover);
     // Flug beim Klick auf der Weiche (/alchemist) und beim ersten Besuch in dieser Sitzung; Antippen fliegt schnell zu Ende
     var fly = false;
-    try { fly = AK.flightMs > 0 && !reduce && (sessionStorage.getItem('ak-fly') === '1' || !sessionStorage.getItem('ak-seen')); sessionStorage.removeItem('ak-fly'); sessionStorage.setItem('ak-seen', '1'); } catch (e) {}
+    var gesehen = true; try { gesehen = !!sessionStorage.getItem('ak-seen'); sessionStorage.setItem('ak-seen', '1'); } catch (e) {}   // erster Besuch in dieser Sitzung: bleibt im Speicher des Browsers
+    fly = AK.flightMs > 0 && !reduce && (S.merker.getItem('ak-fly') === '1' || !gesehen); S.merker.removeItem('ak-fly');   // Klick auf der Weiche: Merker des Unterbaus
     var t0 = performance.now();
     W = root.clientWidth;
     topToMenu();
@@ -3055,7 +3066,7 @@
     }
     // </test>
   }
-  function frameOnce() { var r = requestAnimationFrame; window.requestAnimationFrame = function () { return 0; }; frame(performance.now()); window.requestAnimationFrame = r; }
+  function frameOnce() { var r = requestAnimationFrame; requestAnimationFrame = function () { return 0; }; frame(performance.now()); requestAnimationFrame = r; }   // ein Bild rechnen, ohne das nächste zu bestellen (nur Prüfhaken)
   // Erst malen, wenn die Schrift da ist: das Bild richtet sich nach der Lage der Texte. Solange Webflow eine Google-Schrift über
   // den WebFont-Loader nachlud, meldete document.fonts.ready vorher schon «fertig», die Texte standen dann mit der Ersatzschrift
   // anders, und Urwald und Blätter fielen bei jedem Laden etwas anders aus (Hugo 29.11., 01:11). Darum auf wf-active warten (max. 3 s).
@@ -3070,4 +3081,4 @@
     else b();
   })();
   setTimeout(b, 3200);
-})();
+});

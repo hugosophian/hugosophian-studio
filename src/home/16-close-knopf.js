@@ -5,7 +5,7 @@
     var mbBtn = null, mbOrig = '', mbClose = '', mbT = 0;
     function mbSetup() {
       if (mbBtn) return mbBtn;
-      var b = wurzel.querySelector('.menu-toggle-wrap [data-menu-open]') || wurzel.querySelector('.menu-toggle-wrap .is-menu');
+      var b = document.querySelector('.menu-toggle-wrap [data-menu-open]') || document.querySelector('.menu-toggle-wrap .is-menu');
       if (!b) return null;
       mbOrig = b.textContent.trim() || 'menu';
       mbClose = (inClose && inClose.textContent.trim()) || 'close';
