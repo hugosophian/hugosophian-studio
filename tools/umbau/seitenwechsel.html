@@ -1,0 +1,27 @@
+<!-- ============================================================
+     SEITENWECHSEL  ·  Aussehen der Übergänge  ·  alle Seiten  ·  seit dem Umbau auf Barba.js (5.12.2026)
+     Ablauf: Repo, kern.js, Teil 30. Dort steht, welcher Link welche Art anmeldet. Hier steht nur, wie eine Art aussieht.
+     Es sind dieselben Regeln und Werte wie vor dem Umbau (damals verteilt auf die Website-Skripte SeitenuebergaengeStil 1.4.0 und
+     SeitenuebergaengeZurueck 2.1.0 und den Code der Auswahl /alchemist). Der Browser zeigt die alte Seite als Abbild (old) über oder unter
+     der neuen (new). Ein Browser ohne diese Funktion wechselt ohne Übergang.
+       fade   Menü-Links: die alte Seite blendet aus, dann steht die neue
+       bild   Galerie ↔ Projekt nach dem Bildflug: Die neue Seite steht sofort ganz da, die alte liegt darüber und blendet aus. So bleibt
+              stehen, was auf beiden gleich ist (das Bild). Lehre vom 5.12.2026: nie beide gegeneinander blenden, sonst wird das Bild heller.
+       crt    nur zur Auswahl /alchemist: Die Seite blendet über dem Schwarz mit dem Lichtpunkt ein (Hugo 28.11.2026, 13:55).
+              Alle anderen Wege mit dem Fernseher sind ein harter Schnitt im Schwarz und brauchen keine Regel.
+     «Bewegung reduzieren»: kein Übergang.
+     ============================================================ -->
+<style>
+@keyframes hsvi { from { opacity: 0; } }
+@keyframes hsvo { to { opacity: 0; } }
+.hs-vt-fade::view-transition-old(root) { animation: hsvo .8s ease-in-out both; }      /* Stellwert: Ausblenden der alten Seite */
+.hs-vt-fade::view-transition-new(root) { animation: hsvi .2s linear .75s both; }      /* Stellwert: die neue steht ab .75 s */
+.hs-vt-bild::view-transition-old(root) { z-index: 1; animation: hsvo .3s ease both; } /* Stellwert: Dauer und Kurve, mit der die alte Seite ausblendet */
+.hs-vt-bild::view-transition-new(root) { animation: none; }
+@keyframes alCrtIn { from { opacity: 0; } }
+.hs-vt-crt::view-transition-old(root) { animation: none; }
+.hs-vt-crt::view-transition-new(root) { animation: alCrtIn .7s cubic-bezier(.37,0,.63,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+</style>

@@ -117,6 +117,7 @@
 
   hs.crt = {
     aus: crtOff, weg: crtReset,
+    NADEL: NEEDLE_D, KERN: CORE_D,   // die Form der Nadel: Die Galerie zeichnet damit den Knall weiter
     da: function () { return !!crtFx || R.classList.contains('hp-crt-on'); },
     // Der Lichtpunkt geht aus (Weg zum Studio). STAND WIE BISHER: Seit der Fassung 2 (2.12.2026) griff der alte Code hier das falsche Kind
     // (children[3] ist der Lichtstreif, der Punkt ist children[5]). Sichtbar lief darum nichts: Der Punkt blieb 200 ms stehen und verschwand mit

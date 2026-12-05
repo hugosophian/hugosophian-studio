@@ -1,0 +1,70 @@
+<!-- ============================================================
+     UNTERBAU LADEN  ·  alle Seiten  ·  seit dem Umbau auf Barba.js (5.12.2026)
+     Die ganze Website läuft in einem Dokument: Der Unterbau (Repo hugosophian/hugosophian-studio, kern.js, enthält Barba.js) tauscht
+     bei jedem Link nur den Inhalt des Elements «Seite» (Designer: Klasse seite, data-barba="container", data-barba-namespace).
+     Dieser Block lädt den Unterbau und das Skript der Seite. Er ist der EINZIGE Lader der Website (vorher: je einer im Code der
+     Startseite, der Galerien, der kurzen Alchemist-Seite und hier für die Projektseiten).
+       V   Commit-Nummer im Repo, für alle Dateien dieselbe
+       D   Namespace → Datei und Prüfsumme (SRI). Beides zeigt «sh tools/build.sh»; «python3 tools/webflow.py <Commit>» setzt es hier ein.
+     Stimmt eine Prüfsumme nicht oder fällt jsDelivr aus, kommt dieselbe Datei von githack. Kommt sie von nirgends, zeigt die Seite
+     ihre Notanzeige (Startseite hp-fail, Galerien gx-fail: einfache Liste, kurze Alchemist-Seite ak-fail, Projektseiten: Fotos ohne Collage).
+     Neue Seite anlegen: Element «Seite» mit einem dieser Namespaces. Ohne Skript der Seite genügt irgendein anderer Name.
+     Rückweg zum Stand vor dem Umbau: Repo archiv/umbau-2026-12-05/webflow-vorher/LIESMICH.md.
+     ============================================================ -->
+<script>
+(function () {
+  var R = document.documentElement, V = '@@V@@',
+    D = {
+      kern: ['kern.min.js', '@@kern@@'],
+      start: ['home.min.js', '@@home@@'],
+      galerie: ['galerie.min.js', '@@galerie@@'],
+      projekt: ['projekt.min.js', '@@projekt@@'],
+      alchemist: ['alchemist.min.js', '@@alchemist@@'],
+      'alchemist-kurz': ['alchemist-kurz.min.js', '@@alchemist-kurz@@'],
+      werkstatt: ['werkstatt.min.js', '@@werkstatt@@']
+    },
+    NOT = { start: 'hp-fail', galerie: 'gx-fail', 'alchemist-kurz': 'ak-fail' }, P = {};
+  var hs = window.hs = {
+    V: V, m: {}, l: [], dienst: [],
+    // Skript einer Seite meldet sich an (hs.modul); der Unterbau startet es für das Element «Seite» mit diesem Namespace
+    modul: function (n, f) { hs.m[n] = f; if (hs.da) hs.da(n); },
+    // Ereignis an Fenster oder Dokument, das mit der Seite wieder geht (bis der Unterbau da ist, merkt sich diese Liste, was anhängt)
+    an: function (z, e, f, o) { hs.l.push([z, e, f, o]); z.addEventListener(e, f, o); },
+    // Dienste aus dem Website-Footer (Menü): laufen für jede Seite
+    dienste: function (w) { hs.dienstLief = w; hs.dienst.forEach(function (f) { try { f(w); } catch (e) { if (window.console) console.error(e); } }); },
+    fehl: function (n) {
+      if (hs.m[n] || !D[n]) return;
+      if (NOT[n]) R.classList.add(NOT[n]);
+      if (n === 'projekt' && window.pgK) window.pgK.fehl();
+    },
+    lade: function (n) {
+      var d = D[n];
+      if (!d) return Promise.resolve();
+      if (!P[n]) P[n] = new Promise(function (ok, nein) {
+        var U = ['https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + V + '/' + d[0], 'https://rawcdn.githack.com/hugosophian/hugosophian-studio/' + V + '/' + d[0]], i = 0;
+        (function go() {
+          var s = document.createElement('script'); s.src = U[i]; s.integrity = d[1]; s.crossOrigin = 'anonymous'; s.async = false;
+          s.onload = ok;
+          s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); if (++i < U.length) go(); else { P[n] = null; nein(); } };
+          document.head.appendChild(s);
+        })();
+      });
+      return P[n];
+    }
+  };
+  R.classList.add('mh-js', 'pg-js');   // Marken für «MENÜ-KNOPF START» und «PROJEKTSEITEN» unten
+  hs.lade('kern').catch(function () {});
+  // Sobald das Element «Seite» gelesen ist: Namespace ans <html> (data-hs), damit die Stile der Seite schon vor dem ersten Bild greifen,
+  // und das Skript der Seite laden. Notschalter (Audit 25.11.2026): Ist es nach dem Laden (spätestens nach 10 s) nicht da, Notanzeige.
+  function seite() {
+    var c = document.querySelector('[data-barba="container"]'); if (!c) return false;
+    var n = c.getAttribute('data-barba-namespace') || '';
+    R.setAttribute('data-hs', n);
+    var not = function () { hs.fehl(n); };
+    hs.lade(n).catch(not);
+    addEventListener('load', function () { setTimeout(not, 300); }); setTimeout(not, 10000);
+    return true;
+  }
+  if (!seite() && window.MutationObserver) new MutationObserver(function (m, o) { if (seite()) o.disconnect(); }).observe(R, { childList: true, subtree: true });
+})();
+</script>

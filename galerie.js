@@ -20,8 +20,18 @@
    Hugo 4.12.2026 (21:24 und 21:57): Die Zeichenfläche folgt der Bildschirmdichte (dense), und jede Karte holt von selbst ihre
    scharfe Version und blendet weich darauf über (autoSharp, Stellwerte sharpAuto / sharpPar / sharpFade).
    ============================================================ */
-(function () {
+(window.hs = window.hs || { m: {}, modul: function (n, f) { this.m[n] = f; } }).modul('galerie', function (S, wurzel, K) {
   'use strict';
+  // MODUL «galerie» (seit dem Umbau auf Barba.js, 5.12.2026): startet für jede Galerie, die geladen oder vom Unterbau eingesetzt wird (kern.js).
+  // S = Lebenszyklus der Seite, wurzel = Element «Seite», K = woher man kommt. Öffnet jemand ein Projekt, bleibt die Galerie im Hintergrund
+  // erhalten (pause), wie früher im Speicher des Browsers; beim Zurück geht es weiter (weiter) und das Bild fliegt heim.
+  // Zeitgeber, Bild-Schleifen und Beobachter dieser Seite laufen über den Lebenszyklus S des Unterbaus (kern.js, Teil 10): Wird die Seite
+  // verlassen, enden sie von selbst; liegt sie im Hintergrund, ruhen sie. Darum heissen sie hier wie die des Browsers, sind aber die von S.
+  var setTimeout = S.zeit, clearTimeout = S.zeitAus, setInterval = S.takt, clearInterval = S.taktAus, requestAnimationFrame = S.bild, cancelAnimationFrame = S.bildAus,
+      MutationObserver = S.Beobachter.Mutation, ResizeObserver = S.Beobachter.Resize, IntersectionObserver = S.Beobachter.Intersection;
+  var beiPause = [], beiWeiter = [];
+  var NEEDLE_D = hs.crt.NADEL, CORE_D = hs.crt.KERN;   // Form der Nadel aus dem Fernseher (kern.js, Teil 20): der Knall führt sie weiter
+
   var SRC = (document.currentScript || {}).src || '';   // Adresse dieser Datei (für die Mess-Anzeige: welcher Stand läuft)
 
   var CONFIG = {
@@ -312,7 +322,7 @@
     var mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     root.classList.toggle('is-mouse', mouse);
 
-    var cv = document.createElement('canvas'); cv.className = 'gx-canvas'; cv.setAttribute('aria-hidden', 'true');
+    var cv = S.neu('canvas'); cv.className = 'gx-canvas'; cv.setAttribute('aria-hidden', 'true');
     var ctx = cv.getContext('2d');
     var wheel = document.createElement('div'); wheel.className = 'lib-wheel';
     // Hinweis ganz hinten: vor der Zeichenfläche ins Dokument, damit die Bilder darüber liegen
@@ -638,11 +648,11 @@
         // Grund: Seit die Karten als 500er starten, wird das Ruhebild aus der 1600er gemalt. Mit einer Halbierung davor war es am Computer
         // 4 % weicher als früher aus der 800er (Feinzeichnung 5.59 statt 5.83), ohne sie 5.79; am Handy 8.48 statt 8.35 (Test-Chrome).
         while (sw > W * 3.4 && sh > H * 3.4) {
-          var t = document.createElement('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2);
+          var t = S.neu('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2);
           var tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(src, 0, 0, t.width, t.height);
           src = t; sw = t.width; sh = t.height;
         }
-        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var c = S.neu('canvas'); c.width = W; c.height = H;
         var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
         var ar = W / H, sx = 0, sy = 0, cw = sw, ch = sh;
         if (sw / sh > ar) { cw = sh * ar; sx = (sw - cw) / 2; } else { ch = sw / ar; sy = (sh - ch) / 2; }
@@ -773,8 +783,8 @@
       var f = lv === 1 ? 7 : 18, pad = 3, w = Math.max(2, Math.round(b.width / f)), h = Math.max(2, Math.round(b.height / f));
       try {
         var src = b, sw = b.width, sh = b.height;
-        while (sw / 2 > w * 1.6) { var t = document.createElement('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2); t.getContext('2d').drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
-        var c = document.createElement('canvas'); c.width = w + 2 * pad; c.height = h + 2 * pad;
+        while (sw / 2 > w * 1.6) { var t = S.neu('canvas'); t.width = Math.ceil(sw / 2); t.height = Math.ceil(sh / 2); t.getContext('2d').drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
+        var c = S.neu('canvas'); c.width = w + 2 * pad; c.height = h + 2 * pad;
         var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
         g.filter = 'blur(' + (lv === 1 ? 0.8 : 1.2) + 'px)';   // wo vorhanden noch weicher (sonst ohne)
         g.drawImage(src, pad, pad, w, h);
@@ -920,7 +930,7 @@
     var freshN = 0;   // so oft wurde die Zeichenfläche neu angelegt (Mess-Anzeige)
     // Neue Fläche mit demselben Bild an der Stelle der alten. Gibt die alte zurück (sie liegt noch darüber).
     function freshSwap() {
-      var n = document.createElement('canvas'), g, o = cv;
+      var n = S.neu('canvas'), g, o = cv;
       n.className = cv.className; n.setAttribute('aria-hidden', 'true');
       n.width = CW; n.height = CH; n.style.width = cv.style.width; n.style.height = cv.style.height;
       g = n.getContext('2d');
@@ -1037,7 +1047,7 @@
     function messBench(d) {
       messF.forEach(function (e) { e.remove(); }); messF = [];
       [0, 1, 2, 3].forEach(function (k) {
-        var hull = document.createElement('div'), c = document.createElement('canvas'), who = k & 1 ? hull : c;
+        var hull = document.createElement('div'), c = S.neu('canvas'), who = k & 1 ? hull : c;
         hull.setAttribute('aria-hidden', 'true');
         hull.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;top:268px;left:' + (6 + k * 50) + 'px;width:40px;height:24px;';
         c.width = Math.round(40 * d); c.height = Math.round(24 * d); c.style.cssText = 'display:block;width:40px;height:24px;';
@@ -1048,7 +1058,7 @@
       });
     }
     function messCanvas(css, w, h, d) {
-      var c = document.createElement('canvas');
+      var c = S.neu('canvas');
       c.width = Math.round(w * d); c.height = Math.round(h * d); c._d = d; c.setAttribute('aria-hidden', 'true');
       c.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;width:' + w + 'px;height:' + h + 'px;' + css;
       document.body.appendChild(c); return c;
@@ -1099,7 +1109,7 @@
         messD = messCanvas('left:0;top:0;', window.innerWidth, window.innerHeight, d);
         try { if (s0 && s0.img) messD.getContext('2d').drawImage(s0.img, Math.round(156 * d), Math.round(326 * d), Math.round(40 * d), Math.round(8 * d)); } catch (e) {}
         messStripes(messD.getContext('2d'), Math.round(156 * d), Math.round(300 * d), d);
-        messE = document.createElement('canvas'); messE.className = 'gx-canvas'; messE.setAttribute('aria-hidden', 'true'); messE._d = d;
+        messE = S.neu('canvas'); messE.className = 'gx-canvas'; messE.setAttribute('aria-hidden', 'true'); messE._d = d;
         messE.width = cv.width; messE.height = cv.height; messE.style.width = cv.style.width; messE.style.height = cv.style.height;
         cv.parentNode.insertBefore(messE, cv.nextSibling); messStripes(messE.getContext('2d'), Math.round(206 * DPR), Math.round(300 * DPR), DPR);
         messBench(d);
@@ -1171,8 +1181,8 @@
     function watchDense() {   // der Browser meldet eine neue Dichte (anderer Bildschirm, Seitenzoom am Computer)
       if (!window.matchMedia) return;
       var m = window.matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
-      var f = function () { if (m.removeEventListener) m.removeEventListener('change', f); dense(); watchDense(); };
-      if (m.addEventListener) m.addEventListener('change', f);
+      var f = function () { S.ab(m, 'change', f); dense(); watchDense(); };
+      if (m.addEventListener) S.an(m, 'change', f);
     }
     // Hugo 25.11. (09:54): nicht kreisförmig mit Ringen, sondern weiche Akzente wie bei Nadel und Punkt – bezaubernd.
     // Ein weicher, nicht ganz weisser Lichtschein (kleiner heller Kern) und darüber schillernde Farbwolken (Pink, Blau,
@@ -1182,7 +1192,7 @@
     // Nadel wie beim Fernseher (home.js crtOff), einmal in Bildschirmbreite gemalt, mit Leuchten
     function needleStrip(W2) {
       if (NEEDLE_S && NEEDLE_S.width === Math.round(W2)) return NEEDLE_S;
-      var c = document.createElement('canvas'), H = Math.round(90 * DPR); c.width = Math.round(W2); c.height = H;
+      var c = S.neu('canvas'), H = Math.round(90 * DPR); c.width = Math.round(W2); c.height = H;
       var x = c.getContext('2d'), sx = c.width / 1000, sy = 36 * DPR / 20;
       x.setTransform(sx, 0, 0, sy, 0, H / 2 - 10 * sy);
       var ng = x.createLinearGradient(0, 0, 1000, 0);
@@ -1193,7 +1203,7 @@
       NEEDLE_S = c; return c;
     }
     function needleTmp(ns) {
-      if (!NEEDLE_T || NEEDLE_T.width !== ns.width || NEEDLE_T.height !== ns.height) { NEEDLE_T = document.createElement('canvas'); NEEDLE_T.width = ns.width; NEEDLE_T.height = ns.height; }
+      if (!NEEDLE_T || NEEDLE_T.width !== ns.width || NEEDLE_T.height !== ns.height) { NEEDLE_T = S.neu('canvas'); NEEDLE_T.width = ns.width; NEEDLE_T.height = ns.height; }
       return NEEDLE_T;
     }
     // Hugo 15:47: Farbwolken der Lichtkugel in Hirsch-Perlmutt (milchig: Eis-Cyan, Flieder, Rosé, Champagner, Mint). Vorher: Pink, Blau, Mint, Gelb, Violett
@@ -1361,7 +1371,7 @@
       vel.x = vel.y = 0;
       tgt.x = cam.x; tgt.y = cam.y;   // fängt die Fläche dort, wo man sie sieht
     });
-    window.addEventListener('pointermove', function (e) {
+    S.an(window, 'pointermove', function (e) {
       if (ptrs[e.pointerId]) { ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY; }
       if (pinch) {
         if (nPtr() < 2) return;
@@ -1400,8 +1410,8 @@
         tap(d.x, d.y);
       }
     }
-    window.addEventListener('pointerup', function (e) { forget(e); release(e, false); });
-    window.addEventListener('pointercancel', function (e) { forget(e); release(e, true); });
+    S.an(window, 'pointerup', function (e) { forget(e); release(e, false); });
+    S.an(window, 'pointercancel', function (e) { forget(e); release(e, true); });
     root.addEventListener('dragstart', function (e) { e.preventDefault(); });
     root.addEventListener('touchstart', function (e) {
       if (e.touches.length !== 1 || root.classList.contains('is-pv')) return;
@@ -1482,7 +1492,7 @@
     }
 
     // Tastatur
-    document.addEventListener('keydown', function (e) {
+    S.an(document, 'keydown', function (e) {
       if (html.classList.contains('menu-open')) return;
       if (root.classList.contains('is-pv')) { if (e.key === 'Escape') { e.preventDefault(); closePreview(); } return; }
       if (top && top.classList.contains('is-open') && e.key === 'Escape') { setOpen(false); return; }
@@ -1531,8 +1541,8 @@
       e.preventDefault(); e.stopImmediatePropagation();
       closePreview();
     }
-    window.addEventListener('click', mbIntercept, true);
-    window.addEventListener('keydown', mbIntercept, true);
+    S.an(window, 'click', mbIntercept, true);
+    S.an(window, 'keydown', mbIntercept, true);
     (function () {
       function settle(z, hz) { return Math.log(500) / (z * 2 * Math.PI * hz); }
       function spring(z, hz, dur, n) {
@@ -1576,7 +1586,7 @@
       sortBtn.addEventListener('click', function (e) { e.preventDefault(); setOpen(!top.classList.contains('is-open')); });
       sortBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!top.classList.contains('is-open')); } });
     }
-    document.addEventListener('pointerdown', function (e) {
+    S.an(document, 'pointerdown', function (e) {
       if (top && top.classList.contains('is-open') && !e.target.closest('.lib-top')) setOpen(false);
     }, true);
     sortItems.forEach(function (s) {
@@ -1673,7 +1683,7 @@
       pvIn.addEventListener('scroll', function () { pvScroll(true); }, { passive: true });
       // Fenster ändert sich bei offener Vorschau (Safari schiebt z. B. einen Hinweis oben ein, Aufnahme 11:33: «Galerie öffnen» lag danach
       // hinter der Browserleiste): Fläche neu einpassen, dann die Verläufe.
-      window.addEventListener('resize', function () { if (root.classList.contains('is-pv-in')) { fitPanel(); pvScroll(false); } });
+      S.an(window, 'resize', function () { if (root.classList.contains('is-pv-in')) { fitPanel(); pvScroll(false); } });
     }
     function pvScroll(active) {
       if (!pvIn) return;
@@ -1725,7 +1735,7 @@
     function openPreview(sl) {
       if (!sl || root.classList.contains('is-pv')) return;
       var p = sl.p;
-      if (!pv) { location.href = p.href; return; }
+      if (!pv) { S.geh(p.href); return; }
       vel.x = vel.y = 0;
       pvSlot = sl; lastFocus = document.activeElement; pvAt = performance.now();
       setOpen(false);
@@ -1772,7 +1782,6 @@
       pvSlot = null; pvState = 'closing';
       mbSwap(false, reduce ? 0 : CONFIG.pvCloseMs * 0.72 + 300);
       clearTimeout(pvTimer2);
-      window.hsVT = null;
       root.classList.remove('is-pv-in', 'is-pv-dim'); pvScroll(false);
       pv.setAttribute('aria-hidden', 'true'); if ('inert' in pv) pv.inert = true;
       if (document.activeElement && pv.contains(document.activeElement)) document.activeElement.blur();
@@ -1829,24 +1838,17 @@
       if (!n || !window.fetch || !window.DOMParser || (c && c.saveData)) return;
       // nur dieselbe Adresse: auf webflow.io zeigen die Projekt-Links aus dem CMS auf hugosophian.studio, das darf der Browser nicht lesen
       try { if (new URL(href, location.href).origin !== location.origin) return; } catch (e) { return; }
-      fetch(href, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
-        if (!t) return;
-        // Auch den Code der Projektseite schon holen (nur in den Speicher, nicht ausführen): seit 3.12.2026 liegt er in einer eigenen
-        // Datei (projekt.min.js), und die Seite fragt genau die Version an, die in ihrem Head steht (PV). Ohne das käme die Datei beim
-        // ersten Öffnen eines Projekts erst kurz nach dem Lesen der Seite an, und die Collage begänne später.
-        var pv = /var PV = '([0-9a-f]{40})'/.exec(t);
-        if (pv && !warmGallery.js) {
-          warmGallery.js = 1;
-          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.crossOrigin = 'anonymous';
-          l.href = 'https://cdn.jsdelivr.net/gh/hugosophian/hugosophian-studio@' + pv[1] + '/projekt.min.js';
-          document.head.appendChild(l);
-        }
+      if (!window.hs || !hs.vorladen) return;
+      hs.vorladen(href).then(function (r) {
+        var t = r && r.html; if (!t) return;
+        // (Der Unterbau hält in der gelesenen Seite die Adressen der Bilder an: data-hs-src statt src.)
         var d = new DOMParser().parseFromString(t, 'text/html');
-        var hero = d.querySelector('[data-pg] .pg-hero-img[src]');
-        var tiles = [].map.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img[src]'), function (i) { return i.getAttribute('src'); });
-        if (window.pgWarm) { window.pgWarm(hero ? hero.getAttribute('src') : '', tiles); return; }
+        var adr = function (i) { return i.getAttribute('data-hs-src') || i.getAttribute('src') || ''; };
+        var hero = d.querySelector('[data-pg] .pg-hero-img');
+        var tiles = [].map.call(d.querySelectorAll('[data-pg] .pg-list .pg-item .pg-img'), adr).filter(Boolean);
+        if (window.pgWarm) { window.pgWarm(hero ? adr(hero) : '', tiles); return; }
         tiles.slice(0, n).forEach(function (u) { var p = new Image(); p.decoding = 'async'; p.src = u; warmed.push(p); });   // Rückweg: Head ohne pgWarm
-      }).catch(function () {});
+      });
     }
     // ---------- BILDFLUG Vorschau ↔ Titelbild der Projektseite ----------
     // Hugo 5.12.2026, 13:45 («Let's go»), nach fünf Runden am alten Entwurf. Der alte liess das Bild im Seitenwechsel des Browsers fliegen
@@ -1875,7 +1877,7 @@
       for (i = 0; i < 22; i++) { t = (lo + hi) / 2; v = 3 * (1 - t) * (1 - t) * t * E4[0] + 3 * (1 - t) * t * t * E4[2] + t * t * t; if (v < x) lo = t; else hi = t; }
       return 3 * (1 - t) * (1 - t) * t * E4[1] + 3 * (1 - t) * t * t * E4[3] + t * t * t;
     }
-    function melde(w) { try { window.dispatchEvent(new CustomEvent('hs-flug', { detail: w })); } catch (er) {} }
+    function melde(w) { (window.hs && hs.mess || []).forEach(function (f) { try { f('flug', { was: w }); } catch (er) {} }); }
     function heroOrt() {   // Kasten des Titelbilds, so wie ihn die Projektseite in diesem Fenster rechnet (der Browser löst die Längen selbst auf)
       var g = CONFIG.flugHero[window.matchMedia('(max-width: 767px)').matches ? 'handy' : 'pc'], p = document.createElement('div'), b;
       p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:' + g[0] + ';height:' + g[1];
@@ -1916,21 +1918,21 @@
       f.img.alt = ''; f.img.decoding = 'sync'; f.img.src = f.u; f.box.appendChild(f.img);
       flugMasse(f, k); f.box.style.transform = k.box[0].transform; f.img.style.transform = k.img[0].transform;
       // Antippen der weissen Fläche nach der Landung: Kommt die Projektseite nicht (keine Verbindung), geht es so zurück in die Vorschau.
-      f.weiss.addEventListener('click', function () { if (flug === f && f.da && !f.fort) { if (window.stop) window.stop(); flugZurueck(); } });
+      f.weiss.addEventListener('click', function () { if (flug === f && f.da && !f.fort) flugZurueck(); });
       function landen() {
         if (flug !== f) return;
         flugFest(f, k, k.box.length - 1); f.weiss.style.opacity = '1'; f.da = 1;
-        window.hsVT = { to: to, type: 'bild' };
-        // Die Projektseite legt dieses Bild sofort als Hintergrund in ihr Titelbild (Website-Head, heroFirst; «nie leer ankommen», Hugo 08:54)
-        // und merkt sich mit «von» den Rückweg (vt-zurueck.js). Die Zeit t dient heroFirst (nur frisch) und der Mess-Anzeige (Wartezeit).
-        try { sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: f.u, r: f.r, t: Date.now() })); } catch (er) {}
+        // Die Projektseite legt dieses Bild sofort als Hintergrund in ihr Titelbild (Website-Head, heroFirst; «nie leer ankommen», Hugo 08:54).
+        // Der Unterbau tauscht die Seite unter dem gelandeten Bild (Art «bild») und legt diese Galerie in den Hintergrund.
+        S.merker.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: f.u, r: f.r, t: Date.now() }));
         melde('gelandet');
-        location.href = href;
+        S.geh(href, { art: 'bild', flug: 1 });
       }
       function los() {   // erst wenn das Foto für den Kasten ausgepackt ist: sonst wäre der Kasten im ersten Bild leer
         if (flug !== f || f.an) return;
         root.appendChild(f.weiss); root.appendChild(f.box); img.classList.add('is-flug');
         melde('hin');
+        if (window.hs && hs.vorladen) hs.vorladen(href);   // Seite und Skript des Projekts sind da, wenn das Bild landet
         f.weiss.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CONFIG.flugWeiss, easing: 'ease', fill: 'both' });
         f.img.animate(k.img, { duration: CONFIG.flugMs, fill: 'both' });
         f.an = f.box.animate(k.box, { duration: CONFIG.flugMs, fill: 'both' });
@@ -1956,9 +1958,9 @@
       f.img.animate(k.img, { duration: CONFIG.flugMs, fill: 'both' });
       f.box.animate(k.box, { duration: CONFIG.flugMs, fill: 'both' }).onfinish = fertig;
     }
-    window.addEventListener('pagehide', function () { if (flug) flug.fort = 1; });
-    // Zurück aus der Projektseite (aus dem Speicher des Browsers): Das Bild steht noch am Platz des Titelbilds und fliegt heim.
-    window.addEventListener('pageshow', function (e) { if (e.persisted && flug && flug.da) { flug.fort = 0; flugZurueck(); } });
+    beiPause.push(function () { if (flug) flug.fort = 1; });
+    // Zurück aus der Projektseite (die Galerie lag im Hintergrund): Das Bild steht noch am Platz des Titelbilds und fliegt heim.
+    beiWeiter.push(function () { if (flug && flug.da) { flug.fort = 0; flugZurueck(); } });
     if (pvOpen) pvOpen.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
       // Der Tipp, der die Vorschau öffnet, darf nicht gleich «Galerie öffnen» auslösen (Hugo 5.12.2026, 10:09: mehrfach ging statt der Vorschau
@@ -1972,9 +1974,9 @@
       if (flug) return;   // der Flug läuft schon
       if (img && img.tagName === 'IMG' && img.naturalWidth && !img.classList.contains('is-wait') && img.animate && same && !reduce) { flugHin(img, href, to); return; }
       // Ohne Flug (Bewegung reduzieren, Foto noch nicht da, andere Adresse): Die Seite wechselt sofort, mit dem kurzen Überblenden.
-      window.hsVT = { to: to, type: 'bild' };
-      try { if (img && img.naturalWidth) sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() })); } catch (er) {}
-      location.href = href;
+      var da = !!(img && img.naturalWidth);
+      if (da) S.merker.setItem('hs-flug', JSON.stringify({ to: to, von: location.pathname, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() }));
+      S.geh(href, { art: 'bild', flug: da ? 1 : 0 });
     });
 
     // Klickflächen so gross wie der Menü-Knopf (offsetWidth/-Height: ohne seine Verschiebung und Verkleinerung)
@@ -1984,149 +1986,31 @@
       root.style.setProperty('--gx-hit-w', b.offsetWidth + 'px');
       root.style.setProperty('--gx-hit-h', b.offsetHeight + 'px');
     }
-    hitSize(); window.addEventListener('resize', hitSize); window.addEventListener('load', hitSize);
+    hitSize(); S.an(window, 'resize', hitSize); S.an(window, 'load', hitSize);
 
     // ---------- Röhren-TV (gleich wie home.js crtOff) ----------
     // Hugo 25.11. (09:21/09:29): zurück zur Homepage schaltet auch die Galerie ab wie ein Röhrenfernseher, der Punkt geht
     // hier aus; die Homepage blendet danach beim Bild des Bereichs ein (Computer stufenweise seitlich, Handy aus dem Schwarz).
-  var CRT = { squashMs: 220, lineMs: 440 };   // gleiche Werte wie home.js
-    // <crt-aus>
-    // TV-AUS, gemeinsame Fassung 2 (Hugo 2.12.2026: «überall, wo es eingesetzt wird, perfekt schliessen»).
-    // Wortgleich in home.js (src/home/10-zur-galerie.js), galerie.js und galerie-menue.js. Quelle: src/crt-aus.js, eingesetzt mit
-    // tools/crt-einsetzen.py (prüft auch, ob die drei Kopien gleich sind). Nur dort ändern.
-    //
-    // Hugo 2.12., 10:29: «Reicht nicht ein Layer-Mask, das beim Zugehen hinter sich alles schwarz lässt, sodass man nur den Content in der
-    // Schliessung sieht, bis alles zusammengeklappt ist?» – Ja. Zwei schwarze Flächen fahren von oben und unten zur Bildmitte zusammen.
-    // Die Seite darunter wird dabei nicht angefasst (offenes Menü, Unschärfe, lange Seite – alles bleibt stehen) und geht erst auf «aus»,
-    // wenn sie ganz verdeckt ist. Auf jeder Seite gleich, startet sofort, und es bewegen sich nur die zwei Flächen und der Lichteffekt.
-    //
-    // Vorher wurde der ganze body gestaucht. Auf Seiten, die genau einen Bildschirm hoch sind (Startseite, kurze Alchemist-Seite), sah das
-    // richtig aus. Auf langen Seiten (Alchemist ausführlich, Projektseiten) rutschte Inhalt von oben und unten ins Bild, das offene Menü und
-    // die Unschärfe verschwanden auf einen Schlag (die weisse Seite blitzte auf), und das iPhone kam mit der grossen Fläche nicht nach
-    // (Hugos Aufnahme 2.12., 10:07: Klappen in 3 statt 12 Bildern, danach 4 Bilder Stillstand).
-    // Der Lichteffekt (Aufhellen, Blitz, Nadel, Punkt) und die Zeiten sind unverändert; die Farben von Nadel und Punkt sind festgelegt (Hugo 25.11.).
-    //
-    // Linie spitz zulaufend (links und rechts wie eine Nadel), schillernd, zieht schwungvoll zur Mitte bis zum Knall (Hugo 25.11.).
-    // Gezeichnet in 1000 × 20 und auf die Bildschirmbreite gezogen (preserveAspectRatio none).
-    var NEEDLE_D = 'M0 10 C 260 9.7, 400 8.6, 455 5.2 C 478 1.2, 522 1.2, 545 5.2 C 600 8.6, 740 9.7, 1000 10 C 740 10.3, 600 11.4, 545 14.8 C 522 18.8, 478 18.8, 455 14.8 C 400 11.4, 260 10.3, 0 10 Z';
-    var CORE_D = 'M40 10 C 300 9.85, 420 9.2, 465 7.4 C 484 5.6, 516 5.6, 535 7.4 C 580 9.2, 700 9.85, 960 10 C 700 10.15, 580 10.8, 535 12.6 C 516 14.4, 484 14.4, 465 12.6 C 420 10.8, 300 10.15, 40 10 Z';
-    var NEEDLE_SVG = '<svg viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpCrtIri" x1="0" x2="1" y1="0" y2="0">'
-      + '<stop offset="0" stop-color="#ff6ad5"/><stop offset=".12" stop-color="#c774e8"/><stop offset=".22" stop-color="#ad8cff"/><stop offset=".32" stop-color="#8795e8"/>'
-      + '<stop offset=".42" stop-color="#94d0ff"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".58" stop-color="#94d0ff"/><stop offset=".68" stop-color="#8ff7c8"/>'
-      + '<stop offset=".78" stop-color="#fff38a"/><stop offset=".88" stop-color="#ffb86b"/><stop offset="1" stop-color="#ff6ad5"/></linearGradient></defs>'
-      + '<path d="' + NEEDLE_D + '" fill="url(#hpCrtIri)"/><path d="' + CORE_D + '" fill="#fff"/></svg>';
-    var crtCss = [
-      '.hp-crt { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }',
-      '.hp-crt > i { position: absolute; display: block; opacity: 0; }',
-      // Maske: obere und untere schwarze Fläche, je eine halbe Bildhöhe (1 px Überlappung, damit in der Mitte kein Spalt bleibt).
-      // Sie wachsen von den Rändern zur Mitte (scaleY 0 → 1).
-      '.hp-crt > .hp-crt-bar { left: 0; width: 100%; height: calc(50% + 1px); background: #000; opacity: 1; transform: scaleY(0); }',
-      '.hp-crt-top { top: 0; transform-origin: 50% 0; }',
-      '.hp-crt-bot { bottom: 0; transform-origin: 50% 100%; }',
-      '.hp-crt-line { left: 0; top: 50%; width: 100%; height: 18px; margin-top: -9px; filter: drop-shadow(0 0 4px rgba(255,255,255,.9)) drop-shadow(0 0 16px rgba(190,170,255,.7)); }',
-      '.hp-crt-line svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }',
-      '.hp-crt-streak { left: -30vw; top: 50%; width: 160vw; height: 90px; margin-top: -45px; background: radial-gradient(ellipse at center, rgba(255,255,255,.9) 0, rgba(225,205,255,.5) 18%, rgba(140,200,255,.14) 45%, rgba(0,0,0,0) 70%); }',
-      '.hp-crt-dot { left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff;',
-      '  box-shadow: 0 0 6px 2px #fff, 0 0 16px 5px rgba(255,110,220,.55), 0 0 30px 10px rgba(120,210,255,.45), 0 0 56px 18px rgba(255,230,120,.22); }',
-      '.hp-crt-dot.is-hold { opacity: 1; animation: hpCrtPulse 1.1s ease-in-out infinite, hpCrtHue 2.4s linear infinite; }',
-      '@keyframes hpCrtPulse { 50% { transform: scale(.82); } }',
-      '@keyframes hpCrtHue { to { filter: hue-rotate(360deg); } }',
-      // Weisse Fläche, die das Bild im offenen Streifen aufhellt. Ohne Mischmodus: Weiss mit Deckkraft ergibt über jedem Grund dasselbe
-      // wie «screen» (screen mit Weiss ist immer Weiss), kostet aber keine eigene Mischfläche.
-      '.hp-crt-wash { left: 0; top: 0; width: 100%; height: 100%; background: #fff; }',
-      // «aus» (erst wenn die Maske zu ist): Rand schwarz, alles ausser dem Lichteffekt unsichtbar. opacity statt visibility: Kinder mit
-      // visibility: visible blieben sonst stehen (Hugo 25.11., 06:44).
-      'html.hp-crt-on { background: #000 !important; }',
-      'html.hp-crt-on > :not(head):not(.hp-crt) { opacity: 0 !important; transition: none !important; }',
-      'html.hp-crt-back, html.hp-crt-back body { transition: none !important; }'
-    ].join('\n');
-    var crtFx = null;
-    function crtReset() {
-      if (crtFx) { crtFx.remove(); crtFx = null; }
-      document.documentElement.classList.remove('hp-crt-on');
-    }
-    // done: läuft, wenn der Lichtpunkt steht. pre (optional): läuft, sobald die Maske zu und die Seite «aus» ist (z. B. Menü schliessen).
-    function crtOff(done, pre) {
-      if (crtFx) return;
-      if (!document.getElementById('hp-crt-css')) {
-        var st = document.createElement('style'); st.id = 'hp-crt-css'; st.textContent = crtCss; document.head.appendChild(st);
-      }
-      var R = document.documentElement, A = CRT.squashMs, L = CRT.lineMs;
-      var fx = crtFx = document.createElement('div'); fx.className = 'hp-crt'; fx.setAttribute('aria-hidden', 'true');
-      fx.innerHTML = '<i class="hp-crt-wash"></i><i class="hp-crt-bar hp-crt-top"></i><i class="hp-crt-bar hp-crt-bot"></i><i class="hp-crt-streak"></i><i class="hp-crt-line">' + NEEDLE_SVG + '</i><i class="hp-crt-dot"></i>';
-      R.appendChild(fx);
-      var wash = fx.children[0], top = fx.children[1], bot = fx.children[2], streak = fx.children[3], line = fx.children[4], dotEl = fx.children[5];
-      var IN = 'cubic-bezier(.55,0,.9,.4)', SNAP = 'cubic-bezier(.62,0,.98,.55)', OPT = { duration: A, easing: IN, fill: 'forwards' };
-      // 1) Die Maske geht zu: Der offene Streifen ist zu jeder Zeit so hoch, wie vorher das gestauchte Bild war (bei 80 % der Zeit noch 2 %).
-      var SHUT = [{ transform: 'scaleY(0)' }, { transform: 'scaleY(.98)', offset: .8 }, { transform: 'scaleY(1)' }];
-      var sq = top.animate(SHUT, OPT); bot.animate(SHUT, OPT);
-      // Aufhellen: die weisse Fläche ist genau so hoch wie der offene Streifen und blendet am Ende selbst aus
-      wash.animate([{ transform: 'scaleY(1)', opacity: 0 }, { transform: 'scaleY(.02)', opacity: .9, offset: .8 }, { transform: 'scaleY(.004)', opacity: 0 }], OPT);
-      streak.animate([{ opacity: 0 }, { opacity: 0, offset: .65 }, { opacity: 1 }], { duration: A, fill: 'forwards' });
-      // 2) Blitz am Horizont: die Nadel leuchtet dick auf, holt kurz Schwung nach aussen und schlägt dann immer schneller
-      //    zur Mitte zusammen. Die Farben drängen sich dabei zusammen (Schillern).
-      line.animate([
-        { opacity: 0, transform: 'scaleX(1) scaleY(2.6)', easing: 'ease-out' },
-        { opacity: 1, transform: 'scaleX(1) scaleY(2.6)', offset: .02, easing: 'cubic-bezier(.2,.7,.3,1)' },
-        { opacity: 1, transform: 'scaleX(1.06) scaleY(1)', offset: .2, easing: SNAP },
-        { opacity: 1, transform: 'scaleX(.03) scaleY(.8)', offset: .94 },
-        { opacity: 0, transform: 'scaleX(.002) scaleY(.6)' }   // verschwindet ganz im Punkt
-      ], { duration: L, delay: A, fill: 'both' });
-      streak.animate([
-        { opacity: 1, transform: 'scaleX(1) scaleY(1.8)', easing: 'ease-out' },
-        { opacity: .85, transform: 'scaleX(1.05) scaleY(1)', offset: .2, easing: SNAP },
-        { opacity: .4, transform: 'scaleX(.04) scaleY(.8)', offset: .9 },
-        { opacity: 0, transform: 'scaleX(.02) scaleY(.6)' }
-      ], { duration: L, delay: A, fill: 'forwards' });
-      // Der Kreis in der Mitte gehört zur Nadel (ihr Rücken läuft in ihn hinein). Er bleibt stehen, während die Nadel in ihn
-      // hineinzieht, blitzt beim Ankommen kurz auf und bleibt als Lichtpunkt.
-      dotEl.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1.5)', offset: .03 }, { opacity: 1, transform: 'scale(1)', offset: .3 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 1, transform: 'scale(2.1)', offset: .9 }, { opacity: 1, transform: 'scale(1)' }], { duration: L + 120, delay: A, fill: 'both' });
-      // Die Maske ist zu: Jetzt erst geht die Seite darunter auf «aus» (unsichtbar, Rand schwarz) – man sieht davon nichts.
-      var dark = function () {
-        if (crtFx !== fx || R.classList.contains('hp-crt-on')) return;
-        R.classList.add('hp-crt-on'); wash.style.display = 'none';
-        if (pre) { try { pre(); } catch (er) {} }
-      };
-      sq.onfinish = dark; setTimeout(dark, A + 80);
-      setTimeout(function () {
-        if (crtFx !== fx) return;
-        dark();
-        // 3) Lichtpunkt bleibt, pulsiert und schillert, bis die nächste Seite da ist
-        line.style.display = streak.style.display = 'none';
-        dotEl.getAnimations().forEach(function (an) { an.cancel(); });
-        dotEl.classList.add('is-hold');
-        done();
-      }, A + L + 120);
-    }
-    // </crt-aus>
-    // Zurück auf die Projektseite (aus dem Speicher): Fernseher wieder an
-    window.addEventListener('pageshow', function (e) { if (e.persisted) crtReset(); });
+    // Der Fernseher selbst steht seit dem Umbau auf Barba.js (5.12.2026) einmal im Unterbau (kern.js, Teil 20: hs.crt).
 
 
     // ---------- Bereichsname = zurück zur Homepage ----------
     // Hugo 25.11.: immer zur Homepage auf das Bild dieses Bereichs (sessionStorage hp-return), mit Röhren-TV (siehe oben).
     var backEl = root.querySelector('.lib-bottom .ps-label'), leaving = false;
-    window.addEventListener('pageshow', function (e) { if (e.persisted) { crtReset(); leaving = false; } });
+    beiWeiter.push(function () { leaving = false; });
     if (backEl) {
       backEl.setAttribute('role', 'link'); backEl.setAttribute('tabindex', '0'); backEl.setAttribute('aria-label', 'Zurück zur Startseite');
       var goBack = function (e) {
         if (e) e.preventDefault();
         if (leaving) return; leaving = true;
-        try { sessionStorage.setItem('hp-return', location.pathname); } catch (er) {}
-        try { sessionStorage.setItem('hp-backin', '1'); } catch (er) {}
-        if (reduce) { location.href = '/'; return; }
+        S.merker.setItem('hp-return', location.pathname); S.merker.setItem('hp-backin', '1');
+        var heim = function () { S.geh('/', { art: 'crt' }); };
+        if (reduce) { heim(); return; }
         // Hugo 09:29: nur das Fernseher-Schliessen, dann geht der Punkt hier aus; die Homepage blendet danach ein
-        crtOff(function () {
-          var d = crtFx && crtFx.children[3], leave = function () { if (leave.done) return; leave.done = true; location.href = '/'; };   // ohne Seitenübergang: Safari startete das Einblenden danach neu (Video 09:33)
-          if (!d || !d.animate) { leave(); return; }
-          d.classList.remove('is-hold');
-          // Hugo 09:33: der Punkt springt nicht nochmal, er geht einfach aus – kurz und knapp
-          var a = d.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-          a.onfinish = leave; setTimeout(leave, 400);
-        });
+        hs.crt.aus(function () { hs.crt.punktAus(heim); });   // der Punkt geht hier aus (Stand und Hinweis dazu: kern.js, hs.crt.punktAus)
       };
       // Homepage im Voraus holen, damit sie schnell da ist
-      setTimeout(function () { try { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = '/'; document.head.appendChild(l); } catch (er) {} }, 3000);
+      setTimeout(function () { if (window.hs && hs.vorladen) hs.vorladen('/'); }, 3000);
       backEl.addEventListener('click', goBack);
       backEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') goBack(e); });
     }
@@ -2156,7 +2040,7 @@
 
     // Grösse ändern (Drehen am Handy): neu anordnen, ohne neuen Urknall
     var rT = 0;
-    window.addEventListener('resize', function () {
+    S.an(window, 'resize', function () {
       clearTimeout(rT);
       rT = setTimeout(function () {
         if (!started) return;
@@ -2164,13 +2048,12 @@
         refit();
       }, 120);
     });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) dense(); });
+    S.an(document, 'visibilitychange', function () { if (!document.hidden) dense(); });
     if (window.ResizeObserver) new ResizeObserver(dense).observe(root);
     watchDense();
-    window.addEventListener('pageshow', function (e) {
+    S.an(window, 'pageshow', dense);
+    beiWeiter.push(function () {   // zurück aus der Projektseite: Vorschau bleibt offen, das Bild fliegt dorthin zurück
       dense();
-      if (!e.persisted) return;
-      // Zurück aus der Projektseite: Vorschau bleibt offen, das Bild fliegt dorthin zurück
       if (dot) { dot.remove(); dot = null; }
       if (mode === 'idle' || mode === 'pv') { dirty = true; paintIdle(); }
     });
@@ -2179,7 +2062,7 @@
   // Stil, Seitenklasse und Lichtpunkt sofort setzen (vor dem ersten Bild)
   var styled = false;
   function style() {
-    if (styled || !document.querySelector('[data-lib]')) return;
+    if (styled || !wurzel.querySelector('[data-lib]')) return;
     styled = true;
     var s = document.createElement('style');
     s.textContent = css;
@@ -2187,11 +2070,10 @@
     document.documentElement.classList.add('lib-on', 'gx-ready');   // gx-ready: Ersatz-Punkt aus dem Seiten-Head aus, ab jetzt zeichnet dieser Code den Punkt
     showDot();
   }
-  function boot() {
-    style();
-    [].forEach.call(document.querySelectorAll('[data-lib]'), init);
-  }
   style();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})();
+  [].forEach.call(wurzel.querySelectorAll('[data-lib]'), init);
+  return {
+    pause: function () { beiPause.forEach(function (f) { f(); }); },
+    weiter: function (k) { beiWeiter.forEach(function (f) { f(k); }); }
+  };
+});

@@ -196,7 +196,9 @@
     if (d.__zurueck && verlassen[idx] === 'crt' && hs.crt && !hs.crt.da()) hs.crt.an(); else if (hs.crt) hs.crt.weg();
     leise(function () { if (window.Webflow) { window.Webflow.destroy(); window.Webflow.ready(); } });   // Webflows eigene Teile (aktueller Link, Anker)
     leise(fokus);
-    var los = function () { requestAnimationFrame(function () { requestAnimationFrame(d.__fertig); }); };
+    // (Kein Warten auf ein Bild des Browsers an dieser Stelle: Solange der Seitenübergang auf den Tausch wartet, malt der Browser nicht,
+    // requestAnimationFrame käme nie und der Übergang bräche nach 4 s ab. Gemessen im Test-Chrome, 5.12.2026.)
+    var los = function () { d.__fertig(); };
     if (p.art === 'bild' && jetzt.modul && jetzt.modul.bereit) {   // «nie leer ankommen»: Die alte Seite bleibt stehen, bis das Titelbild hier gemalt ist
       Promise.race([jetzt.modul.bereit, new Promise(function (r) { setTimeout(r, STELL.bildWarten); })]).then(los, los);
     } else d.__fertig();
