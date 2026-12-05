@@ -31,6 +31,22 @@ async def main():
         if NETZ:
             cdp = await ctx.new_cdp_session(pg); await cdp.send('Network.enable')
             await cdp.send('Network.emulateNetworkConditions', {'offline': False, 'latency': 150, 'downloadThroughput': 200000, 'uploadThroughput': 93750})
+        if 'lokal' in sys.argv:   # Website-Head und galerie.min.js aus dem Repo über die Seiten der Basis legen (vor dem Veröffentlichen prüfen)
+            import re, hashlib, base64
+            REPO = os.path.dirname(os.path.abspath(__file__)) + '/../../../'
+            kopf = io.open(REPO + [a[5:] for a in sys.argv if a.startswith('kopf=')][0], encoding='utf-8').read()
+            js = io.open(REPO + 'galerie.min.js', encoding='utf-8').read(); sri = 'sha384-' + base64.b64encode(hashlib.sha384(js.encode('utf-8')).digest()).decode()
+            async def doc(route):
+                if route.request.resource_type != 'document': await route.continue_(); return
+                r = await route.fetch(); h = await r.text()
+                x = h.find('<!-- Schrift Oswald Studio früh laden'); y = h.find('</script>', h.find('window.pgK = {', x)) + 9 if x > -1 else -1
+                if x > -1 and y > 8: h = h[:x] + kopf + h[y:]
+                k = h.find("F='galerie.min.js'")
+                if k > -1: m = re.search(r"I='(sha384-[^']+)'", h[k:k + 300]); h = h.replace(m.group(1), sri)
+                await route.fulfill(response=r, body=h)
+            await ctx.route(re.compile(re.escape(BASIS) + r'/.*'), doc)
+            async def gj(route): await route.fulfill(status=200, content_type='application/javascript', headers={'access-control-allow-origin': '*'}, body=js)
+            await ctx.route(re.compile(r'galerie\.min\.js'), gj)
         await pg.goto(BASIS + SEITE + Q, wait_until='domcontentloaded', timeout=90000); await pg.wait_for_timeout(11000 if NETZ else 6500)
         im = Image.open(io.BytesIO(await pg.screenshot())).convert('L'); W, H = im.size; px = im.load(); ziel = None
         for y in range(int(H * .3), int(H * .7), 9):

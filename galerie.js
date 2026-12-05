@@ -63,7 +63,6 @@
     sharpAuto:  1600,   // so breit (Bildpunkte) holt jede Karte von selbst ihre scharfe Version; 0 = aus (grössere Versionen dann nur für Vorschau und Reinzoomen)
     sharpPar:   2,      // so viele laden gleichzeitig (wie in den Projekt-Galerien)
     sharpFade:  800,    // so lange blendet die scharfe Version über die kleine (ms; wie in den Projekt-Galerien, dort opacity .8s)
-    freshFade:  500,    // so lange blendet die frische Zeichenfläche über die alte, wenn die Galerie zur Ruhe kommt (ms; 0 = harter Wechsel). Erklärung bei fresh.
     sphereMs:   260,    // Lichtkugel füllt den Bildschirm
     hint:       'Zoom & dr\u00fcck auf die Bilder',   // Hugo 10:22: Hinweis ganz hinten, steht still ('' = keiner)
     hintZoom:   'Dr\u00fcck ins Schwarze',   // Hugo 10:48: so lange gezoomt ist, schreibt sich der Hinweis Buchstabe für Buchstabe hierzu um
@@ -321,7 +320,6 @@
     var DPR = 1, DENS = 0;   // DENS: die Bildschirmdichte, mit der die Fläche zuletzt aufgebaut wurde (für dense)
     // Zeichenfläche in Gerätepixeln (iPhone 3×). Riesige Bildschirme werden begrenzt (höchstens ~9 Mio. Pixel).
     function sizeCanvas() {
-      freshEnd();   // ein laufendes Überblenden auf die frische Fläche abschliessen, bevor die Grösse wechselt
       DENS = window.devicePixelRatio || 1;
       DPR = Math.min(DENS, 3);
       var px = VW * VH;
@@ -343,8 +341,12 @@
       var a = el.querySelector('a.lib-card') || el.querySelector('a');
       var img = el.querySelector('img.lib-img') || el.querySelector('img');
       var href = a ? a.getAttribute('href') || '' : '';
-      var path = '';
-      try { path = new URL(href, location.href).pathname; } catch (e) {}
+      var path = '', host = '';
+      try { path = new URL(href, location.href).pathname; host = new URL(href, location.href).hostname; } catch (e) {}
+      // Auf Staging (webflow.io) zeigen die Projekt-Links aus dem CMS auf die Live-Domain. Zwischen zwei Domains macht der Browser keinen
+      // Seitenübergang: Das Bild flog dort nie in die Projektseite, sie wurde nur geladen (Hugos Aufnahmen 5.12.2026, 8:44 und 8:45).
+      // Darum bleibt der Link auf Staging auf Staging. Live ändert das nichts.
+      if (path && host === 'hugosophian.studio' && /\.webflow\.io$/.test(location.hostname)) href = path;
       function txt(sel) { var n = el.querySelector(sel); return n ? n.textContent.trim() : ''; }
       var textEl = el.querySelector('.lib-d-text');
       return {
@@ -891,27 +893,10 @@
       } else if (dirty || (mode === 'pv' && fading)) {   // Vorschau offen: nur neu malen, wenn sich etwas ändert (Karte aus-/eingeblendet, scharfe Version blendet ein)
         paintIdle(); dirty = false; more = mode === 'pv' && fading;
       }
-      if (mode === 'bang' || mode === 'gather' || drag || moving) { stale = true; freshEnd(); }   // neue Bewegung: ein laufendes Überblenden sofort abschliessen
       if (more) raf = requestAnimationFrame(frame);
-      else if (stale && mode === 'idle') { stale = false; fresh(); }
     }
-    // FRISCHE FLÄCHE, SOBALD DIE GALERIE RUHT (5.12.2026). Befund am iPhone, Safari und Chrome gleich (Hugos Bildschirmfotos und Aufnahmen
-    // mit der Mess-Anzeige): Die Fläche hat volle Auflösung (1179 Bildpunkte breit, Dichte 3), der Browser zeigt sie aber oft über einen
-    // Zwischenschritt mit 1 Bildpunkt pro CSS-Pixel – alle Karten unscharf (10 bis 26 % harte Kanten statt 80 bis 87 %). Nicht bei jedem
-    // Laden. Im Durchlauf der Mess-Anzeige half nichts an Einstellungen (Schleier, Mischmodus, transition, overflow, eigene Ebene,
-    // will-change); scharf wurde sie in dem Moment, in dem der Browser die Fläche neu anlegen musste (kurz ausgeblendet), und eine neu
-    // angelegte Fläche am selben Ort war von Anfang an scharf. Darum: Kommt die Galerie nach Bewegung zur Ruhe (Landung, Ziehen, Zoomen,
-    // Umsortieren), tritt eine neue Fläche mit demselben Bild an die Stelle der alten. Ohne leeres Bild.
-    // Weich (Hugo 5.12.2026, 06:55, mit Aufnahme: «Kannst du den Übergang der Bilder von unscharf zu scharf bitte weich machen?»): In der
-    // Aufnahme sprangen die Kartenkanten rund 0.4 s nach der Landung in einem Bild von 13 auf 74 % hart. Jetzt blendet die alte Fläche
-    // in freshFade über der frischen aus; erst dann geht sie weg. Beginnt vorher neue Bewegung, wird sofort abgeschlossen
-    // (freshEnd), damit unter der halb durchsichtigen neuen Fläche kein stehendes altes Bild zu sehen ist.
-    var stale = false, freshN = 0, freshOld = null, freshAn = null;
-    function freshEnd() {
-      if (freshAn) { freshAn.onfinish = null; try { freshAn.cancel(); } catch (e) {} freshAn = null; }
-      if (freshOld) { if (freshOld.parentNode) freshOld.parentNode.removeChild(freshOld); freshOld.width = freshOld.height = 0; freshOld = null; }   // alte Fläche freigeben (am iPhone ist der Speicher für Zeichenflächen knapp)
-    }
-    // Neue Fläche mit demselben Bild, UNTER der alten. Gibt die alte zurück (sie liegt noch darüber).
+    var freshN = 0;   // so oft wurde die Zeichenfläche neu angelegt (Mess-Anzeige)
+    // Neue Fläche mit demselben Bild an der Stelle der alten. Gibt die alte zurück (sie liegt noch darüber).
     function freshSwap() {
       var n = document.createElement('canvas'), g, o = cv;
       n.className = cv.className; n.setAttribute('aria-hidden', 'true');
@@ -922,28 +907,21 @@
       cv = n; ctx = g; freshN++;
       return o;
     }
-    function fresh() {
-      freshEnd();
-      // Die frische Fläche liegt UNTER der alten und steht still; die alte blendet darüber aus. Umgekehrt (frische blendet ein) zeigte
-      // das iPhone auch die frische Fläche verkleinert, solange sie sich veränderte: In Hugos Aufnahme 7:10 stieg der Anteil harter
-      // Kanten während der Blende nur von 5 auf 28 % und sprang an ihrem Ende in einem Bild auf 70 %.
-      freshOld = freshSwap();
-      if (!freshOld) return;
-      if (reduce || !freshOld.animate || !(CONFIG.freshFade > 0)) { freshEnd(); return; }
-      freshAn = freshOld.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CONFIG.freshFade, easing: 'ease-in-out', fill: 'forwards' });
-      freshAn.onfinish = freshEnd;
-    }
     // FRISCHE FLÄCHE SCHON ZUM AUFTAUCHEN (5.12.2026, 07:37). Hugos Aufnahme 7:32 aus Safari mit der Mess-Anzeige: Das Prüfmuster auf der
     // Galerie-Fläche ist vom ersten Bild des Auftauchens an verschmiert (96 ms nach dem Knall, bevor Texte und Menü-Knopf kommen), jede
     // später angelegte Fläche ist scharf, auch wenn sie sich bewegt oder blendet, und bleibt es beim Ziehen und Zoomen. Der weiche
     // Wechsel nach der Landung ruckte am iPhone trotzdem (Aufnahme 7:20: die alte Fläche wird beim Ausblenden in einem Bild klotzig).
     // Darum tritt die frische Fläche schon an, bevor das Auftauchen malt – dann gibt es nach der Landung nichts mehr zu wechseln.
+    // Bis 09:30 gab es dazu eine Sicherung: nach jeder Bewegung (Landung, Ziehen, Zoomen) noch einmal eine frische Fläche, die alte blendete
+    // darüber aus. Sie ist weg: In der Aufnahme 7:32 blieb das Prüfmuster beim Ziehen und Zoomen in jedem Bild aufgelöst, auch bevor die
+    // Sicherung griff, und sie legte jedes Mal kurz eine zweite volle Fläche in den Speicher. Frühere Wege (Wechsel erst nach der Landung,
+    // hart oder mit Blende) ruckten am iPhone; Stände @64a0dbd, @d05ee7e, @43fe104 im Repo.
     // Ohne Blende, im selben Bild. Bestätigt in Hugos Aufnahme 7:46 (Safari, drei Ladevorgänge): Das Prüfmuster ist vom ersten Bild
     // des Auftauchens an aufgelöst und bleibt es. Ein zweiter Wechsel mitten im Flug (Stand 07:38, für den Fall, dass das Licht des
     // Knalls die Fläche verkleinert) war damit unnötig und kostete in der Aufnahme ein stehendes Bild; er ist wieder weg.
     function freshNow() {
       var o;
-      freshEnd(); o = freshSwap();
+      o = freshSwap();
       if (o) { if (o.parentNode) o.parentNode.removeChild(o); o.width = o.height = 0; }
     }
     var dirty = false, moving = false;
@@ -1163,7 +1141,7 @@
     function dense() {
       if (!started || !DENS || (window.devicePixelRatio || 1) === DENS) return;
       if (mode !== 'idle' && mode !== 'pv') { resizePending = true; return; }   // Knall oder Umsortieren läuft: settle() holt es nach
-      messNote('Dichte nachgeführt'); freshEnd();
+      messNote('Dichte nachgeführt');
       sizeCanvas(); bitmaps();
       slots.forEach(function (sl) { sl.b1 = sl.b2 = undefined; sl.fo = null; });   // Unschärfe-Stufen gehören zur alten Dichte
       dirty = true; paintIdle();
@@ -1832,6 +1810,10 @@
       if (!to) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (img) window.hsVT = { to: to, el: img, sel: '.pg-hero-media' };
+      // Nie leer ankommen (Hugo 5.12.2026, 08:54 und 09:25): Die Projektseite legt das Bild, das gerade fliegt, sofort als Hintergrund in ihr
+      // Titelbild (Website-Head, Block «KLEIN ZUERST», heroFirst). Gemessen: War das Titelbild bei der Ankunft noch nicht geladen
+      // (langsame Leitung, früh getippt), blendete das fliegende Bild aus und es stand kurz eine leere weisse Fläche da.
+      try { if (img && img.naturalWidth) sessionStorage.setItem('hs-flug', JSON.stringify({ to: to, u: img.currentSrc || img.src, r: img.naturalWidth / img.naturalHeight, t: Date.now() })); } catch (er) {}
       location.href = href;
     });
 
