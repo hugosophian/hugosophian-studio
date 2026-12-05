@@ -1,20 +1,35 @@
-/* SEITENÜBERGÄNGE, Website-Head, Teil 3: Rückflug Projektseite → Vorschau der Galerie mit dem ganzen Foto (1.1.0, 5.12.2026).
+/* SEITENÜBERGÄNGE, Website-Head, Teil 3: Rückflug Projektseite → Vorschau der Galerie mit dem ganzen Foto (1.2.0, 5.12.2026).
    Hugo 11:36: Zurück flog das Titelbild beschnitten in die Vorschau; es soll «in dem selben Format» zurückfliegen wie hin.
    Gemessen 5.12. (WebKit 26.6, Probeseiten): Safari malt im Seitenübergang nur das Bild der ALTEN Seite, das der neuen nicht. Also muss
-   das alte Bild das ganze Foto enthalten. Darum stellt die Projektseite ihr Titelbild im Augenblick des Verlassens auf das ganze Foto um
-   (es ragt dann über seinen Kasten) und meldet das Foto statt des Kastens an. Den Ausschnitt macht die Galerie und öffnet ihn unterwegs
-   (galerie.js, «RÜCKFLUG»; Merker dafür: sessionStorage hs-voll). Die Reihenfolge zu Teil 1 (vt-head.js) ist egal: Beide melden dasselbe an.
-   Nur beim Zurück (window.hsVT.back, gesetzt von Teil 1). Kommt die Projektseite später aus dem Speicher des Browsers zurück,
-   steht das Titelbild wieder normal (pageshow). Eigenes Skript, weil Teil 1 an der Grenze von 2000 Zeichen steht.
-   1.1.0: Der Kasten des Titelbilds wird für den Flug ganz durchsichtig (vorher blieb seine helle Grundfarbe stehen, Hugos Aufnahme 12:01:
-   beiges Feld, während das Foto wegflog). Sein Stil wird als Ganzes gemerkt (m.b) und beim Zurückkommen wieder gesetzt. */
+   das alte Bild das ganze Foto enthalten. Die Galerie macht daraus den Ausschnitt und öffnet ihn unterwegs (galerie.js, «RÜCKFLUG»;
+   Merker dafür: sessionStorage hs-voll).
+
+   1.2.0 (Hugo 12:51: «rückwärts blinkt das Bild auch kurz»): In Chrome am iPhone stand die ganze Projektseite beim Start jedes
+   Rückflugs ein bis zwei Bilder lang rund 120 px zu hoch (Aufnahme 12:50, vier von vier Rückflügen; in Safari nicht, und im Stand von
+   11:31 ohne dieses Skript auch in Chrome nicht). Bis 1.1.0 wurde das Titelbild erst im Augenblick des Verlassens umgebaut. Jetzt
+   geschieht der Umbau vorher, in Ruhe: sobald die Seite mit dem Bildflug angekommen und das Titelbild geladen ist. Beim Verlassen wird
+   nur noch der Name gesetzt (das macht Teil 1, vt-head.js, wie vor diesem Skript) und der Merker geschrieben.
+
+   Der Umbau ändert das Aussehen nicht: Vorher füllt das Foto ein Bild-Element von 100 % × 116 % des Kastens (object-fit: cover, 8 % nach
+   oben). Nachher ist das Bild-Element so gross wie das ganze Foto in derselben Grösse, mittig im Kasten, und der Kasten schneidet es wie
+   bisher ab (overflow bleibt). Die Masse hängen am Kasten (Container-Einheiten cqw/cqh), bleiben also bei jeder Fenstergrösse richtig.
+   Der Kasten verliert dabei seine Grundfarbe und das kleine Platzhalter-Bild, sobald das scharfe Foto ausgepackt ist; sonst blieben sie
+   als Feld stehen, während das Foto wegfliegt.
+   Nur auf Projektseiten, die mit dem Bildflug erreicht wurden (window.hsVT.back, gesetzt von Teil 1). Eigenes Skript, weil Teil 1 an der
+   Grenze von 2000 Zeichen steht. */
 (function(){var d=document;
-addEventListener('pageswap',function(e){var f=window.hsVT,a=e.activation,m,q,b,r,s,w;
-if(!e.viewTransition||!f||!f.back||!a||a.navigationType!=='traverse')return;
-m=d.querySelector('.pg-hero-media');q=m&&m.querySelector('img');if(!q||!q.naturalWidth)return;
-b=q.getBoundingClientRect();r=q.naturalWidth/q.naturalHeight;s=q.style;m.b=m.style.cssText;m.style.background='none';m.style.overflow='visible';s.maxWidth='none';
-if(r>b.width/b.height){w=b.height*r;s.width=w+'px';s.marginLeft=(b.width-w)/2+'px'}else{w=b.width/r;s.height=w+'px';s.marginTop=(b.height-w)/2+'px'}
-m.style.viewTransitionName='';f.el=window.__hsEl=q;s.viewTransitionName='hs-hero';sessionStorage.setItem('hs-voll',1)});
-addEventListener('pageshow',function(e){var q=e.persisted&&d.querySelector('.pg-hero-media img'),s;
-if(q){s=q.style;s.width=s.height=s.maxWidth=s.marginLeft=s.marginTop='';s=q.parentNode;if(s.b!=null){s.style.cssText=s.b;s.style.viewTransitionName=''}}});
+function path(u){try{return new URL(u,location.href).pathname.replace(/\/$/,'')||'/'}catch(e){return''}}
+addEventListener('pagereveal',function(e){var v=e.viewTransition;if(!v)return;
+v.finished.then(function(){var f=window.hsVT,m=d.querySelector('.pg-hero-media'),q=m&&m.querySelector('img');
+if(!f||!f.back||!q)return;
+function aus(){requestAnimationFrame(function(){requestAnimationFrame(function(){m.style.background='none'})})}
+function go(){var s=q.style,t=m.style,r=q.naturalWidth/q.naturalHeight;if(!r||f.el==q)return;
+if(getComputedStyle(m).position=='static')t.position='relative';
+t.containerType='size';
+s.position='absolute';s.left=s.top='50%';s.translate='-50% -50%';s.width='max(100cqw,'+116*r+'cqh)';s.height='auto';s.aspectRatio=r;s.maxWidth='none';
+f.el=q;   // Teil 1 meldet beim Verlassen f.el an: jetzt das ganze Foto statt des Kastens
+q.decode?q.decode().then(aus,aus):aus()}
+q.naturalWidth?go():q.addEventListener('load',go)})});
+addEventListener('pageswap',function(e){var f=window.hsVT,a=e.activation;
+if(e.viewTransition&&f&&f.back&&f.el&&f.el.tagName=='IMG'&&a&&a.navigationType=='traverse'&&path(a.entry.url)==path(f.to))sessionStorage.setItem('hs-voll',1)});
 })();
