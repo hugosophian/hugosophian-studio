@@ -13,7 +13,7 @@ Für die Prüfwerkzeuge: fertig(V) liefert alle Blöcke, umbauen(html, name) mac
 import io, os, re, sys, json, hashlib, base64
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALT = os.path.join(ROOT, 'archiv', 'umbau-2026-12-05', 'webflow-vorher')
-DATEI = {'kern': 'kern', 'home': 'home', 'galerie': 'galerie', 'projekt': 'projekt', 'alchemist': 'alchemist', 'alchemist-kurz': 'alchemist-kurz', 'werkstatt': 'werkstatt'}
+DATEI = {'kern': 'kern', 'home': 'home', 'galerie': 'galerie', 'projekt': 'projekt', 'alchemist': 'alchemist', 'alchemist-kurz': 'alchemist-kurz', 'werkstatt': 'werkstatt', 'wechsel-messen': 'wechsel-messen'}
 NS = {'start': 'start', 'creator': 'galerie', 'singer': 'galerie', 'model-2027': 'galerie', 'alchemist': 'alchemist', 'alchemist-kurz': 'alchemist-kurz', 'mechanic': 'werkstatt'}
 def lies(*p): return io.open(os.path.join(*p), encoding='utf-8').read()
 def sri(datei):

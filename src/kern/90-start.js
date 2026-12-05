@@ -7,7 +7,8 @@
   hs.zahl = function () {   // Zähler für Mess-Anzeige und Dauerlauf: was gerade lebt
     var z = jetzt ? jetzt.S.zahl() : { e: 0, z: 0, b: 0, o: 0, f: 0 };
     z.ns = jetzt ? jetzt.ns : ''; z.hintergrund = gehalten ? gehalten.pfad : '';
-    z.knoten = D.getElementsByTagName('*').length; z.flaechen = D.getElementsByTagName('canvas').length;
+    z.knoten = D.getElementsByTagName('*').length - D.head.getElementsByTagName('*').length;   // ohne den Kopf: dort kommen je Seite einmal ihre Stile und ihr Skript dazu und bleiben
+    z.flaechen = D.getElementsByTagName('canvas').length;
     z.html = fremde(R).length; z.body = fremde(D.body).length; z.stile = D.head.getElementsByTagName('style').length;
     return z;
   };

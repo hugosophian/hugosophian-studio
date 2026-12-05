@@ -135,6 +135,7 @@
     var ziel = pfad(d.next.url.href);
     d.__zurueck = /^(back|forward|popstate)$/.test(d.trigger);
     d.__t0 = performance.now();
+    melde('abgang', { nach: ziel, art: p.art || '' });
     roll[idx] = window.pageYOffset; verlassen[idx] = p.art || '';
     // Zurück in die Galerie, die im Hintergrund liegt: nach einem Bildflug als «bild» (das Bild fliegt heim, während das Projekt ausblendet)
     wieder = (gehalten && d.__zurueck && gehalten.pfad === ziel) ? gehalten : null;

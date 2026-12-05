@@ -30,7 +30,8 @@
       projekt: ['projekt.min.js', '@@projekt@@'],
       alchemist: ['alchemist.min.js', '@@alchemist@@'],
       'alchemist-kurz': ['alchemist-kurz.min.js', '@@alchemist-kurz@@'],
-      werkstatt: ['werkstatt.min.js', '@@werkstatt@@']
+      werkstatt: ['werkstatt.min.js', '@@werkstatt@@'],
+      messen: ['wechsel-messen.min.js', '@@wechsel-messen@@']   // nur zum Prüfen, siehe letzte Zeilen dieses Skripts
     },
     NOT = { start: 'hp-fail', galerie: 'gx-fail', 'alchemist-kurz': 'ak-fail' }, P = {};
   var hs = window.hs = {
@@ -75,6 +76,14 @@
     return true;
   }
   if (!seite() && window.MutationObserver) new MutationObserver(function (m, o) { if (seite()) o.disconnect(); }).observe(R, { childList: true, subtree: true });
+  // MESS-ANZEIGE SEITENWECHSEL (nur zum Prüfen, lädt nur auf der webflow.io-Adresse): einmal ?wechsel an die Adresse hängen, dann bleibt sie
+  // für diese Sitzung an; ?wechsel=0 schaltet sie aus. Was sie zeigt: Repo, wechsel-messen.js.
+  // BEIM LIVE-GANG ENTFERNEN: diese Zeilen bis «catch» und oben in D die Zeile «messen».
+  try {
+    var Q = /[?&]wechsel(=0)?(?:&|$)/.exec(location.search), sp = sessionStorage;
+    if (Q) { if (Q[1]) sp.removeItem('hs-wechsel'); else sp.setItem('hs-wechsel', '1'); }
+    if (/\.webflow\.io$/.test(location.hostname) && sp.getItem('hs-wechsel')) hs.lade('messen').catch(function () {});
+  } catch (e) {}
 })();
 </script>
 
