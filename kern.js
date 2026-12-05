@@ -604,7 +604,7 @@
   //   MenueWeich 1.16.0 (Schleier, Menü-Links) · GalerieMenue 1.7.0 («zur galerie», «studio») · MenueTipp 1.1.0 · MagnetKnopf 1.3.0 ·
   //   WerkstattMenue 1.0.0 · LeuchtRing 1.1.0 · AuditFixes 1.4.0 · Hochformat 1.0.0 (+ Stil) · ZurueckPosition 1.0.0 · StartseiteVorladen 1.0.0.
   // Verhalten und Werte sind unverändert übernommen; die Erklärungen und Verläufe der einzelnen Teile stehen im Repo unter
-  // archiv/umbau-2026-12-05/skripte/. Die Stellwerte des Menüs stehen weiter im Website-Footer, Block «MENÜ» (--menu-…).
+  // archiv/umbau-2026-12-05/repo-vorher/ und archiv/webflow-skripte/. Die Stellwerte des Menüs stehen weiter im Website-Footer, Block «MENÜ» (--menu-…).
   // einmal(): läuft ein einziges Mal je Dokument.   rundum(c, S, K): läuft für jede Seite.
   // ============================================================
   var GALERIEN = [['/creator-projects/', '/creator'], ['/singer-projects/', '/singer'], ['/model/', '/model-2027']];

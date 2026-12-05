@@ -30,6 +30,9 @@ if ims[0]:
         ab.append(sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3)
     s.resize((int(s.width * k), int(s.height * k))).save('%sfolge-%s.jpg' % (B, name), quality=70)
     print('Abweichung je Bild:', ' '.join('%.1f' % x for x in ab), '→ folge-%s.jpg' % name)
+    if ab[-1] > 0.5:   # Endbild nicht gleich: sagen, WO (Kasten um alle Punkte, die sich deutlich unterscheiden), damit man nicht raten muss
+        a, b = ims[0][-1], ims[1][-1].resize(ims[0][-1].size); kasten = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 24 else 0).getbbox()
+        print('   Endbild weicht ab in', kasten, 'von', a.size)
     for k in 'LN':
         for i in range(max(nL, nN)):
             try: os.remove('%s%s-%s-%02d.jpg' % (B, name, k, i + 1))

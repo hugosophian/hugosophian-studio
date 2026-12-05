@@ -1,6 +1,6 @@
 /*! hugosophian.studio – wechsel-messen.js */
 /* ============================================================
-   MESS-ANZEIGE SEITENWECHSEL  ·  nur zum Prüfen  ·  Version 1.0.0 (5.12.2026)
+   MESS-ANZEIGE SEITENWECHSEL  ·  nur zum Prüfen  ·  Version 1.1.0 (5.12.2026)
    ------------------------------------------------------------
    Lädt nur auf der webflow.io-Adresse und nur mit ?wechsel in der Adresse (Website-Head, Block «UNTERBAU LADEN», letzte Zeile).
    Einmal aufrufen genügt, die Anzeige bleibt für diese Sitzung an; ?wechsel=0 schaltet sie wieder aus. Auf hugosophian.studio lädt sie nie.
@@ -12,6 +12,9 @@
    und was gerade lebt: E Ereignisse, Z Zeitgeber, B Bild-Schleifen, O Beobachter, F Zeichenflächen der Seite; Knoten und Flächen im Dokument;
    html+/body+ = was neben der Seite am Dokument hängt. Diese Zahlen müssen nach vielen Wechseln gleich bleiben.
    Knopf «30×»: Dauerlauf, 30 Wechsel am Stück über sechs Seiten. Am Ende: Zähler der fünften Runde gegen die erste, Zeiten ebenso.
+   1.1.0: Der Dauerlauf zählt jede Seite erst, wenn ihre Zeitgeber zur Ruhe gekommen sind. Gemessen am veröffentlichten Staging: Eine Projektseite
+   hält in den ersten 1.4 bis 2 s je Kachel einen Zeitgeber (Z 11 bis 14, danach 0, bei jedem Besuch gleich). 1.0.0 zählte mitten in dieser Zeit
+   und meldete darum «UNGLEICH» (Z10 gegen Z7), obwohl nichts hängen blieb.
    Schwelle «flüssig» (Bauplan 5.12.2026): kein Bildabstand über 50 ms in einer Bewegung, Tausch und Laden unter Deckung höchstens 400 ms,
    Zähler nach 30 Wechseln wie am Anfang, letzte Runde höchstens 20 % langsamer als die erste.
 
@@ -23,7 +26,9 @@
     grenze: 50,     // Bildabstand, ab dem ein Bild als zu spät gilt (ms)
     zeilen: 4,      // so viele Wechsel bleiben stehen
     runden: 5,      // Dauerlauf: so oft durch die Strecke (5 × 6 = 30 Wechsel)
-    pause:  1500,   // Dauerlauf: so lange bleibt jede Seite stehen (ms)
+    pause:  1500,   // Dauerlauf: so lange bleibt jede Seite mindestens stehen (ms)
+    ruhe:   600,    // Dauerlauf: gezählt wird, wenn Zeitgeber und Bild-Schleifen so lange gleich geblieben sind (ms)
+    ruheMax: 5000,  // … und spätestens nach dieser Zeit (ms)
     strecke: ['/creator', '/creator-projects/kids-kicks', '/alchemist', '/alchemist-kurz', '/mechanic', '/']
   };
   var hs = window.hs; if (!hs || hs.messAn) return; hs.messAn = true;
@@ -68,7 +73,16 @@
     if (lauf || !hs.geh) return null;
     var n = 0, runde = [], erste = null, fertig, P = new Promise(function (r) { fertig = r; });
     lauf = { text: 'Dauerlauf 0/' + STELL.runden * STELL.strecke.length, weiter: function (e) {
-      var z = hs.zahl();
+      // erst zählen, wenn die Seite zur Ruhe gekommen ist (siehe 1.1.0 oben)
+      var da = performance.now(), alt = '', seit = da;
+      (function warte() {
+        var z = hs.zahl(), neu = z.z + ' ' + z.b, t = performance.now();
+        if (neu !== alt) { alt = neu; seit = t; }
+        if (t - seit < STELL.ruhe && t - da < STELL.ruheMax) { window.setTimeout(warte, 150); return; }
+        zaehl(e, z, da);
+      })();
+    } };
+    function zaehl(e, z, da) {
       // fest verglichen: Ereignisse, Beobachter, Zeichenflächen, Knoten, Flächen, Anhängsel. Zeitgeber und Bild-Schleifen sind Augenblickswerte (laufen an und ab):
       // sie zählen als gleich, wenn sie um höchstens 2 auseinanderliegen.
       runde.push({ nach: e.nach, ms: e.laden + e.tausch, z: [z.e, z.o, z.f, z.knoten, z.flaechen, z.html, z.body].join(' '), t: [z.z, z.b] });
@@ -89,8 +103,8 @@
         }
         runde = [];
       }
-      window.setTimeout(schritt, STELL.pause);
-    } };
+      window.setTimeout(schritt, Math.max(0, STELL.pause - (performance.now() - da)));
+    }
     function schritt() { hs.geh(STELL.strecke[n % STELL.strecke.length], { art: 'fade' }); }
     zeig(lauf.text); schritt();
     return P;
