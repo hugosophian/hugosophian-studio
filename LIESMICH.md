@@ -51,3 +51,22 @@ Aufgenommen mit `vorher.py` wie die Vorher-Bilder (ohne festen Zufall). `protoko
   in der neuen Seite weiter; nach «Zurück» ebenso.
 - `tests/run.py` 20 von 20, `tests/kurz_gl.py` und `tests/kurz_finger.py` bestanden.
 - Nicht geprüft: echtes iPhone (Safari, Chrome), Vorlese-Programm am Gerät.
+
+## Nachtrag 5.12.2026, 22:40: Hugos iPhone-Test hat drei Dinge gezeigt, die oben als «gleich» durchgingen oder gar nicht geprüft waren
+
+Alles Obige beschreibt den Stand des Staging von 19:17 (V e03281f). Hugos Aufnahmen 20:44 bis 20:50 zeigten:
+
+1. In der Galerie fehlte nach der Ankunft von der Startseite der Hinweis hinten, und die Galerie ruckelte (16 bis 20 statt 60 Bilder je Sekunde
+   beim Ziehen). In Abschnitt 2 steckt das in den Endbildern der Folgen über die Galerie als Abweichung 0.4, gewertet als «höchstens 0.5».
+   `folgen/hinweis-fehlte-stand-1917.png`: links Live mit Hinweis, rechts Staging ohne. Abschnitt 1 lädt jede Seite frisch und sah es nicht.
+2. «Zurück» vom Projekt landete am iPhone auf der Startseite statt in der Galerie. Die Folgen fuhren «Zurück» mit `history.back()`; WebKit
+   überspringt Einträge ohne Tipp nur beim Zurück-Knopf und beim Wischen.
+3. Die Meldung «ResizeObserver loop» im Test-WebKit war der wachsende Hinweis-Kasten aus Punkt 1.
+
+Behoben auf Staging seit 22:04 (V 470fa21). Neu gemessen am veröffentlichten Staging:
+- Jede Seite frisch geladen gegen über den Unterbau erreicht (`ankunft.py`): Handy 28 von 29, Computer 28 von 29 (/alchemist-kurz: laufende Szene).
+  Stand 19:17: 25 von 29 (die drei Galerien: Hinweis-Kasten 393 × 9641 statt 393 × 19).
+- Ziehen in der Galerie (`ziehen.py`): Stand 19:17 nach Ankunft über die Startseite 167 ms je Bild, Stand 22:04 17 ms (wie frisch geladen).
+- Verlauf: jeder Eintrag entsteht 0 bis 2 ms nach dem Tipp in einem echten Tipp-Ereignis; Zurück geht Projekt → Galerie → Startseite.
+- Ruhe gegen Live: Handy 28 von 29, Computer 28 von 29. Dauerlauf: Zähler gleich, letzte Runde 43 % bzw. 26 % schneller.
+Am iPhone noch nicht bestätigt.
