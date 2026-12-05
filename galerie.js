@@ -209,6 +209,18 @@
        unteren Verlauf ein Streifen von 2 bis 3 Gerätepixeln (knapp 1 CSS-Pixel) ungedeckt; dort stand die nächste Zeile als schwarze Strichreihe
        («kleine Kante»). Im Test-Chrome gibt es den Streifen nicht, darum 2 px Reserve statt 1. Darunter und darüber ist die Fläche ohnehin weiss. */
     '[data-lib] .lib-pv .hs-sbar { z-index: 2; }',
+    /* RÜCKFLUG Projektseite → Vorschau (Hugo 5.12.2026, 10:50: «Es soll auch zurück die selbe Smoothie Animation machen»). Der Ablauf steht
+       unten bei «RÜCKFLUG». Das Titelbild fliegt 0.9 s (Zeit aus dem Website-Skript Seitenuebergaengestil) auf seinen Ausschnitt im Foto der
+       Vorschau; die Galerie blendet ab 0.5 s darunter ein, die Projektseite bleibt bis dahin stehen (kein Schwarz), zuletzt blendet das
+       gelandete Titelbild aus. hsvi/hsvo kommen aus Seitenuebergaengestil. Mit «Bewegung reduzieren» schaltet jenes Skript alles ab.
+       Die langen Selektoren schlagen die vier älteren Rückflug-Regeln im Website-Head von 10:35 (Staging); die fallen beim Aufräumen heraus,
+       dann genügt hier .hs-vt-rueck. */
+    '@media (prefers-reduced-motion: no-preference) {',
+    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-new(hs-hero) { animation: none !important; opacity: 0; }',
+    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(hs-hero) { animation: hsvo .3s ease .9s both !important; }',
+    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-old(root) { animation: hsvo .01s linear .9s both !important; }',
+    '  .hs-vt-rueck.hs-vt-hero:not(.hs-hero-in)::view-transition-new(root) { animation: hsvi .4s ease .5s both !important; }',
+    '}',
     '[data-lib]:not(.is-pv-in) .lib-pv .hs-sbar { opacity: 0 !important; }',
     '[data-lib] .lib-pv-frame { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background-color: #fff; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: hidden; }',
     '[data-lib].is-pv .lib-pv-frame { visibility: visible; }',
@@ -1661,12 +1673,29 @@
         pvWrap.style.setProperty('--pv-top', '0px'); pvWrap.style.setProperty('--pv-fade', '0px'); if (pvSb) pvSb.hide(); return;
       }
       em = parseFloat(getComputedStyle(pvText).lineHeight) || 24;
-      pvWrap.style.setProperty('--pv-top', Math.max(0, Math.min(em * 0.6, st)).toFixed(1) + 'px');             // oben eine gute halbe Zeile, am Anfang nichts (Hugo 5.12.2026, 10:09: «um die Hälfte reduzieren»; vorher 1.2 Zeilen)
+      pvWrap.style.setProperty('--pv-top', Math.max(0, Math.min(em * 2.2, st)).toFixed(1) + 'px');             // oben gleich hoch wie unten, am Anfang nichts (Hugo 5.12.2026, 10:49: «mach den genau wie unten»; bis dahin 1.2 Zeilen)
       pvWrap.style.setProperty('--pv-fade', Math.max(0, Math.min(em * 2.2, sh - ch - st)).toFixed(1) + 'px');   // unten gut zwei Zeilen, am Ende nichts
       if (!pvSb && window.hsLeiste) pvSb = window.hsLeiste(pv);
       if (!pvSb) return;
       r = pvIn.getBoundingClientRect(); pr = pv.getBoundingClientRect();
       pvSb.set(r.left - pr.left - 14, r.top - pr.top, ch, st, sh, ch, active);   // wie auf der Startseite: 14 px links vom Text
+    }
+    // Abstand zwischen Bild und Titel am Handy halb so gross (Hugo 5.12.2026, 10:49: «der Abstand zum Bild soll um die Hälfte gekürzt werden»).
+    // Der Abstand hat zwei Teile: den Gap der Klasse lib-pv-panel (Designer, Handy 4vw) und, bei Querformaten, den leeren Rest des
+    // Bild-Kastens (lib-pv-media ist fest hoch, ein Querformat füllt ihn nicht). Gemessen 393 px breit: Querformat 55 px, Hochformat 16 px.
+    // Die Hälfte davon wird zurückgenommen (margin-top am Textblock), für jedes Format. Am Computer steht der Text neben dem Bild: nichts.
+    var pvInfo = pv && pv.querySelector('.lib-pv-info');
+    function pvNear() {
+      var im = pvMedia && pvMedia.firstChild, src = (pvSlot && pvSlot.img) || im, r, hi, g;
+      if (!pvInfo) return;
+      pvInfo.style.marginTop = '';
+      if (VW >= 768 || !im || !src) return;
+      // Höhe des Fotos aus der Form des Kartenbilds gerechnet: Das Bild der Vorschau ist im Augenblick des Öffnens noch nicht vermessen
+      // (es meldet dann die volle Kastenhöhe; der Text sprang sonst nach, sobald es da war).
+      r = src.naturalWidth / src.naturalHeight;
+      hi = r ? Math.min(pvMedia.clientHeight, pvMedia.clientWidth / r) : im.offsetHeight;
+      g = pvInfo.offsetTop - pvMedia.offsetTop - hi;   // Unterkante des Fotos bis Oberkante des Textblocks
+      if (g > 0) pvInfo.style.marginTop = (-g / 2).toFixed(1) + 'px';
     }
     function fitPanel() {
       var mh = Math.max(200, mbTop() - window.innerHeight * CONFIG.pvGap);
@@ -1674,6 +1703,7 @@
       // Am Handy gehen alle Vorschauen gleich gross auf, so gross wie die mit langem Text (Hugo 5.12.2026, 10:11: «Es sollen auch alle Karten
       // gleich gross aufgehen»). Vorher richtete sich die Höhe nach der Textlänge. Kurzer Text: Der freie Platz liegt über «Galerie öffnen».
       pvPanel.style.height = VW < 768 ? mh + 'px' : '';
+      pvNear();
       return { left: 0, top: 0, width: pvPanel.offsetWidth, height: pvPanel.offsetHeight };
     }
     function mediaRect(sl) {
@@ -1810,6 +1840,29 @@
       }).catch(function () {});
     }
     // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
+    // RÜCKFLUG (Hugo 5.12.2026, 10:50): Kommt man von der Projektseite zurück in die offene Vorschau, fliegt das Titelbild zurück ins Foto.
+    // Gemessen in WebKit (Motor von Safari und von Chrome am iPhone, Version 26.6) auf zwei Probeseiten: Das Bild der NEUEN Seite wird
+    // während eines Seitenübergangs nicht gemalt, nur das der alten. Darum fliegt das alte Titelbild allein. Es ist ein Ausschnitt des Fotos;
+    // damit es am Ziel deckungsgleich auf dem ganzen Foto liegt (kein Doppelbild, kein Sprung), bekommt es als Ziel genau die Stelle dieses
+    // Ausschnitts im Foto der Vorschau: ein leerer Platzhalter mit dem Namen des Flugs. Das Foto selbst gibt den Namen ab und blendet mit
+    // der Galerie ein. Der Ausschnitt folgt den Massen des Titelbild-Kastens (Handy 100vw × 125vw, sonst 33.6vw × 100vh, Foto 116 % hoch,
+    // 8 % nach oben; dieselben Zahlen stehen im Website-Head bei pgWarm und im Designer an pg-hero-media).
+    // Läuft nach dem Website-Skript Seitenuebergaenge (das benennt das Foto der Vorschau, hier wird umbenannt).
+    window.addEventListener('pagereveal', function (e) {
+      var v = e.viewTransition, img = pvMedia && pvMedia.firstChild, R = document.documentElement;
+      if (!v || !img || img.style.viewTransitionName !== 'hs-hero' || !img.naturalHeight) return;
+      var p = img.getBoundingClientRect(), r = img.naturalWidth / img.naturalHeight, m = window.innerWidth < 768;
+      if (!p.width || !p.height) return;
+      var A = (m ? 1 : .336) * window.innerWidth / (1.16 * (m ? 1.25 * window.innerWidth : window.innerHeight));   // Form des Fotos im Titelbild
+      var x = p.left, y, w = p.width, h, f, t = document.createElement('i');
+      if (r > A) { f = A / r; x += w * (1 - f) / 2; w *= f; y = p.top + p.height * 8 / 116; h = p.height * 100 / 116; }   // Foto breiter: links und rechts beschnitten
+      else { f = r / A; y = p.top + p.height * ((1 - f) / 2 + f * 8 / 116); h = p.height * f * 100 / 116; }                // Foto höher: oben und unten beschnitten
+      t.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;pointer-events:none;view-transition-name:hs-hero';
+      img.style.viewTransitionName = '';
+      document.body.appendChild(t); R.classList.add('hs-vt-rueck');
+      function done() { if (t.parentNode) t.parentNode.removeChild(t); R.classList.remove('hs-vt-rueck'); }
+      v.finished.then(done, done);
+    });
     if (pvOpen) pvOpen.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
       // Der Tipp, der die Vorschau öffnet, darf nicht gleich «Galerie öffnen» auslösen (Hugo 5.12.2026, 10:09: mehrfach ging statt der Vorschau
