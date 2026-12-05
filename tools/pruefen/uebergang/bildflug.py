@@ -2,6 +2,7 @@
 # Aufruf: bildflug.py <Basis> [lokal] [pc] [wk] [ruhig] [projekt=kuota] [rate=0.25] [seite=/creator] [halt=1500]
 #   lokal  = galerie.min.js, vt-zurueck.min.js und vt-messen.min.js aus dem Repo über die Seiten der Basis legen (vor dem Veröffentlichen)
 #   pc     = Computer 1440×900, sonst Handy 393×729 · wk = Test-WebKit statt Test-Chrome · ruhig = «Bewegung reduzieren»
+#   nach   = so viele Sekunden (Echtzeit) läuft die Bildreihe des Hinflugs nach der Landung weiter (mit halt=0: das Überblenden in die Projektseite)
 #   rate   = Zeitlupe für alle Animationen (nur Chrome) · halt = die Projektseite kommt … ms verspätet (so lässt sich der gelandete Stand ablichten)
 # Prüft: 1. Bildreihe des Hinflugs · 2. Deckung: gelandetes Bild auf der Galerie-Seite gegen das Titelbild der Projektseite (derselbe Ausschnitt?)
 #        3. Bildreihe des Rückflugs (Galerie aus dem Speicher) · 4. Endstand (Flug-Kasten weg, Foto der Vorschau wieder da) · 5. Mess-Zeilen, Fehler.
@@ -12,7 +13,7 @@ from PIL import Image, ImageChops
 BASIS = [a for a in sys.argv[1:] if a.startswith('http')][0].rstrip('/'); REPO = '/home/claude/hugosophian-studio/'
 def opt(n, d): return ([a[len(n) + 1:] for a in sys.argv if a.startswith(n + '=')] or [d])[0]
 PC = 'pc' in sys.argv; WK = 'wk' in sys.argv; LOKAL = 'lokal' in sys.argv; RUHIG = 'ruhig' in sys.argv
-PJ = opt('projekt', 'kuota'); RATE = float(opt('rate', '1')); SEITE = opt('seite', '/creator'); HALT = int(opt('halt', '1500'))
+PJ = opt('projekt', 'kuota'); RATE = float(opt('rate', '1')); NACH = float(opt('nach', '0.04')); SEITE = opt('seite', '/creator'); HALT = int(opt('halt', '1500'))
 VW, VH, D = (1440, 900, 1) if PC else (393, 729, 2); NAME = 'pc' if PC else 'handy'
 async def main():
     async with async_playwright() as p:
@@ -69,8 +70,13 @@ async def main():
         if PC: await pg.mouse.click(go['x'], go['y'])
         else: await pg.touchscreen.tap(go['x'], go['y'])
         flugzeit = 0.9 / RATE
-        fr = await reihe(pg, flugzeit + 0.12, 20)
+        fr = await reihe(pg, flugzeit + NACH / RATE, 20 if NACH < .2 else 30)
         print('HIN, Bildreihe bei ms:', blatt(fr, '/tmp/bildflug-%s-hin.png' % NAME))
+        if NACH >= .2 and HALT == 0:   # bleibt das Bild beim Überblenden in die Projektseite ruhig? Feld: Titelbild ohne die obersten 100 px (Mess-Anzeige)
+            ok = [f for f in fr if f[1] is not None]; q = ok[-1][1].width / VW; m = window_heroOrt = (0, int(100 * q), int((VW if not PC else .336 * VW) * q), int((1.25 * VW if not PC else VH) * q)); ende = ok[-1][1].crop(m)
+            def ab(im): h = ImageChops.difference(im.crop(m), ende).convert('L').histogram(); return sum(i * v for i, v in enumerate(h)) / max(1, sum(h))
+            lz = flugzeit * 1000
+            print('   Bild im Feld des Titelbilds gegen den Endstand der Projektseite, mittlere Abweichung (0 bis 255) je Bild ab der Landung:', ' '.join('%d:%.1f' % (f[0], ab(f[1])) for f in ok if f[0] >= lz - 20))
         JS_ST = "(function(){var b=document.querySelector('.gx-flug'),i=b&&b.querySelector('img'),w=document.querySelector('.gx-flug-weiss');function r(e){var x=e.getBoundingClientRect();return [+x.left.toFixed(2),+x.top.toFixed(2),+x.width.toFixed(2),+x.height.toFixed(2)]}return {seite:location.pathname,kasten:b&&r(b),foto:i&&r(i),weiss:w&&getComputedStyle(w).opacity,hsVT:window.hsVT,flug:sessionStorage.getItem('hs-flug'),versteckt:!!document.querySelector('.lib-pv-media img.is-flug')}})()"
         if cdp is not None: st = json.loads((await cdp.send('Runtime.evaluate', {'expression': 'JSON.stringify(' + JS_ST + ')', 'returnByValue': True}))['result']['value'])   # über CDP: page.evaluate wartet während des Seitenwechsels
         else: st = await pg.evaluate(JS_ST)
