@@ -49,6 +49,9 @@
 [data-pg] .pg-frame { outline: none; }
 [data-pg] .pg-frame, [data-pg] .pg-hero-media { background-size: cover; background-position: 50% 50%; background-repeat: no-repeat; }   /* kleine Version, bis das scharfe Foto da ist */
 [data-pg] .pg-frame:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
+/* Ankunft mit Bildflug: Das neue Titelbild wartet nicht mehr (Website-Skript Seitenuebergaenge hielt es bis zu 1,5 s an, wenn das Foto noch lud;
+   das fliegende Bild blendete trotzdem aus und der Kasten stand so lange leer, gemessen 5.12.2026). Im Kasten liegt jetzt sofort das hereingeflogene Bild. */
+.hs-hw::view-transition-new(hs-hero) { animation-play-state: running !important; }
 [data-pg] .pg-frame.is-video iframe { display: block; width: 100%; height: 100%; border: 0; }
 [data-pg] .pg-list.is-placed { position: relative; display: block; }
 [data-pg] .pg-list.is-placed > .pg-item { position: absolute; margin: 0; }
