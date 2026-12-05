@@ -203,8 +203,11 @@
     '[data-lib] .gx-pv-in::-webkit-scrollbar { display: none; }',
     '[data-lib] .gx-pv-in > * { flex: 0 0 auto; }',   /* nichts staucht sich: was nicht passt, scrollt */
     '[data-lib] .gx-pv-scroll::before, [data-lib] .gx-pv-scroll::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }',
-    '[data-lib] .gx-pv-scroll::before { top: 0; height: var(--pv-top, 0px); background: linear-gradient(to bottom, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
-    '[data-lib] .gx-pv-scroll::after { bottom: 0; height: var(--pv-fade, 0px); background: linear-gradient(to top, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
+    '[data-lib] .gx-pv-scroll::before { top: -1px; height: calc(var(--pv-top, 0px) + 1px); background: linear-gradient(to bottom, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
+    '[data-lib] .gx-pv-scroll::after { bottom: -2px; height: calc(var(--pv-fade, 0px) + 2px); background: linear-gradient(to top, var(--farbe--weiss, #fff), rgba(255,255,255,0)); }',
+    /* Die Verläufe reichen über den Rand des Lesefelds hinaus, oben 1 px, unten 2 px (Hugo 5.12.2026, 10:11, Aufnahme): Am iPhone blieb unter dem
+       unteren Verlauf ein Streifen von 2 bis 3 Gerätepixeln (knapp 1 CSS-Pixel) ungedeckt; dort stand die nächste Zeile als schwarze Strichreihe
+       («kleine Kante»). Im Test-Chrome gibt es den Streifen nicht, darum 2 px Reserve statt 1. Darunter und darüber ist die Fläche ohnehin weiss. */
     '[data-lib] .lib-pv .hs-sbar { z-index: 2; }',
     '[data-lib]:not(.is-pv-in) .lib-pv .hs-sbar { opacity: 0 !important; }',
     '[data-lib] .lib-pv-frame { position: absolute; left: 0; top: 0; width: 100px; height: 100px; background-color: #fff; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: hidden; }',
@@ -1658,7 +1661,7 @@
         pvWrap.style.setProperty('--pv-top', '0px'); pvWrap.style.setProperty('--pv-fade', '0px'); if (pvSb) pvSb.hide(); return;
       }
       em = parseFloat(getComputedStyle(pvText).lineHeight) || 24;
-      pvWrap.style.setProperty('--pv-top', Math.max(0, Math.min(em * 1.2, st)).toFixed(1) + 'px');             // oben eine gute Zeile, am Anfang nichts
+      pvWrap.style.setProperty('--pv-top', Math.max(0, Math.min(em * 0.6, st)).toFixed(1) + 'px');             // oben eine gute halbe Zeile, am Anfang nichts (Hugo 5.12.2026, 10:09: «um die Hälfte reduzieren»; vorher 1.2 Zeilen)
       pvWrap.style.setProperty('--pv-fade', Math.max(0, Math.min(em * 2.2, sh - ch - st)).toFixed(1) + 'px');   // unten gut zwei Zeilen, am Ende nichts
       if (!pvSb && window.hsLeiste) pvSb = window.hsLeiste(pv);
       if (!pvSb) return;
@@ -1666,7 +1669,11 @@
       pvSb.set(r.left - pr.left - 14, r.top - pr.top, ch, st, sh, ch, active);   // wie auf der Startseite: 14 px links vom Text
     }
     function fitPanel() {
-      pvPanel.style.maxHeight = Math.max(200, mbTop() - window.innerHeight * CONFIG.pvGap) + 'px';
+      var mh = Math.max(200, mbTop() - window.innerHeight * CONFIG.pvGap);
+      pvPanel.style.maxHeight = mh + 'px';
+      // Am Handy gehen alle Vorschauen gleich gross auf, so gross wie die mit langem Text (Hugo 5.12.2026, 10:11: «Es sollen auch alle Karten
+      // gleich gross aufgehen»). Vorher richtete sich die Höhe nach der Textlänge. Kurzer Text: Der freie Platz liegt über «Galerie öffnen».
+      pvPanel.style.height = VW < 768 ? mh + 'px' : '';
       return { left: 0, top: 0, width: pvPanel.offsetWidth, height: pvPanel.offsetHeight };
     }
     function mediaRect(sl) {
@@ -1805,6 +1812,10 @@
     // «Galerie öffnen»: Flug in die Projektseite anmelden (Website-Head, SEITENÜBERGÄNGE) und selbst navigieren
     if (pvOpen) pvOpen.addEventListener('click', function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
+      // Der Tipp, der die Vorschau öffnet, darf nicht gleich «Galerie öffnen» auslösen (Hugo 5.12.2026, 10:09: mehrfach ging statt der Vorschau
+      // direkt das Projekt auf). Die Vorschau wächst aus der Karte heraus; in den ersten Augenblicken liegt «Galerie öffnen» verkleinert in der
+      // Karte, und der Klick, den der Browser nach dem Antippen nachschickt, traf den Link. Gleiche Sperre wie beim Schliessen (pvAt).
+      if (performance.now() - pvAt < 450) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       var img = pvMedia && pvMedia.firstChild, href = pvOpen.href, to = '';
       try { to = new URL(href, location.href).pathname; } catch (er) {}
       if (!to) return;
