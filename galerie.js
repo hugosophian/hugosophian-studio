@@ -317,6 +317,7 @@
       if (window.hsSchrift) { hintS = window.hsSchrift(hint); hintS.set(CONFIG.hint, false); } else hint.textContent = CONFIG.hint;   // erst im Dokument: der Baustein misst die Schrift aus
     }
     stage.appendChild(cv); stage.appendChild(wheel);
+    var CW = 1, CH = 1, early = true;   // CW × CH: volle Grösse der Zeichenfläche in Gerätepixeln; early: vor dem ersten Knall (siehe sizeCanvas)
     var DPR = 1, DENS = 0;   // DENS: die Bildschirmdichte, mit der die Fläche zuletzt aufgebaut wurde (für dense)
     // Zeichenfläche in Gerätepixeln (iPhone 3×). Riesige Bildschirme werden begrenzt (höchstens ~9 Mio. Pixel).
     function sizeCanvas() {
@@ -325,8 +326,12 @@
       DPR = Math.min(DENS, 3);
       var px = VW * VH;
       if (px * DPR * DPR > 9e6) DPR = Math.sqrt(9e6 / px);
-      var w = Math.round(VW * DPR), h = Math.round(VH * DPR);
+      var w = CW = Math.round(VW * DPR), h = CH = Math.round(VH * DPR);
       messNote('Fläche ' + w + '×' + h);
+      // Vor dem ersten Knall bleibt die Fläche winzig (5.12.2026, Hugo 08:27: «Kann man das nicht ändern»): Sie wird beim Knall ohnehin
+      // durch eine neu angelegte ersetzt (freshNow), und vorher wird auf ihr nur vorgewärmt (prepare). So stehen nie zwei volle Flächen
+      // gleichzeitig im Speicher (am iPhone je rund 10 MB).
+      if (early) { w = Math.min(w, 64); h = Math.min(h, 64); }
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
       if (hint) { hint.style.width = VW + 'px'; hint.style.top = (VH / 2) + 'px'; }   // gleiche Mitte wie die Bilder
@@ -910,9 +915,9 @@
     function freshSwap() {
       var n = document.createElement('canvas'), g, o = cv;
       n.className = cv.className; n.setAttribute('aria-hidden', 'true');
-      n.width = cv.width; n.height = cv.height; n.style.width = cv.style.width; n.style.height = cv.style.height;
+      n.width = CW; n.height = CH; n.style.width = cv.style.width; n.style.height = cv.style.height;
       g = n.getContext('2d');
-      try { g.drawImage(cv, 0, 0); } catch (e) { return null; }
+      try { if (cv.width === CW && cv.height === CH) g.drawImage(cv, 0, 0); } catch (e) { return null; }   // die winzige Fläche vor dem ersten Knall ist leer: nichts zu übernehmen
       cv.parentNode.insertBefore(n, cv);
       cv = n; ctx = g; freshN++;
       return o;
@@ -966,6 +971,7 @@
       if ((window.devicePixelRatio || 1) !== DENS) { sizeCanvas(); bitmaps(); }   // Dichte hat sich seit dem Aufbau geändert: vor dem ersten Bild richtigstellen (siehe dense)
       mark('gx-knall'); messNote('Knall');
       if (reduce || !slots.length) {
+        early = false; freshNow();
         mode = 'idle'; paintIdle(); root.classList.add('is-in'); mbShow(); autoSharp(); pumpDec(); return;
       }
       var i, longest = 0;
@@ -976,7 +982,7 @@
       debrisEls.forEach(function (d) { longest = Math.max(longest, d.dur + d.dl); });
       bangEnd = Math.max(longest, CONFIG.sphereMs + CONFIG.fadeMs) + 20;
       mode = 'bang'; bangFirst = true;
-      freshNow();   // frische Zeichenfläche, bevor das Auftauchen malt (Erklärung bei freshNow)
+      early = false; freshNow();   // frische Zeichenfläche in voller Grösse, bevor das Auftauchen malt (Erklärung bei freshNow)
       clearTimeout(bangT);
       bangT = setTimeout(function () { root.classList.add('is-in'); }, 300);
       setTimeout(mbShow, CONFIG.menuDelay);
