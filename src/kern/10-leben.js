@@ -1,5 +1,5 @@
 /* ============================================================
-   KERN · hugosophian.studio · Unterbau für nahtlose Seitenwechsel (Barba.js)        Version 1.0.0 (5.12.2026)
+   KERN · hugosophian.studio · Unterbau für nahtlose Seitenwechsel (Barba.js)        Version 1.0.1 (6.12.2026)
    Hugo 5.12.2026: «Lass es einmal richtig umbauen» – die ganze Website läuft in EINEM Dokument, Barba tauscht den Inhalt
    des Elements «Seite» (Designer: Klasse seite, data-barba="container", data-barba-namespace). Optisch bleibt alles, wie es war.
 
@@ -22,7 +22,7 @@
   'use strict';
   var hs = window.hs = window.hs || { m: {}, l: [], modul: function (n, f) { hs.m[n] = f; if (hs.da) hs.da(n); } };
   if (hs.kern) return;   // nur einmal
-  hs.kern = '1.0.0';
+  hs.kern = '1.0.1';
   var R = document.documentElement, D = document;
 
   // ---------- Was bleibt, wenn eine Seite geht ----------
@@ -118,18 +118,26 @@
       if (l.bstil) D.body.setAttribute('style', l.bstil);
     }
 
-    // Seite verlassen: alles endet, alles Eigene ausserhalb des Containers verschwindet
+    // Seite verlassen: alles endet, alles Eigene ausserhalb des Containers verschwindet.
+    // EINE SEITE IM HINTERGRUND ENDET, OHNE DAS DOKUMENT ANZUFASSEN (1.0.1, 6.12.2026, Hugos Aufnahme 06:08: Nach Galerie → Auswahl → Zurück →
+    // Zurück → Auswahl → Werkstatt → Zurück → Zurück stand die Galerie ohne Stil und ohne Menü-Knopf da). Von ihr hängt nichts mehr am Dokument,
+    // S.ruh hat alles weggelegt (lager). Bis 1.0.0 holte der Stopp das Weggelegte zuerst zurück und räumte danach das ganze Dokument ab.
+    // Das traf die Seite, die gerade zu sehen war, sobald ein neuer Weg die Seiten «weiter vorn» im Verlauf abschnitt (30-wechsel.js, alteWeg):
+    // Sie verlor ihr Menü, ihre Klassen und ihren Stil am <html> und legte danach nichts mehr davon in den Hintergrund.
+    function flaechenIn(e) { return e && e.querySelectorAll ? [].slice.call(e.querySelectorAll('canvas')) : []; }
     S.stopp = function () {
       if (S.aus) return;
-      if (S.ruht) S.weiter(true);
+      var hinten = S.ruht, l = lager; lager = null;
       A.forEach(leise);
       S.aus = true;
-      L.forEach(function (l) { leise(function () { l[0].removeEventListener(l[1], l[2], l[3]); }); }); L = [];
+      L.forEach(function (x) { leise(function () { x[0].removeEventListener(x[1], x[2], x[3]); }); }); L = [];
       Object.keys(Z).forEach(function (i) { window.clearTimeout(+i); }); Object.keys(T).forEach(function (i) { window.clearInterval(+i); });
       Object.keys(B).forEach(function (i) { window.cancelAnimationFrame(+i); }); Z = {}; T = {}; B = {}; W = [];
       O.forEach(function (b) { leise(function () { b.disconnect(); }); }); O = [];
-      F.concat([].slice.call(wurzel ? wurzel.querySelectorAll('canvas') : [])).forEach(frei); F = [];
-      auslagern();
+      var flaechen = F.concat(flaechenIn(wurzel));
+      if (l) l.html.concat(l.body).forEach(function (e) { flaechen = flaechen.concat(flaechenIn(e)); });   // auch Zeichenflächen im Weggelegten geben ihren Speicher frei
+      flaechen.forEach(frei); F = [];
+      if (!hinten) auslagern();
     };
     // Pause: Die Seite bleibt im Hintergrund erhalten (wie früher im Speicher des Browsers). Nichts läuft, nichts hört zu,
     // ihr Zustand am <html> ist weggelegt. Weiter stellt alles wieder her.
@@ -158,24 +166,31 @@
       lager = auslagern();
     };
     // davor(): läuft, sobald der Zustand der Seite wieder am Dokument hängt, aber bevor sie etwas hört (z. B. an die alte Rollposition gehen)
-    S.weiter = function (still, davor) {
+    S.weiter = function (davor) {
       if (S.aus || !S.ruht) return;
       S.ruht = false;
       if (lager) einlagern(lager); lager = null;
       innen.forEach(function (r) { leise(function () { if (r[0].scrollTo) r[0].scrollTo({ left: r[1], top: r[2], behavior: 'instant' }); else { r[0].scrollLeft = r[1]; r[0].scrollTop = r[2]; } }); }); innen = [];
       if (davor) leise(davor);
+      // ZUERST STEHT DIE SEITE SO DA, WIE SIE VERLASSEN WURDE, DANN ERFÄHRT SIE IHRE RÜCKKEHR (1.0.1, 6.12.2026, Hugos Aufnahme 06:08: Zurück von der
+      // kurzen Seite auf die Auswahl /alchemist war ein harter Schnitt, Zurück von der Werkstatt glitt weich). So war es früher mit dem Speicher des
+      // Browsers: Die Seite stand im verlassenen Zustand da, und was sie im «pageshow» zurücksetzt, glitt mit ihren Übergängen zurück (z. B. die
+      // zwei Hälften der Auswahl, 1.1 s). Ein eben wieder eingesetztes Element hat für WebKit (Safari und Chrome am iPhone) aber noch keinen
+      // Ausgangszustand, solange der Browser es nicht einmal berechnet hat: Dann gibt es keinen Übergang, je nach Weg mal so, mal so (im
+      // Test-WebKit nachgestellt). Das Lesen der Höhe lässt den Browser den Stand einmal berechnen.
+      leise(function () { void wurzel.offsetHeight; });
       // Das Zurücksetzen der Rollposition (davor) löst im Browser ein «scroll» aus, das es früher beim Holen aus dem Speicher nicht gab: Die Seite
       // hielte es für eine Bewegung des Besuchers (z. B. zeigte der Menü-Knopf sich dann am Seitenende). Darum hören ihre «scroll»-Zuhörer am
       // Fenster und am Dokument erst zwei Bilder später wieder zu, wenn dieses eine Ereignis vorbei ist.
       var spaeter = [];
-      L.forEach(function (l) { if (!still && l[1] === 'scroll' && (l[0] === window || l[0] === D)) spaeter.push(l); else l[0].addEventListener(l[1], l[2], l[3]); });
+      L.forEach(function (l) { if (l[1] === 'scroll' && (l[0] === window || l[0] === D)) spaeter.push(l); else l[0].addEventListener(l[1], l[2], l[3]); });
       if (spaeter.length) window.requestAnimationFrame(function () { window.requestAnimationFrame(function () {
         if (S.aus || S.ruht) return;
         spaeter.forEach(function (l) { if (L.indexOf(l) > -1) l[0].addEventListener(l[1], l[2], l[3]); });
       }); });
-      if (!still) melde('pageshow');
+      melde('pageshow');
       var w = W; W = [];
-      if (!still) w.forEach(function (x) { if (x[2]) S.bild(x[0]); else S.zeit.apply(null, [x[0], 0].concat(x[1] || [])); });
+      w.forEach(function (x) { if (x[2]) S.bild(x[0]); else S.zeit.apply(null, [x[0], 0].concat(x[1] || [])); });
     };
     // Zähler für die Mess-Anzeige und den Dauerlauf
     S.zahl = function () { return { e: L.length, z: Object.keys(Z).length + Object.keys(T).length, b: Object.keys(B).length, o: O.length, f: F.length }; };

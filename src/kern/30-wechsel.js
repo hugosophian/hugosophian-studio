@@ -222,7 +222,7 @@
     if (wieder) {
       jetzt = wieder; wieder = null; hs.S = jetzt.S; hs.an = jetzt.S.an;
       R.setAttribute('data-hs', jetzt.ns); R.lang = jetzt.container.getAttribute('lang') || hs.lang0;
-      jetzt.S.weiter(false, function () { window.scrollTo(0, jetzt.roll || 0); });   // erst die Rollposition, dann erfährt es die Seite (pageshow)
+      jetzt.S.weiter(function () { window.scrollTo(0, jetzt.roll || 0); });   // erst die Rollposition, dann erfährt es die Seite (pageshow)
       leise(rundumWeiter);
       leise(function () { if (jetzt.modul && jetzt.modul.weiter) jetzt.modul.weiter(K); });
     } else {
