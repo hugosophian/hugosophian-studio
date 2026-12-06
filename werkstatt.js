@@ -265,7 +265,8 @@
     (function () {
       var KIPP = 38,     // Grad, um die ein Wort am Bildschirmrand kippt
           BLASS = 0.7,   // so viel Deckkraft verliert es dort
-          MAXPX = 0.24;  // grösste Schrift im Verhältnis zur Breite der Liste (sonst würde «Freude» riesig)
+          MAXPX = 0.24,  // grösste Schrift im Verhältnis zur Breite der Liste (sonst würde «Freude» riesig)
+          PERSP = 900;   // Tiefe des Kippens in px (kleiner = stärker räumlich)
       var liste = wurzel.querySelector('[data-an-werte]'); if (!liste) return;
       var woerter = [].slice.call(liste.querySelectorAll('.an-wort'));
       var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -290,7 +291,7 @@
           var r = w.getBoundingClientRect(), d = (r.top + r.height / 2 - m) / m;
           if (d < -1.4 || d > 1.4) return;
           d = Math.max(-1, Math.min(1, d));
-          w.style.transform = 'rotateX(' + (-d * KIPP).toFixed(2) + 'deg)';
+          w.style.transform = 'perspective(' + PERSP + 'px) rotateX(' + (-d * KIPP).toFixed(2) + 'deg)';   // eigener Fluchtpunkt je Wort: kippt gerade, nicht schief
           w.style.opacity = (1 - Math.abs(d) * BLASS).toFixed(3);
         });
       }
@@ -303,7 +304,7 @@
       // Fenster mit der Erklärung
       var fenster = document.createElement('div'); fenster.className = 'an-fenster'; fenster.hidden = true;
       fenster.setAttribute('role', 'dialog'); fenster.setAttribute('aria-modal', 'true');
-      fenster.innerHTML = '<div class="an-fenster-wort"></div><p class="an-fenster-text"></p><div class="GREY is-close an-zu" role="button" tabindex="0">close</div>';
+      fenster.innerHTML = '<div class="an-fenster-wort"></div><p class="an-fenster-text"></p><div class="grey is-close an-zu" role="button" tabindex="0">close</div>';
       wurzel.appendChild(fenster);
       var fW = fenster.querySelector('.an-fenster-wort'), fT = fenster.querySelector('.an-fenster-text'), zu = fenster.querySelector('.an-zu'), vorher = null;
       fenster.setAttribute('aria-labelledby', 'an-fw'); fW.id = 'an-fw';
