@@ -17,3 +17,9 @@ Zurück: im CMS bei jedem der vier Einträge wieder das alte Foto wählen (Adres
 https://cdn.prod.website-files.com/6a8405b1b45c89314355eedd/<Dateiname oben>), veröffentlichen.
 
 Gleicher Live-Gang: Randleuchten der Welle wieder so kurz wie vor 07:53 (Commit c6942ca, Lader V 2dfe7c1).
+
+## Nachtrag 6.12.2026, 10:50 (Hugo)
+
+- Singer: neues Foto (Hugos PHEAT-Bild, 900 × 1555), gleich abgedunkelt: `startbild-singer-pheat2-dunkel.webp` (Asset 6b152bd0e83f7ae84c9a7181). Vorher `…startbild-singer-dunkel.webp`.
+- Creator: gleiches Foto, zugeschnitten (Ausschnitt 205,270 bis 780,1000 aus 788 × 1000), damit der Kopf auf der Höhe der anderen liegt: `startbild-creator2-dunkel.webp`. Vorher `…startbild-creator-dunkel.webp`.
+- Computer: das offene Foto wird per Filter wieder so hell wie das Original (06-zeichnen.js, Welle 05-effekt-welle.js uTB).
