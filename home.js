@@ -949,12 +949,12 @@
         // Hugo 15:59 (Vorschlag 2 «Sonne mit Perlmutt-Rand»): der bunte Saum wird Hirsch-Perlmutt – wandert weich durch Eis-Cyan,
         // Periwinkel, Flieder, Rosé, Champagner, Eis-Cyan hell; ein Hauch Sonne bleibt darin. Der warme Kern (Flares, faD) bleibt golden.
         '    float ept = fract(ang * 2.0 + uT * 0.12 + egm * 0.35) * 6.0;',   // 16:19: Schimmer wandert langsam um den Rand
-        '    vec3 epl = mix(vec3(0.588, 0.863, 0.961), vec3(0.765, 0.698, 0.980), smoothstep(0.0, 1.0, ept));',
-        '    epl = mix(epl, vec3(0.949, 0.867, 0.890), smoothstep(1.0, 2.0, ept));',
-        '    epl = mix(epl, vec3(0.980, 0.900, 0.820), smoothstep(2.0, 3.0, ept));',
+        '    vec3 epl = mix(vec3(0.300, 0.580, 0.900), vec3(0.620, 0.780, 0.960), smoothstep(0.0, 1.0, ept));',
+        '    epl = mix(epl, vec3(0.980, 0.900, 0.820), smoothstep(1.0, 2.0, ept));',
+        '    epl = mix(epl, vec3(0.960, 0.760, 0.600), smoothstep(2.0, 3.0, ept));',
         '    epl = mix(epl, vec3(0.980, 0.800, 0.550), smoothstep(3.0, 4.0, ept));',
-        '    epl = mix(epl, vec3(0.300, 0.580, 0.900), smoothstep(4.0, 5.0, ept));',
-        '    epl = mix(epl, vec3(0.588, 0.863, 0.961), smoothstep(5.0, 6.0, ept));',
+        '    epl = mix(epl, vec3(0.720, 0.830, 0.960), smoothstep(4.0, 5.0, ept));',
+        '    epl = mix(epl, vec3(0.300, 0.580, 0.900), smoothstep(5.0, 6.0, ept));',
         '    epl = clamp(mix(vec3(dot(epl, vec3(0.333))), epl, 1.45), 0.0, 1.0);',   // 16:19: Perlmutt am Rand minimal sichtbarer
         '    ecol = mix(epl, vec3(1.0, 0.86, 0.6), 0.1 + 0.12 * egm);',
         // Hugo 23.11.: kein gleichmässiger Bilderrahmen – das Bunte am Rand ist mal stärker, mal kaum da, und wandert
@@ -1058,8 +1058,6 @@
         // Hugo 23.11.: am Rand goldenes Licht wie die Sonnenstrahlen, das sich weich mit dem Regenbogen mischt
         '  float gm = smoothstep(0.25, 0.75, n2(q * 0.7 + vec2(uT * 0.05, -uT * 0.04) + 9.0));',
         '  vec3 rim = mix(rb, vec3(1.0, 0.8, 0.48), 0.2 + 0.4 * gm);',
-        // Hugo 6.12.2026 (11:39: «kann man das mischen? ich liebe beide»): Mischung aus Hirsch-Perlmutt und Himmel in einem Verlauf –
-        // Eis-Cyan kräftig, Flieder kräftig, Rosé (Perlmutt) → Creme, Gold, Himmelblau (Himmel) → zurück. Die Zeilen darunter beschreiben die Stände davor.
         // Hugo 6.12.2026 (11:16, Foto Sonnenstrahlen hinter der Wolke): Farben der Welle wie dieser Himmel – Himmelblau, helles Strahlenblau, Creme,
         // Pfirsich, Gold am Wolkenrand, blasses Blau (aus dem Foto gemessen, als Licht etwas kräftiger). Vorher Hirsch-Perlmutt:
         // (0.588,0.863,0.961) (0.890,0.918,0.973) (0.765,0.698,0.980) (0.949,0.867,0.890) (0.984,0.953,0.871) (0.855,0.949,0.973). Gilt auch für epl oben.
@@ -1067,12 +1065,12 @@
         // Andock-/Ladelicht (fa, faD, eacc) bleibt unverändert
         // Hugo 15:54: dazu die hellen Season-Töne (Periwinkel, Rosé, Champagner, Eis-Cyan hell), weich ineinander übergehend
         '  float pt = fract(sv * 0.9 + uT * 0.05 + gm * 0.6) * 6.0;',
-        '  vec3 prl = mix(vec3(0.588, 0.863, 0.961), vec3(0.765, 0.698, 0.980), smoothstep(0.0, 1.0, pt));',
-        '  prl = mix(prl, vec3(0.949, 0.867, 0.890), smoothstep(1.0, 2.0, pt));',
-        '  prl = mix(prl, vec3(0.980, 0.900, 0.820), smoothstep(2.0, 3.0, pt));',
+        '  vec3 prl = mix(vec3(0.300, 0.580, 0.900), vec3(0.620, 0.780, 0.960), smoothstep(0.0, 1.0, pt));',
+        '  prl = mix(prl, vec3(0.980, 0.900, 0.820), smoothstep(1.0, 2.0, pt));',
+        '  prl = mix(prl, vec3(0.960, 0.760, 0.600), smoothstep(2.0, 3.0, pt));',
         '  prl = mix(prl, vec3(0.980, 0.800, 0.550), smoothstep(3.0, 4.0, pt));',
-        '  prl = mix(prl, vec3(0.300, 0.580, 0.900), smoothstep(4.0, 5.0, pt));',
-        '  prl = mix(prl, vec3(0.588, 0.863, 0.961), smoothstep(5.0, 6.0, pt));',
+        '  prl = mix(prl, vec3(0.720, 0.830, 0.960), smoothstep(4.0, 5.0, pt));',
+        '  prl = mix(prl, vec3(0.300, 0.580, 0.900), smoothstep(5.0, 6.0, pt));',
         '  rim = mix(rim, prl, 0.8); vec3 sunH = mix(sun, prl * 0.9, 0.7);',
         '  vec3 gc = mix(rim, vec3(1.0), 0.1) * glow + sunH * halo * 0.5 + vec3(1.0, 0.86, 0.62) * fa * (0.6 + 0.5 * fm) + vec3(1.0, 0.9, 0.72) * faD * 0.5;',
         '  gc += (h2(fc * 1.37) - 0.5) / 255.0;',
