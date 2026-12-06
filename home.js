@@ -239,7 +239,7 @@
     /* Hugo 6.12. (Foto 07:51, «Texte gut sichtbar»): Titel und Logo auf den Fotos nicht mehr im Mischmodus Difference (Webflow-Klasse),
        der auf hellen Stellen das Foto in die Buchstaben zeichnete (CREATOR auf dem weissen Hemd). Jetzt reines Weiss mit leisem Schatten,
        statisch (nie animiert). Die fliegende Titel-Kopie im About (hp-info-title) und das dunkle Logo (hp-on-white) bleiben wie sie waren. */
-    '[data-hp] .hp-title:not(.hp-info-title), [data-hp] .hp-brand:not(.hp-on-white) { mix-blend-mode: normal; color: #fff; text-shadow: 0 0 .5em rgba(0,0,0,.35); }',
+    '[data-hp].is-desk .hp-title:not(.hp-info-title), [data-hp].is-desk .hp-brand:not(.hp-on-white) { mix-blend-mode: normal; color: #fff; text-shadow: 0 0 .5em rgba(0,0,0,.35); }',   // Hugo 6.12. (10:12): nur am Computer; am Handy Titel und Logo wieder wie vorher (Difference)
     '[data-hp] .hp-brand.hp-on-white { color: var(--hp-info-fg, #000) !important; mix-blend-mode: normal !important; }',
     // Hugo 24.11. (17:35/17:48): im Blitz verschwand «Hugo Sophian Studio» unter dem Licht und tauchte wieder auf. Eine Kopie
     // liegt während des Blitzes darüber und blendet weich aus, wenn er abklingt – darunter wird das Original von den
@@ -794,33 +794,34 @@
         // Hugo 25.11. (20:54): Bildtexturen – jedes Foto liegt einmal in voller Schärfe auf der Grafikkarte; der Shader sucht per Lage
         // (Spalte bzw. Bild, uTE), welches Foto an dieser Stelle liegt, und liest es dort wie object-fit: cover (uTI, uTC).
         // Computer: weisse Textspalte darüber (uTS, uTA). Nichts wird mehr pro Bild neu zusammengesetzt oder hochgeladen
-        'uniform float uTx; uniform sampler2D uT0, uT1, uT2, uT3; uniform vec4 uTE[4], uTI[4], uTC[4], uTS[4]; uniform float uTA[4];',
+        'uniform float uTx; uniform sampler2D uT0, uT1, uT2, uT3; uniform vec4 uTE[4], uTI[4], uTC[4], uTS[4]; uniform float uTA[4], uTB[4];',
         'vec3 txImg(vec2 q) {',
-        '  float sel = -1.0; vec4 ti = vec4(0.0, 0.0, 1.0, 1.0), tc = vec4(0.0, 0.0, 1.0, 1.0), ts = vec4(-9.0, -9.0, 0.0, 0.0); float ta = 0.0;',
+        '  float sel = -1.0; vec4 ti = vec4(0.0, 0.0, 1.0, 1.0), tc = vec4(0.0, 0.0, 1.0, 1.0), ts = vec4(-9.0, -9.0, 0.0, 0.0); float ta = 0.0, tb = 0.0;',
         // erst das Bild, in dessen Rahmen die Stelle liegt; sonst ein Bild, dessen Foto dort noch weitergeht (gezoomt, über den Rand
         // hinaus – die Welle holt echtes Foto herein); erst ganz ausserhalb wird am Bühnenrand gespiegelt
         '  for (int k = 0; k < 4; k++) {',
         '    vec4 e = uTE[k];',
-        '    if (e.z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; }',
+        '    if (e.z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; tb = uTB[k]; }',
         '  }',
         '  if (sel < 0.0) for (int k = 0; k < 4; k++) {',   // Haarspalt zwischen zwei Spalten (Bruchteile eines Pixels): nächstes Bild
         '    vec4 e = uTE[k] + vec4(-1.0, -1.0, 2.0, 2.0);',
-        '    if (uTE[k].z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; }',
+        '    if (uTE[k].z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; tb = uTB[k]; }',
         '  }',
         '  if (sel < 0.0) for (int k = 0; k < 4; k++) {',
         '    vec4 e = uTI[k];',
-        '    if (uTE[k].z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; }',
+        '    if (uTE[k].z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; tb = uTB[k]; }',
         '  }',
         '  if (sel < 0.0) {',
         '    q = uRect.zw - abs(uRect.zw - abs(q));',
         '    for (int k = 0; k < 4; k++) {',
         '      vec4 e = uTE[k];',
-        '      if (e.z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; }',
+        '      if (e.z > 0.0 && q.x >= e.x && q.x < e.x + e.z && q.y >= e.y && q.y < e.y + e.w) { sel = float(k); ti = uTI[k]; tc = uTC[k]; ts = uTS[k]; ta = uTA[k]; tb = uTB[k]; }',
         '    }',
         '  }',
         '  if (sel < 0.0) return vec3(0.0);',
         '  vec2 uv = tc.xy + clamp((q - ti.xy) / ti.zw, 0.0, 1.0) * tc.zw;',
         '  vec3 r = sel < 0.5 ? texture2D(uT0, uv).rgb : sel < 1.5 ? texture2D(uT1, uv).rgb : sel < 2.5 ? texture2D(uT2, uv).rgb : texture2D(uT3, uv).rgb;',
+        '  r = clamp(mix(r, (r - 0.01725) / 0.6, tb), 0.0, 1.0);',   // Hugo 6.12.: offenes Foto heller, gleich gerechnet wie der Filter am Foto (06-zeichnen.js)
         '  if (q.x >= ts.x && q.x < ts.x + ts.z && q.y >= ts.y && q.y < ts.y + ts.w) r = mix(r, vec3(1.0), ta);',
         '  return r;',
         '}',   // Hugo 25.11. (16:58): eine deckende Fläche (uCov) · Effekt klingt als Ganzes aus (uGo)   // Bildlage (px, y oben) · Ausschnitt (uv)
@@ -1128,7 +1129,7 @@
       c.useProgram(p);
       var b = c.createBuffer(); c.bindBuffer(c.ARRAY_BUFFER, b); c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), c.STATIC_DRAW);
       var al = c.getAttribLocation(p, 'aPos'); c.enableVertexAttribArray(al); c.vertexAttribPointer(al, 2, c.FLOAT, false, 0, 0);
-      var U = {}; ['uRim', 'uDC', 'uSoft', 'uEdgeOff', 'uTint', 'uDA', 'uDF', 'uFade', 'uWL', 'uWE', 'uWF', 'uRes', 'uDpr', 'uP', 'uAge', 'uHue', 'uB', 'uT', 'uEdgeT', 'uSeed', 'uKeep', 'uImp', 'uDesk', 'uImg', 'uHas', 'uRect', 'uCrop', 'uCov', 'uGo', 'uWG', 'uTx', 'uT0', 'uT1', 'uT2', 'uT3', 'uTE', 'uTI', 'uTC', 'uTS', 'uTA'].forEach(function (k) { U[k] = c.getUniformLocation(p, k); });
+      var U = {}; ['uRim', 'uDC', 'uSoft', 'uEdgeOff', 'uTint', 'uDA', 'uDF', 'uFade', 'uWL', 'uWE', 'uWF', 'uRes', 'uDpr', 'uP', 'uAge', 'uHue', 'uB', 'uT', 'uEdgeT', 'uSeed', 'uKeep', 'uImp', 'uDesk', 'uImg', 'uHas', 'uRect', 'uCrop', 'uCov', 'uGo', 'uWG', 'uTx', 'uT0', 'uT1', 'uT2', 'uT3', 'uTE', 'uTI', 'uTC', 'uTS', 'uTA', 'uTB'].forEach(function (k) { U[k] = c.getUniformLocation(p, k); });
       c.enable(c.BLEND); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
       var tex = c.createTexture(); c.bindTexture(c.TEXTURE_2D, tex);
       c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MIN_FILTER, c.LINEAR); c.texParameteri(c.TEXTURE_2D, c.TEXTURE_MAG_FILTER, c.LINEAR);
@@ -1171,7 +1172,7 @@
       // Bildschirm braucht (Bildschirmgrösse × Pixeldichte, höchstens die Originaldatei). Der Shader liest es direkt (uT0–uT3, Lage
       // als Zahlen). Ersetzt die Streifen-Textur (Handy) und das Zusammensetzen pro Bild (Computer, beim Auf- und Zugehen der Spalten
       // wurde dort jedes Bild neu gezeichnet und hochgeladen – das war das Ruckeln von Bild zu Bild)
-      var maxTex = 4096, txOn = false, txPend = false, TXE = new Float32Array(16), TXI = new Float32Array(16), TXC = new Float32Array(16), TXS = new Float32Array(16), TXA = new Float32Array(4);
+      var maxTex = 4096, txOn = false, txPend = false, TXE = new Float32Array(16), TXI = new Float32Array(16), TXC = new Float32Array(16), TXS = new Float32Array(16), TXA = new Float32Array(4), TXB = new Float32Array(4);
       try { maxTex = c.getParameter(c.MAX_TEXTURE_SIZE) || 4096; } catch (er) {}
       function upHi(e) {
         if (e.tx || e.txFail || !e.ok) return;
@@ -1202,7 +1203,7 @@
         }
         if (!list.length || list.length > 4) return false;
         list.sort(function (a, b) { return a.z - b.z || a.i - b.i; });
-        TXE.fill(0); TXS.fill(-9); TXA.fill(0);
+        TXE.fill(0); TXS.fill(-9); TXA.fill(0); TXB.fill(0);
         var geo = desk && stageBox && !sizeDirty && !root.classList.contains('hp-dock-hit');   // beim kurzen Aufprall nach dem Andocken ist das Foto skaliert: dann wie bisher messen
         for (var k = 0; k < list.length; k++) {
           var q = list[k], sl2 = q.sl, im = sl2.img, er, ir, sdG = null, g = geo ? sl2.g : null, gi = geo ? sl2.gi : null;
@@ -1224,13 +1225,13 @@
           var o = k * 4;
           TXE[o] = er.left - sr.left; TXE[o + 1] = er.top - sr.top; TXE[o + 2] = er.width; TXE[o + 3] = er.height;
           TXI[o] = ir.left - sr.left; TXI[o + 1] = ir.top - sr.top; TXI[o + 2] = Math.max(1, ir.width); TXI[o + 3] = Math.max(1, ir.height);
-          TXC[o] = (1 - cw) * sl2.objP0[0]; TXC[o + 1] = (1 - ch) * sl2.objP0[1]; TXC[o + 2] = cw; TXC[o + 3] = ch;
+          TXC[o] = (1 - cw) * sl2.objP0[0]; TXC[o + 1] = (1 - ch) * sl2.objP0[1]; TXC[o + 2] = cw; TXC[o + 3] = ch; TXB[k] = desk ? (sl2.bri || 0) : 0;
           if (desk && sl2.side && (g && gi ? sdG : sl2.side.offsetWidth > 0)) { var sd = sdG || sl2.side.getBoundingClientRect(); TXS[o] = sd.left - sr.left; TXS[o + 1] = sd.top - sr.top; TXS[o + 2] = sd.width; TXS[o + 3] = sd.height; TXA[k] = sl2.sideA == null ? 1 : sl2.sideA; }
           c.activeTexture(c.TEXTURE1 + k); c.bindTexture(c.TEXTURE_2D, q.e.tx);
         }
         for (k = list.length; k < 4; k++) { c.activeTexture(c.TEXTURE1 + k); c.bindTexture(c.TEXTURE_2D, list[0].e.tx); }
         c.activeTexture(c.TEXTURE0);
-        c.uniform4fv(U.uTE, TXE); c.uniform4fv(U.uTI, TXI); c.uniform4fv(U.uTC, TXC); c.uniform4fv(U.uTS, TXS); c.uniform1fv(U.uTA, TXA);
+        c.uniform4fv(U.uTE, TXE); c.uniform4fv(U.uTI, TXI); c.uniform4fv(U.uTC, TXC); c.uniform4fv(U.uTS, TXS); c.uniform1fv(U.uTA, TXA); c.uniform1fv(U.uTB, TXB);
         compFull = true; compCrop = null;
         return true;
       }
@@ -1781,7 +1782,7 @@
     }
     function deskImgOff(s) {
       if (!s.imgHand || !s.img) return; s.imgHand = false;
-      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.translate = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
+      var st = s.img.style; st.filter = ''; s.briSet = 0; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.translate = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
       if (s.media) s.media.style.overflow = '';
       s.el.style.background = '';
     }
@@ -1795,15 +1796,25 @@
       var x = 0, SW = W * CONFIG.deskSide;
       for (j = 0; j < n; j++) {
         var s = slides[j], w = W * gs[j] / sum;
-        var sw = Math.min(SW * clamp(s.o, 0, 1.15), w * 0.62);
+        // Hugo 6.12. (10:12, Aufnahme): «Ruckeln beim Aufgehen». Bild für Bild: kein Bild fehlt, die Bewegung der Kanten ist gleichmässig. Unruhig war die
+        // weisse Spalte: erst durchsichtig (Text als Geist über dem Foto), dann in wenigen Bildern weiss – beim Auf- und Zugehen je ein zweiter Ruck.
+        // Jetzt ist die Spalte immer deckend weiss und wächst in einem Zug aus der Breite 0 (Kurve hoch 1.5: am Anfang schmal, damit beim
+        // Überfahren kaum Weiss aufblitzt). Nachgerechnet: Fotokante und Spaltenkante laufen ohne Halt und ohne Rücklauf.
+        var sT = clamp(s.o, 0, 1);
+        var sw = Math.min(SW * sT * Math.sqrt(sT), w * 0.62);
         var iw = w - sw;
         // Hugo 25.11. (19:10): keine weissen Streifen beim Auf- und Zugehen – die weisse Spalte wird erst ab einem Viertel offen sichtbar
         // (ganz weiss ab drei Vierteln); solange sie schmal ist, ist sie durchsichtig und das Bild reicht darunter
-        var sq = clamp((sw / Math.max(1, SW) - 0.25) / 0.5, 0, 1), sa = sq * sq * (3 - 2 * sq); s.sideA = sa;
+        var sa = 1; s.sideA = sa;
+        // Hugo 6.12. (10:12): das offene Foto wird weich heller (so hell wie vor dem Abdunkeln der Startbilder), die anderen bleiben dunkel.
+        // Die Startbilder sind 60 % Foto + 40 % #0b0b0b; brightness und contrast rechnen das genau zurück. Läuft mit der Feder der Spalte mit.
+        var bT = clamp(s.o, 0, 1), bri = +(bT * bT * (3 - 2 * bT)).toFixed(3); s.bri = bri;
+        if (s.img && bri !== s.briSet) { s.briSet = bri; var bc = 1 + 0.0575 * bri; s.img.style.filter = bri ? 'brightness(' + ((1 + 0.6667 * bri) / bc).toFixed(4) + ') contrast(' + bc.toFixed(4) + ')' : ''; }
         var mw = iw + sw * (1 - sa);
         var st = s.el.style;
-        st.left = x.toFixed(2) + 'px'; st.width = w.toFixed(2) + 'px'; st.top = ''; st.height = '';
-        s.g = [+x.toFixed(2), +w.toFixed(2), +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
+        var xr = Math.round(x), wr = Math.round(x + w) - xr;   // ganze Bildpunkte: sonst blitzt in der Bewegung an der Spaltenkante ein 1 px breiter weisser Saum auf (Grund der Spalte)
+        st.left = xr + 'px'; st.width = wr + 'px'; st.top = ''; st.height = '';
+        s.g = [xr, wr, +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
         st.transform = 'none'; st.zIndex = ''; st.clipPath = '';
         if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w, iw); }
         if (s.title && maxTw > 0) {

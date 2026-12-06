@@ -129,7 +129,7 @@
     }
     function deskImgOff(s) {
       if (!s.imgHand || !s.img) return; s.imgHand = false;
-      var st = s.img.style; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.translate = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
+      var st = s.img.style; st.filter = ''; s.briSet = 0; st.position = st.maxWidth = st.objectFit = st.width = st.height = st.left = st.top = st.translate = st.willChange = st.transformOrigin = ''; s.imgTr = s.imgWH = '';
       if (s.media) s.media.style.overflow = '';
       s.el.style.background = '';
     }
@@ -143,15 +143,25 @@
       var x = 0, SW = W * CONFIG.deskSide;
       for (j = 0; j < n; j++) {
         var s = slides[j], w = W * gs[j] / sum;
-        var sw = Math.min(SW * clamp(s.o, 0, 1.15), w * 0.62);
+        // Hugo 6.12. (10:12, Aufnahme): «Ruckeln beim Aufgehen». Bild für Bild: kein Bild fehlt, die Bewegung der Kanten ist gleichmässig. Unruhig war die
+        // weisse Spalte: erst durchsichtig (Text als Geist über dem Foto), dann in wenigen Bildern weiss – beim Auf- und Zugehen je ein zweiter Ruck.
+        // Jetzt ist die Spalte immer deckend weiss und wächst in einem Zug aus der Breite 0 (Kurve hoch 1.5: am Anfang schmal, damit beim
+        // Überfahren kaum Weiss aufblitzt). Nachgerechnet: Fotokante und Spaltenkante laufen ohne Halt und ohne Rücklauf.
+        var sT = clamp(s.o, 0, 1);
+        var sw = Math.min(SW * sT * Math.sqrt(sT), w * 0.62);
         var iw = w - sw;
         // Hugo 25.11. (19:10): keine weissen Streifen beim Auf- und Zugehen – die weisse Spalte wird erst ab einem Viertel offen sichtbar
         // (ganz weiss ab drei Vierteln); solange sie schmal ist, ist sie durchsichtig und das Bild reicht darunter
-        var sq = clamp((sw / Math.max(1, SW) - 0.25) / 0.5, 0, 1), sa = sq * sq * (3 - 2 * sq); s.sideA = sa;
+        var sa = 1; s.sideA = sa;
+        // Hugo 6.12. (10:12): das offene Foto wird weich heller (so hell wie vor dem Abdunkeln der Startbilder), die anderen bleiben dunkel.
+        // Die Startbilder sind 60 % Foto + 40 % #0b0b0b; brightness und contrast rechnen das genau zurück. Läuft mit der Feder der Spalte mit.
+        var bT = clamp(s.o, 0, 1), bri = +(bT * bT * (3 - 2 * bT)).toFixed(3); s.bri = bri;
+        if (s.img && bri !== s.briSet) { s.briSet = bri; var bc = 1 + 0.0575 * bri; s.img.style.filter = bri ? 'brightness(' + ((1 + 0.6667 * bri) / bc).toFixed(4) + ') contrast(' + bc.toFixed(4) + ')' : ''; }
         var mw = iw + sw * (1 - sa);
         var st = s.el.style;
-        st.left = x.toFixed(2) + 'px'; st.width = w.toFixed(2) + 'px'; st.top = ''; st.height = '';
-        s.g = [+x.toFixed(2), +w.toFixed(2), +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
+        var xr = Math.round(x), wr = Math.round(x + w) - xr;   // ganze Bildpunkte: sonst blitzt in der Bewegung an der Spaltenkante ein 1 px breiter weisser Saum auf (Grund der Spalte)
+        st.left = xr + 'px'; st.width = wr + 'px'; st.top = ''; st.height = '';
+        s.g = [xr, wr, +Math.max(0, sw).toFixed(2)];   // Lage der Spalte und Breite ihrer Textspalte, für die Welle
         st.transform = 'none'; st.zIndex = ''; st.clipPath = '';
         if (s.media) { s.media.style.width = mw.toFixed(2) + 'px'; deskImg(s, mw, w, iw); }
         if (s.title && maxTw > 0) {

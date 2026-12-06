@@ -73,7 +73,7 @@
     /* Hugo 6.12. (Foto 07:51, «Texte gut sichtbar»): Titel und Logo auf den Fotos nicht mehr im Mischmodus Difference (Webflow-Klasse),
        der auf hellen Stellen das Foto in die Buchstaben zeichnete (CREATOR auf dem weissen Hemd). Jetzt reines Weiss mit leisem Schatten,
        statisch (nie animiert). Die fliegende Titel-Kopie im About (hp-info-title) und das dunkle Logo (hp-on-white) bleiben wie sie waren. */
-    '[data-hp] .hp-title:not(.hp-info-title), [data-hp] .hp-brand:not(.hp-on-white) { mix-blend-mode: normal; color: #fff; text-shadow: 0 0 .5em rgba(0,0,0,.35); }',
+    '[data-hp].is-desk .hp-title:not(.hp-info-title), [data-hp].is-desk .hp-brand:not(.hp-on-white) { mix-blend-mode: normal; color: #fff; text-shadow: 0 0 .5em rgba(0,0,0,.35); }',   // Hugo 6.12. (10:12): nur am Computer; am Handy Titel und Logo wieder wie vorher (Difference)
     '[data-hp] .hp-brand.hp-on-white { color: var(--hp-info-fg, #000) !important; mix-blend-mode: normal !important; }',
     // Hugo 24.11. (17:35/17:48): im Blitz verschwand «Hugo Sophian Studio» unter dem Licht und tauchte wieder auf. Eine Kopie
     // liegt während des Blitzes darüber und blendet weich aus, wenn er abklingt – darunter wird das Original von den
