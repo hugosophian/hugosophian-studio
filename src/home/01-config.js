@@ -67,7 +67,9 @@
     // nur das Licht darauf ist zurückgenommen.
     waveLight:  0.46,   // Hugo 18:06: minimal sichtbarer (vorher 0.4)
        // Regenbogen-Licht auf der Welle (Ring, Halo)
-    waveEdge:   0.2,    // Leuchten, wenn die Welle den Bildschirmrand erreicht (lief bis 5 s nach)
+    // Hugo 6.12.2026 (07:36): Farben am Bildschirmrand sollen stärker aufleuchten; Dauer der Welle bleibt (vorher 0.2).
+    // Prüfhilfe nur auf webflow.io: ?hp-rand=0.5 stellt den Wert fest ein, ohne neuen Build (Vergleich am iPhone).
+    waveEdge:   0.35,   // Leuchten, wenn die Welle den Bildschirmrand erreicht (lief bis 5 s nach)
     // Hugo 25.11. (08:10): langsam wischen = schmale, ruhige Welle; schnell = kräftige. Jeder Punkt der Fingerbahn merkt
     // sich das Tempo dort, die Welle ist entlang der Bahn gemischt. Tempo in px pro ms (Finger/Maus):
     waveSlow:   0.12,   // bis hier ruhigste Welle (Hugo 17:03: vorher 0.08)

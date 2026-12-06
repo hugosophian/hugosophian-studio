@@ -107,7 +107,9 @@
     // nur das Licht darauf ist zurückgenommen.
     waveLight:  0.46,   // Hugo 18:06: minimal sichtbarer (vorher 0.4)
        // Regenbogen-Licht auf der Welle (Ring, Halo)
-    waveEdge:   0.2,    // Leuchten, wenn die Welle den Bildschirmrand erreicht (lief bis 5 s nach)
+    // Hugo 6.12.2026 (07:36): Farben am Bildschirmrand sollen stärker aufleuchten; Dauer der Welle bleibt (vorher 0.2).
+    // Prüfhilfe nur auf webflow.io: ?hp-rand=0.5 stellt den Wert fest ein, ohne neuen Build (Vergleich am iPhone).
+    waveEdge:   0.35,   // Leuchten, wenn die Welle den Bildschirmrand erreicht (lief bis 5 s nach)
     // Hugo 25.11. (08:10): langsam wischen = schmale, ruhige Welle; schnell = kräftige. Jeder Punkt der Fingerbahn merkt
     // sich das Tempo dort, die Welle ist entlang der Bahn gemischt. Tempo in px pro ms (Finger/Maus):
     waveSlow:   0.12,   // bis hier ruhigste Welle (Hugo 17:03: vorher 0.08)
@@ -406,7 +408,7 @@
         requestAnimationFrame(function (t) {
           if (lastT) { var d = t - lastT; MS.d.push(d); if (MS.d.length > 30) MS.d.shift(); MS.ev.forEach(function (e) { if (e.d.length < 10) e.d.push(Math.round(d)); }); }
           lastT = t;
-          if (++MS.n % 6 === 0) el.textContent = 'js   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
+          if (++MS.n % 6 === 0) el.textContent = 'rand ' + (window.hpRandV != null ? window.hpRandV : '?') + '\njs   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
             '\nbild ' + avg(MS.d).toFixed(1) + '/' + (MS.d.length ? Math.max.apply(0, MS.d) : 0).toFixed(0) + ' >20: ' + MS.d.filter(function (x) { return x > 20; }).length + ' von ' + MS.d.length +
             MS.ev.map(function (e) { return '\n' + (e.n + '      ').slice(0, 7) + e.d.join(' '); }).join('');
           loop();
@@ -1293,6 +1295,9 @@
       try { var qR = String(localStorage.getItem(qKey) || '').split('|'), qS = parseFloat(qR[0]); if (qS >= 0.4 && qS <= dprMax && (!desk || Date.now() - (+qR[1] || 0) < 2592e5)) { dprCap = qS; dprBad = qS + 0.5; } } catch (er) {}
       function qSave() { try { localStorage.setItem(qKey, desk ? dprCap.toFixed(2) + '|' + Date.now() : String(dprCap)); } catch (er) {} }
       // Prüfhilfe: ?hp-q=1.5 in der Adresse stellt die Auflösung der Welle fest ein (keine Anpassung) – zum Messen auf einem Gerät
+      // Prüfhilfe (6.12.2026): ?hp-rand=0.5 – Stärke des Randleuchtens fest (statt CONFIG.waveEdge), nur auf webflow.io; Wert zeigt ?hp-ms=1
+      var edgeV = CONFIG.waveEdge; try { var eM = /[?&]hp-rand=([\d.]+)/.exec(location.search); if (eM && /\.webflow\.io$/.test(location.hostname)) edgeV = Math.max(0, Math.min(1.5, parseFloat(eM[1]) || 0)); } catch (er) {}
+      window.hpRandV = edgeV;
       var qFix = 0; try { var qM = /[?&]hp-q=([\d.]+)/.exec(location.search); if (qM) qFix = Math.max(0.3, Math.min(3, parseFloat(qM[1]) || 0)); } catch (er) {}
       function add(x, y) {
         var wv = waves[waves.length - 1]; if (!wv) return;
@@ -1407,7 +1412,7 @@
         c.uniform2f(U.uRes, w, h); c.uniform1f(U.uDpr, pw / w); c.uniform4fv(U.uP, buf); c.uniform1fv(U.uAge, ages); c.uniform1fv(U.uHue, hues); c.uniform4fv(U.uB, bnd); c.uniform1f(U.uT, (now / 1000) % 1000);
         var et = edgeT0 ? (now - edgeT0) / 1000 : -1; if (et > 7.2) { edgeT0 = 0; et = -1; } c.uniform1f(U.uEdgeT, et); c.uniform1f(U.uSeed, edgeSeed);
         // nach dem ersten Wischen klingt der ganze Andock-Effekt in 1.5–3 s aus (auch was nicht überstrichen wurde)
-        c.uniform1f(U.uImp, desk ? 0.8 : 1); c.uniform1f(U.uSoft, dockSoft); c.uniform1f(U.uDesk, desk ? 1 : 0); c.uniform1f(U.uFade, lightMode && lf <= 0.001 ? 0 : 1); c.uniform1f(U.uTint, lightMode && shimOn ? 1 : 0); c.uniform1f(U.uDA, dockAmt); c.uniform1f(U.uDF, dockFl); c.uniform1f(U.uWL, CONFIG.waveLight); c.uniform1f(U.uWE, CONFIG.waveEdge); c.uniform1f(U.uWF, CONFIG.waveFlares); c.uniform1f(U.uEdgeOff, edgeOffV(now)); c.uniform1f(U.uRim, dockRim); c.uniform1f(U.uDC, dockCol);   // Hugo 24.11. (15:25): Prisma zart und klingt bald aus
+        c.uniform1f(U.uImp, desk ? 0.8 : 1); c.uniform1f(U.uSoft, dockSoft); c.uniform1f(U.uDesk, desk ? 1 : 0); c.uniform1f(U.uFade, lightMode && lf <= 0.001 ? 0 : 1); c.uniform1f(U.uTint, lightMode && shimOn ? 1 : 0); c.uniform1f(U.uDA, dockAmt); c.uniform1f(U.uDF, dockFl); c.uniform1f(U.uWL, CONFIG.waveLight); c.uniform1f(U.uWE, edgeV); c.uniform1f(U.uWF, CONFIG.waveFlares); c.uniform1f(U.uEdgeOff, edgeOffV(now)); c.uniform1f(U.uRim, dockRim); c.uniform1f(U.uDC, dockCol);   // Hugo 24.11. (15:25): Prisma zart und klingt bald aus
         c.uniform1f(U.uKeep, killT0 ? 1 - sm01(1.5, 3.0, (now - killT0) / 1000) : 1); if (!edgeT0) killT0 = 0;
         // Hugo 25.11. (16:58): eine Fläche – solange der Effekt läuft, deckt die Leinwand das Foto ganz (uCov). Zum Schluss
         // klingt erst alles gemeinsam aus (uGo → das Bild steht still und klar), dann blendet die Fläche unmerklich zum Foto

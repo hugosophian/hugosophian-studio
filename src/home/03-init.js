@@ -26,7 +26,7 @@
         requestAnimationFrame(function (t) {
           if (lastT) { var d = t - lastT; MS.d.push(d); if (MS.d.length > 30) MS.d.shift(); MS.ev.forEach(function (e) { if (e.d.length < 10) e.d.push(Math.round(d)); }); }
           lastT = t;
-          if (++MS.n % 6 === 0) el.textContent = 'js   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
+          if (++MS.n % 6 === 0) el.textContent = 'rand ' + (window.hpRandV != null ? window.hpRandV : '?') + '\njs   ' + avg(MS.j).toFixed(1) + '/' + (MS.j.length ? Math.max.apply(0, MS.j) : 0).toFixed(0) +
             '\nbild ' + avg(MS.d).toFixed(1) + '/' + (MS.d.length ? Math.max.apply(0, MS.d) : 0).toFixed(0) + ' >20: ' + MS.d.filter(function (x) { return x > 20; }).length + ' von ' + MS.d.length +
             MS.ev.map(function (e) { return '\n' + (e.n + '      ').slice(0, 7) + e.d.join(' '); }).join('');
           loop();
