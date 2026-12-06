@@ -872,7 +872,7 @@
         '    if (!dockW) wipe = max(wipe, (1.0 - smoothstep(-1.2, 0.3, x)) * smoothstep(0.0, 0.15, age));',
         '    float kD = dockW ? (1.0 - wipe) * uKeep * uDA : 1.0;',   // Rand und Welle des Andockens: uDA
         '    float envT = (dockW ? smoothstep(0.0, mix(0.03, 0.6, uSoft), age) : smoothstep(0.0, 0.14, sa)) * kD * uWG[k], env = exp(-x * x) * envT;',   // Schimmer (Hugo 24.11., 18:19): ohne Aufprall, weich
-        '    float amp = dockW ? exp(-age * 0.6) : exp(-sa * 0.45);',   // Andocken: wirkt länger nach
+        '    float amp = dockW ? exp(-age * 0.6) : exp(-sa * 0.45) * (1.0 - smoothstep(6.0, 6.5, sa));',   // Hugo 6.12.: Welle endet bei 6.5 s wie bisher, auch wenn der Platz fürs Randleuchten länger lebt (LIFE)   // Andocken: wirkt länger nach
         // Hugo 23.11.: keine Streifen in der Welle — die Verschiebung wächst mit der Wellenbreite, so dass sich das Foto
         // nie überschlägt (vorher wurde es in der Mitte der schmalen Welle über sich selbst gezogen)
         '    float xd = x / (dockW ? 2.0 : 1.6);',
@@ -891,7 +891,7 @@
         '    float r = env * amp * gA * lk * (dockW ? uDC : 1.0); ring = 1.0 - (1.0 - ring) * (1.0 - min(r, 1.0)); rs += r; ph += r * x;',
         '    rbA += r * (0.5 + 0.5 * cos(6.2832 * (sv * 1.6 + x * 0.06 + uHue[k] * 0.15 + vec3(0.0, 0.33, 0.67))));',
         // Hugo 23.11.: am Bildschirmrand stärker; hat die Welle den Rand erreicht, leuchtet er nach und verblasst nach rund 4 s
-        '    edge = max(edge, uWG[k] * exp(-0.25 * (x + sqrt(x * x + 0.09)) * (x + sqrt(x * x + 0.09))) * exp(-0.5 * (sqrt(x * x + 0.09) - x) * 0.12) * smoothstep(0.0, 0.35, age) * exp(-age * 0.3) * (1.0 - smoothstep(3.6, 5.6, age)) * exp(-max(e, 0.0) * max(e, 0.0) / 560.0) * (uB[k].w > 0.0 ? gA : 0.35) * kD * (dockW ? uDC : 1.0));',   // Andock-Welle: Rand leuchtet nur leicht mit,
+        '    edge = max(edge, uWG[k] * exp(-0.25 * (x + sqrt(x * x + 0.09)) * (x + sqrt(x * x + 0.09))) * exp(-0.5 * (sqrt(x * x + 0.09) - x) * 0.12) * smoothstep(0.0, 0.35, age) * exp(-age * 0.22) * (1.0 - smoothstep(4.6, 6.6, age)) * exp(-max(e, 0.0) * max(e, 0.0) / 560.0) * (uB[k].w > 0.0 ? gA : 0.35) * kD * (dockW ? uDC : 1.0));',   // Hugo 6.12.2026 (07:53): Farben bleiben am Rand rund 1 s länger, bevor sie ausblenden (vorher exp 0.3, aus 3.6–5.6 s); die Welle endet wie bisher (amp unten)   // Andock-Welle: Rand leuchtet nur leicht mit,
         '    float on = smoothstep(0.0, dockW ? 0.03 : 0.35, age) * (dockW ? exp(-age * 0.4) * (1.0 - smoothstep(3.2, 6.2, age)) * uDC : amp) * kD * uWG[k];',   // Hugo 24.11.: blendet weich bis ganz aus, bevor die Welle endet   // Flares gleiten am Rand langsam nach
         '    halo = 1.0 - (1.0 - halo) * (1.0 - exp(-x * x / 9.0) * on * gA * lk);',
         '    vec4 p0 = uP[k * ' + PW + ']; if (p0.w > 0.0) { vec2 d0 = (fc - p0.xy) / (mx * 0.22); org = max(org, exp(-dot(d0, d0)) * on); }',   // Hugo 24.11. (14:27): Start der Sonnenwelle nicht so wuchtig
@@ -1281,7 +1281,7 @@
         function pc(v) { return /%$/.test(v) ? parseFloat(v) / 100 : 0.5; }
         return [pc(op[0]), pc(op[1] || op[0])];
       }
-      var waves = [], buf = new Float32Array(NP * 4), ages = new Float32Array(NW), wgs = new Float32Array(NW), wgOne = new Float32Array(NW).fill(1), hues = new Float32Array(NW), bnd = new Float32Array(NW * 4), raf = 0, regAt = -1, LIFE = 6.5, edgeT0 = 0, edgeSeed = 0, killT0 = 0, slowEma = 16, lastT = 0, covV = 0, covT = 0;
+      var waves = [], buf = new Float32Array(NP * 4), ages = new Float32Array(NW), wgs = new Float32Array(NW), wgOne = new Float32Array(NW).fill(1), hues = new Float32Array(NW), bnd = new Float32Array(NW * 4), raf = 0, regAt = -1, LIFE = 7.5,   /* Hugo 6.12.: 1 s länger für das Randleuchten (vorher 6.5) */ edgeT0 = 0, edgeSeed = 0, killT0 = 0, slowEma = 16, lastT = 0, covV = 0, covT = 0;
       // Schärfe nach Gerät: schwache Handys (wenig Kerne/Speicher) starten gröber; jedes Gerät regelt bei Ruckeln selbst nach
       var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 3);
       // Hugo 25.11. (20:54): «immer scharf, nur drosseln, wenn es nicht geht» – die Welle rechnet in voller Pixeldichte des Geräts
