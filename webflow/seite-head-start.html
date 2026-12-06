@@ -23,9 +23,10 @@ html.hp-on [data-hp]:not(.is-desk) .hp-info-fix{padding:0 5vw!important;bottom:c
 html.hp-on [data-hp]:not(.is-desk) .hp-info-panel{padding-bottom:calc(14vh + 7.4rem + env(safe-area-inset-bottom,0px))!important}
 html.hp-on [data-hp] .hp-info-btns{justify-content:center}
 html.hp-on [data-hp] .hp-side-in .hp-info-go{align-self:center}
-/* SINGER-FOTO LINKS (Hugo 6.12.2026, 11:08): Das Foto liegt an der linken Kante statt mittig, damit die Hand mit dem Mikrofon ganz zu sehen ist.
-   Handy und Computer. Wert: 0% = ganz links, 50% = mittig. */
-[data-hp] .hp-slide[data-name="musik"] .hp-img{object-position:0% 50%!important}</style>
+/* SINGER-FOTO LINKS (Hugo 6.12.2026, 11:08): Am Computer liegt das Foto an der linken Kante statt mittig, damit die Hand mit dem Mikrofon
+   ganz zu sehen ist. Wert: 0% = ganz links, 50% = mittig. Nur Computer (11:12): Am Handy wanderte das Foto damit in der Ladeanimation
+   seitlich, weil die kleine Karte einen anderen Ausschnitt hat als der Bildschirm. Dort bleibt es mittig. */
+[data-hp].is-desk .hp-slide[data-name="musik"] .hp-img{object-position:0% 50%!important}</style>
 <!-- Seit dem Umbau auf Barba.js (5.12.2026) steht hier nur noch Stil, begrenzt auf diese Seite (html[data-hs="start"]): Der Unterbau zieht ihn
      beim Wechsel ohne Neuladen nach, und er darf andere Seiten nicht treffen. Alle Skripte dieser Seite liegen im Repo (home.js) und laden über
      den Website-Head, Block «UNTERBAU LADEN». Stand davor: Repo archiv/umbau-2026-12-05/webflow-vorher/. -->
