@@ -108,6 +108,9 @@
       var txt = inText ? inText.cloneNode(false) : document.createElement('div');
       txt.removeAttribute('id'); txt.innerHTML = s.intro;
       var sbox = document.createElement('div'); sbox.className = 'hp-side-box'; sbox.appendChild(txt);
+      // Hugo 6.12. (09:34): am Computer steht der Titel in der Spalte über dem Text, die Fotos bleiben leer
+      var sti = document.createElement('div'); sti.className = 'hp-side-title'; sti.textContent = s.label;
+      sin.appendChild(sti);
       sin.appendChild(sbox);
       if (s.href) {
         // Link zur Galerie im Stil von „Alle Projekte ↓“ (wie im About am Handy), Pfeil nach rechts
