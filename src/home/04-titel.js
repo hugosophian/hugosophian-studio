@@ -2,7 +2,11 @@
     var fit = root.hasAttribute('data-hp-fit');
     function measure(t) {
       var r = document.createRange(); r.selectNodeContents(t);
-      return r.getBoundingClientRect().width;
+      // Hugo 6.12.: zurück auf der Startseite trug der Titel noch seine Verkleinerung vom letzten Besuch (scale 0.78); die Messung
+      // sah ihn darum 22 % zu schmal, alle Titel wurden 28 % zu gross und das «C» von MECHANIC lag unter der nächsten Spalte.
+      // Gemessen wird jetzt ohne die eigene Verkleinerung des Titels.
+      var k = t.offsetWidth ? t.getBoundingClientRect().width / t.offsetWidth : 1;
+      return r.getBoundingClientRect().width / (k > 0 ? k : 1);
     }
     // Handy: alle gleich gross, der längste füllt die Breite
     function fitTitles() {

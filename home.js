@@ -236,6 +236,10 @@
     /* „Hugo Sophian Studio“ bleibt beim About oben links stehen und wird dunkel, sobald die weisse Seite darunter ist */
     '[data-hp].is-info .hp-brand, [data-hp].hp-info-anim .hp-brand { z-index: 8; }',
     '[data-hp] .hp-brand { transition: color .25s ease; }',
+    /* Hugo 6.12. (Foto 07:51, «Texte gut sichtbar»): Titel und Logo auf den Fotos nicht mehr im Mischmodus Difference (Webflow-Klasse),
+       der auf hellen Stellen das Foto in die Buchstaben zeichnete (CREATOR auf dem weissen Hemd). Jetzt reines Weiss mit leisem Schatten,
+       statisch (nie animiert). Die fliegende Titel-Kopie im About (hp-info-title) und das dunkle Logo (hp-on-white) bleiben wie sie waren. */
+    '[data-hp] .hp-title:not(.hp-info-title), [data-hp] .hp-brand:not(.hp-on-white) { mix-blend-mode: normal; color: #fff; text-shadow: 0 0 .5em rgba(0,0,0,.35); }',
     '[data-hp] .hp-brand.hp-on-white { color: var(--hp-info-fg, #000) !important; mix-blend-mode: normal !important; }',
     // Hugo 24.11. (17:35/17:48): im Blitz verschwand «Hugo Sophian Studio» unter dem Licht und tauchte wieder auf. Eine Kopie
     // liegt während des Blitzes darüber und blendet weich aus, wenn er abklingt – darunter wird das Original von den
@@ -516,7 +520,11 @@
     var fit = root.hasAttribute('data-hp-fit');
     function measure(t) {
       var r = document.createRange(); r.selectNodeContents(t);
-      return r.getBoundingClientRect().width;
+      // Hugo 6.12.: zurück auf der Startseite trug der Titel noch seine Verkleinerung vom letzten Besuch (scale 0.78); die Messung
+      // sah ihn darum 22 % zu schmal, alle Titel wurden 28 % zu gross und das «C» von MECHANIC lag unter der nächsten Spalte.
+      // Gemessen wird jetzt ohne die eigene Verkleinerung des Titels.
+      var k = t.offsetWidth ? t.getBoundingClientRect().width / t.offsetWidth : 1;
+      return r.getBoundingClientRect().width / (k > 0 ? k : 1);
     }
     // Handy: alle gleich gross, der längste füllt die Breite
     function fitTitles() {
