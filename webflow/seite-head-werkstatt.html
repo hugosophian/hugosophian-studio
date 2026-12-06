@@ -251,3 +251,22 @@ html.acc-busy { scroll-behavior: auto !important; overflow-anchor: none; }
 <!-- Seit dem Umbau auf Barba.js (5.12.2026) steht hier nur noch Stil, begrenzt auf diese Seite (html[data-hs="werkstatt"]): Der Unterbau zieht ihn
      beim Wechsel ohne Neuladen nach, und er darf andere Seiten nicht treffen. Alle Skripte dieser Seite liegen im Repo (werkstatt.js) und laden über
      den Website-Head, Block «UNTERBAU LADEN». Stand davor: Repo archiv/umbau-2026-12-05/webflow-vorher/. -->
+<!-- KAPITEL 1 «ANKOMMEN» (Hugo 6.12.2026): Fenster mit der Erklärung eines Werts (werkstatt.js, Teil 11). Die Wörter selbst: Designer,
+     Klassen an-werte, an-wort, an-hinweis. Das Fenster berührt den unteren Rand nicht (Safari-26-Regel für breite fixierte Elemente);
+     das Abdunkeln dahinter ist ein Schatten des Fensters, keine eigene Fläche. -->
+<style>
+html[data-hs="werkstatt"] .an-wort{transform-origin:50% 50%;will-change:transform,opacity;outline:none}
+html[data-hs="werkstatt"] .an-wort:focus-visible{text-decoration:underline;text-underline-offset:.12em}
+html.an-offen{overflow:hidden}
+html.an-offen .menu-toggle-wrap{opacity:0;pointer-events:none}
+.an-fenster{position:fixed;left:5vw;right:5vw;top:5vh;height:90vh;z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4vh;padding:6vw;border-radius:3.5rem;background:linear-gradient(160deg,#fff 0%,#eceff7 55%,#e5e1f4 100%);
+  box-shadow:0 0 0 100vmax rgba(0,0,0,0);opacity:0;transform:scale(.96);
+  transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1),box-shadow .42s ease}
+.an-fenster.is-auf{opacity:1;transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.28)}
+.an-fenster[hidden]{display:none}
+.an-fenster-wort{font-weight:700;text-transform:uppercase;font-size:clamp(2rem,7vw,6rem);line-height:1;text-align:center;overflow-wrap:anywhere}
+.an-fenster-text{max-width:40rem;margin:0;font-size:var(--_schriftgroessen---text,1.25rem);line-height:1.6;font-weight:300;text-align:center}
+@media (max-width:479px){.an-fenster{border-radius:8vw;padding:8vw 6vw}.an-fenster-wort{font-size:11vw}.an-fenster-text{font-size:5vw;line-height:7vw}}
+@media (prefers-reduced-motion:reduce){.an-fenster{transition:none}}
+</style>

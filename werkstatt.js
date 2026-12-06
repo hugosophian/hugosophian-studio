@@ -257,6 +257,79 @@
     })();
 
     // Ab hier braucht es Swiper. Beim direkten Aufruf kommt es kurz nach der Seite an, sonst ist es schon da (VORAB oben).
+    // ---------- 11 · KAPITEL 1 «ANKOMMEN»: Werte als grosse Wörter, Erklärfenster (Hugo 6.12.2026, Konzept «Übersicht») ----------
+    // Jedes Wort steht auf einer Zeile und füllt die Breite: kurze Wörter werden gross, lange klein. Beim Scrollen kippen die Wörter über
+    // und unter der Mitte leicht weg, der Blick bleibt in der Mitte. Ein Tipp öffnet die Erklärung in einem Fenster (90 % des Bildschirms).
+    // Inhalt und Aussehen: Designer (Abschnitt «Ankommen», Klassen an-werte, an-wort, an-hinweis; Text im Attribut data-an-text).
+    // Fenster: Stil im Seiten-Head (Block «KAPITEL 1»). STELLWERTE:
+    (function () {
+      var KIPP = 38,     // Grad, um die ein Wort am Bildschirmrand kippt
+          BLASS = 0.7,   // so viel Deckkraft verliert es dort
+          MAXPX = 0.24;  // grösste Schrift im Verhältnis zur Breite der Liste (sonst würde «Freude» riesig)
+      var liste = wurzel.querySelector('[data-an-werte]'); if (!liste) return;
+      var woerter = [].slice.call(liste.querySelectorAll('.an-wort'));
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Schriftgrösse: einmal bei 100 px messen, dann so gross, dass das Wort die Zeile füllt
+      function passen() {
+        var b = liste.clientWidth; if (!b) return;
+        woerter.forEach(function (w) { w.style.fontSize = '100px'; });
+        woerter.forEach(function (w) {
+          var r = document.createRange(); r.selectNodeContents(w);
+          var t = r.getBoundingClientRect().width || 1;
+          w.style.fontSize = Math.min(b * MAXPX, 100 * b * 0.98 / t).toFixed(1) + 'px';
+        });
+        kippen();
+      }
+      // Kippen nach Abstand zur Bildschirmmitte (nur transform und opacity, ein Durchgang je Bild)
+      var lauf = 0;
+      function kippen() {
+        lauf = 0; if (still) return;
+        var h = innerHeight, m = h / 2;
+        woerter.forEach(function (w) {
+          var r = w.getBoundingClientRect(), d = (r.top + r.height / 2 - m) / m;
+          if (d < -1.4 || d > 1.4) return;
+          d = Math.max(-1, Math.min(1, d));
+          w.style.transform = 'rotateX(' + (-d * KIPP).toFixed(2) + 'deg)';
+          w.style.opacity = (1 - Math.abs(d) * BLASS).toFixed(3);
+        });
+      }
+      function bald() { if (!lauf) lauf = requestAnimationFrame(kippen); }
+      S.an(window, 'scroll', bald, { passive: true });
+      new ResizeObserver(passen).observe(liste);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(passen);
+      passen();
+
+      // Fenster mit der Erklärung
+      var fenster = document.createElement('div'); fenster.className = 'an-fenster'; fenster.hidden = true;
+      fenster.setAttribute('role', 'dialog'); fenster.setAttribute('aria-modal', 'true');
+      fenster.innerHTML = '<div class="an-fenster-wort"></div><p class="an-fenster-text"></p><div class="GREY is-close an-zu" role="button" tabindex="0">close</div>';
+      wurzel.appendChild(fenster);
+      var fW = fenster.querySelector('.an-fenster-wort'), fT = fenster.querySelector('.an-fenster-text'), zu = fenster.querySelector('.an-zu'), vorher = null;
+      fenster.setAttribute('aria-labelledby', 'an-fw'); fW.id = 'an-fw';
+      function auf(w) {
+        vorher = w; fW.textContent = w.textContent; fT.textContent = w.getAttribute('data-an-text') || '';
+        fenster.hidden = false; H.classList.add('an-offen');
+        requestAnimationFrame(function () { fenster.classList.add('is-auf'); zu.focus({ preventScroll: true }); });
+      }
+      function schliessen() {
+        if (fenster.hidden) return;
+        fenster.classList.remove('is-auf'); H.classList.remove('an-offen');
+        setTimeout(function () { if (!fenster.classList.contains('is-auf')) fenster.hidden = true; }, still ? 0 : 420);
+        if (vorher) vorher.focus({ preventScroll: true });
+      }
+      woerter.forEach(function (w) {
+        w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0');
+        S.an(w, 'click', function () { auf(w); });
+        S.an(w, 'keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(w); } });
+      });
+      S.an(zu, 'click', schliessen);
+      S.an(zu, 'keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); schliessen(); } });
+      S.an(fenster, 'click', function (e) { if (e.target === fenster) schliessen(); });
+      S.an(document, 'keydown', function (e) { if (e.key === 'Escape') schliessen(); });
+      S.raeum(function () { H.classList.remove('an-offen'); });
+    })();
+
     bereit.then(function () {
       if (S.aus) return;   // die Seite wurde inzwischen verlassen
 
