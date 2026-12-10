@@ -51,7 +51,8 @@
       if (u !== null) { i.setAttribute('src', u); i.removeAttribute('data-hs-src'); }
     });
   }
-  // Links aus dem CMS sind volle Adressen auf hugosophian.studio. Auf webflow.io blieben sie sonst nicht auf dieser Website.
+  // Links aus dem CMS sind volle Adressen auf hugosophian.studio. Auf webflow.io und seit 10.12.2026 auf veloalchemist.ch (Hauptadresse)
+  // blieben sie sonst nicht auf dieser Website.
   function links(c) {
     if (LIVE.test(location.hostname)) return;
     [].forEach.call(c.querySelectorAll('a[href^="https://hugosophian.studio"],a[href^="https://www.hugosophian.studio"]'), function (a) {

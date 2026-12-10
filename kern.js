@@ -410,7 +410,8 @@
       if (u !== null) { i.setAttribute('src', u); i.removeAttribute('data-hs-src'); }
     });
   }
-  // Links aus dem CMS sind volle Adressen auf hugosophian.studio. Auf webflow.io blieben sie sonst nicht auf dieser Website.
+  // Links aus dem CMS sind volle Adressen auf hugosophian.studio. Auf webflow.io und seit 10.12.2026 auf veloalchemist.ch (Hauptadresse)
+  // blieben sie sonst nicht auf dieser Website.
   function links(c) {
     if (LIVE.test(location.hostname)) return;
     [].forEach.call(c.querySelectorAll('a[href^="https://hugosophian.studio"],a[href^="https://www.hugosophian.studio"]'), function (a) {
@@ -657,11 +658,13 @@
   // archiv/umbau-2026-12-05/repo-vorher/ und archiv/webflow-skripte/. Die Stellwerte des Menüs stehen weiter im Website-Footer, Block «MENÜ» (--menu-…).
   // einmal(): läuft ein einziges Mal je Dokument.   rundum(c, S, K): läuft für jede Seite.
   // ============================================================
+  // Seit 10.12.2026 (Hugo): Die Auswahl der Werkstatt ist die Startseite «/», das Studio liegt unter /studio.
+  var STUDIO = '/studio', WEICHE = '/';
   var GALERIEN = [['/creator-projects/', '/creator'], ['/singer-projects/', '/singer'], ['/model/', '/model-2027']];
   var unterwegs = false, ort = {};
 
   function menueDauer() { var v = getComputedStyle(R).getPropertyValue('--menu-bg-dur'); return reduziert ? 0 : parseFloat(v) * (v.indexOf('ms') > -1 ? 1 : 1000) || 650; }
-  function istStart(u) { return u.origin === location.origin && pfad(u.href) === '/'; }
+  function istStart(u) { return u.origin === location.origin && pfad(u.href) === STUDIO; }
 
   function einmal() {
     // ----- Schleier hinter dem Menü (MenueWeich): liegt direkt an <html>, nach <body>, unter Menü und Knopf. Nur Lage und Höhe kommen von hier,
@@ -675,7 +678,7 @@
     }
     new MutationObserver(function () {
       var o = R.classList.contains('menu-open'); if (o === offen) return; offen = o; clearTimeout(vT);
-      if (o) { lege(); if (pfad(location.href) !== '/') startVorladen(); } else vT = setTimeout(function () { VS.height = 0; }, menueDauer() + 150);
+      if (o) { lege(); if (pfad(location.href) !== STUDIO) startVorladen(); } else vT = setTimeout(function () { VS.height = 0; }, menueDauer() + 150);
     }).observe(R, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', function () { if (offen) lege(); });
 
@@ -698,7 +701,7 @@
       if (unterwegs) return;
       // «studio» (Hugo 25.11.2026, 09:34): Die Seite schaltet ab wie ein Röhren-TV, dann die Startseite mit ihrer Ladeanimation.
       // Das Menü bleibt offen stehen, bis die Maske zu ist (2.12.2026).
-      if (p === '/') {
+      if (p === STUDIO) {
         unterwegs = true;
         hs.merker.removeItem('hp-return'); hs.merker.removeItem('hp-backin');   // Hugo 09:47: studio = normaler Aufbau, Alchemist zuerst
         var heim = function () { hs.geh(u.href, { art: 'crt' }); };
@@ -733,7 +736,7 @@
     var warm = 0;
     function startVorladen() {
       if (warm) return; warm = 1;
-      hs.vorladen('/').then(function (r) {
+      hs.vorladen(STUDIO).then(function (r) {
         if (!r || !r.html) return;
         var x = new DOMParser().parseFromString(r.html, 'text/html');
         [].slice.call(x.querySelectorAll('[data-hp] img'), 0, 10).forEach(function (i) {
@@ -744,7 +747,7 @@
     }
     window.addEventListener('pointerdown', function (e) {
       var a = e.target.closest && e.target.closest('a[href]');
-      if (a && pfad(location.href) !== '/') { try { if (istStart(new URL(a.href, location.href))) startVorladen(); } catch (x) {} }
+      if (a && pfad(location.href) !== STUDIO) { try { if (istStart(new URL(a.href, location.href))) startVorladen(); } catch (x) {} }
     }, true);
 
     // ----- Menu / Close reagieren auch, wenn die Seite noch nachrollt (MenueTipp, Hugo 29.11.2026: das iPhone schluckt dann den Klick)
@@ -809,9 +812,9 @@
     unterwegs = false;
     var hier = pfad(location.href), panel = D.querySelector('[data-menu-panel]');
     // «Werkstatt» im Menü über «studio» (WerkstattMenue, Hugo 28.11.2026). Nicht auf Startseite, /mechanic und den Alchemist-Seiten.
-    if (panel && !(hier === '/' || hier === '/mechanic' || /^\/alchemist(-kurz)?$|^\/alchemist-projects\//.test(hier))) {
+    if (panel && !(hier === STUDIO || hier === WEICHE || hier === '/mechanic' || /^\/alchemist(-kurz)?$|^\/alchemist-projects\//.test(hier))) {
       var l = panel.querySelector('.menu-list:not(.is-contact)');
-      if (l && !l.querySelector('a[href="/alchemist"]')) { var w = D.createElement('a'); w.className = 'grey is-menu'; w.href = '/alchemist'; w.textContent = 'Werkstatt'; l.appendChild(w); }
+      if (l && !l.querySelector('a[href="' + WEICHE + '"]')) { var w = D.createElement('a'); w.className = 'grey is-menu'; w.href = WEICHE; w.textContent = 'Werkstatt'; l.appendChild(w); }
     }
     // AuditFixes 1.4.0 (Audit 25.11.2026): Bildansicht als Fenster gekennzeichnet, unsichtbare H1 auf den Galerien, «zum studio» heisst «studio»,
     // «More Projects» ohne die Karte der eigenen Seite (leere und #-Links zählen nicht, 1.12.2026)

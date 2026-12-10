@@ -61,7 +61,7 @@
       var p = location.pathname, alch = p.indexOf('/alchemist-projects/') === 0, own = !!KX.von;
       if (!own) { try { own = alch ? !!document.referrer : new URL(document.referrer).origin === location.origin; } catch (er) {} }
       if (own && history.length > 1) { history.back(); return; }
-      S.geh(alch ? '/' : p.indexOf('/creator-projects/') === 0 ? '/creator' : p.indexOf('/singer-projects/') === 0 ? '/singer' : p.indexOf('/model/') === 0 ? '/model-2027' : '/');
+      S.geh(alch ? '/studio' : p.indexOf('/creator-projects/') === 0 ? '/creator' : p.indexOf('/singer-projects/') === 0 ? '/singer' : p.indexOf('/model/') === 0 ? '/model-2027' : '/studio');   // Studio seit 10.12.2026 unter /studio
     });
   })();
 

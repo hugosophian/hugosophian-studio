@@ -1978,7 +1978,7 @@
     // Alchemist (Auswahl /alchemist). Dort blendet die Seite aus dem Schwarz mit dem Punkt ein (Seiten-Head der Auswahl, hs-vt-crt).
     var CRT = {
       paths:    ['/creator', '/singer', '/model-2027'],   // Seiten mit galerie.js
-      off:      ['/alchemist', '/alchemist-kurz', '/mechanic']   // weitere Ziele mit TV-Animation (ohne Vorladen der Galerie)
+      off:      ['/', '/alchemist', '/alchemist-kurz', '/mechanic']   // weitere Ziele mit TV-Animation (ohne Vorladen der Galerie); «/» = Auswahl der Werkstatt, seit 10.12.2026 Startseite
     };
     // Der Fernseher selbst (schwarze Maske, Linie, Lichtpunkt und seine Stellwerte) steht seit dem Umbau auf Barba.js (5.12.2026) einmal im
     // Unterbau: kern.js, Teil 20 (hs.crt).

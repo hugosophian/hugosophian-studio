@@ -378,7 +378,8 @@
       // Auf Staging (webflow.io) zeigen die Projekt-Links aus dem CMS auf die Live-Domain. Zwischen zwei Domains macht der Browser keinen
       // Seitenübergang: Das Bild flog dort nie in die Projektseite, sie wurde nur geladen (Hugos Aufnahmen 5.12.2026, 8:44 und 8:45).
       // Darum bleibt der Link auf Staging auf Staging. Live ändert das nichts.
-      if (path && host === 'hugosophian.studio' && /\.webflow\.io$/.test(location.hostname)) href = path;
+      // Seit 10.12.2026 gilt das auch auf der Hauptadresse veloalchemist.ch.
+      if (path && /^(www\.)?hugosophian\.studio$/.test(host) && host !== location.hostname) href = path;
       function txt(sel) { var n = el.querySelector(sel); return n ? n.textContent.trim() : ''; }
       var textEl = el.querySelector('.lib-d-text');
       return {
@@ -2007,14 +2008,14 @@
         if (e) e.preventDefault();
         if (leaving) return; leaving = true;
         S.merker.setItem('hp-return', location.pathname); S.merker.setItem('hp-backin', '1');
-        var heim = function () { S.geh('/', { art: 'crt' }); };
+        var heim = function () { S.geh('/studio', { art: 'crt' }); };   // Studio seit 10.12.2026 unter /studio
         if (reduce) { heim(); return; }
         S.tipp();   // Eintrag im Verlauf jetzt, im Tipp
         // Hugo 09:29: nur das Fernseher-Schliessen, dann geht der Punkt hier aus; die Homepage blendet danach ein
         hs.crt.aus(function () { hs.crt.punktAus(heim); });   // der Punkt geht hier aus (Stand und Hinweis dazu: kern.js, hs.crt.punktAus)
       };
       // Homepage im Voraus holen, damit sie schnell da ist
-      setTimeout(function () { if (window.hs && hs.vorladen) hs.vorladen('/'); }, 3000);
+      setTimeout(function () { if (window.hs && hs.vorladen) hs.vorladen('/studio'); }, 3000);
       backEl.addEventListener('click', goBack);
       backEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') goBack(e); });
     }
